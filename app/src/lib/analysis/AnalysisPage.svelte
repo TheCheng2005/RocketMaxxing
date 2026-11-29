@@ -552,7 +552,7 @@
 
 <div class="page">
   <div class="left" class:shut={!isOpen("analysis.list")} bind:this={listEl}
-    style:width={isOpen("analysis.list") && sizeOf("analysis.list.w") ? `${sizeOf("analysis.list.w")}px` : null}>
+    style:width={isOpen("analysis.list") && sizeOf("analysis.list.w") ? `min(${sizeOf("analysis.list.w")}px, max(270px, calc(100% - 520px)))` : null}>
     <Panel id="analysis.list" icon={ClipboardList} title="Analyses" side="left">
       <div class="filter">
         <Search size={14} />
@@ -604,7 +604,7 @@
       <StartHere choose={(tool) => { const a = CATALOG.flatMap((g) => g.items).find((x) => x.tool === tool); if (a) choose(a); }} />
     </Panel>
     {:else}
-    <Panel id="analysis.inputs" icon={SlidersHorizontal} title={entry.label} height={sizeOf("analysis.inputs.h")}>
+    <Panel id="analysis.inputs" icon={SlidersHorizontal} title={entry.label} height={sizeOf("analysis.inputs.h") ? `min(${sizeOf("analysis.inputs.h")}px, calc(100% - 200px))` : undefined}>
       {#snippet tools()}
         {#if missing.length}<span class="meta">Needs: {missing.join(", ")}</span>{/if}
         <button class="btn primary run" disabled={running || !info || missing.length > 0} onclick={go}><Play size={14} /> {running ? "Running…" : "Run"}</button>

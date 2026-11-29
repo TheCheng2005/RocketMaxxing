@@ -24,8 +24,8 @@
     side?: "left" | "right";
     initial?: boolean;
     fill?: boolean;
-    /** A height the user dragged it to (px): it keeps that height rather than filling or fitting its content. */
-    height?: number;
+    /** A height the user dragged it to (px, or a CSS length): it keeps that height rather than filling or fitting its content. */
+    height?: number | string;
     tools?: Snippet;
     status?: Snippet;
     children: Snippet;
@@ -55,7 +55,7 @@
   </button>
 {:else}
   <section class="panel" class:fill={fill && open} class:side data-panel={id}
-    style:height={open && height ? `${height}px` : null} style:flex={open && height ? "none" : null}>
+    style:height={open && height ? (typeof height === "number" ? `${height}px` : height) : null} style:flex={open && height ? "none" : null}>
     <header use:context={menuItems}>
       {#if side}
         <span class="title">{#if Icon}<span class="ico"><Icon size={15} /></span>{/if}{title}</span>

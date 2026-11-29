@@ -152,6 +152,50 @@ export async function call<T = any>(name: string, args: Record<string, unknown> 
   }
 }
 
+/** How far a long call has got: "120 of 500 flights simulated". */
+export interface Progress {
+  progress: number;
+  total?: number;
+  message?: string;
+}
+
+let nextProgress = 1;
+
+/**
+ * As call, for a long run: the engine reports its progress and `onProgress` hears it about twice a second until the
+ * call ends.
+ */
+export async function callWithProgress<T = any>(name: string, args: Record<string, unknown>, onProgress: (p: Progress) => void): Promise<T> {
+  const id = `p${Date.now()}-${nextProgress++}`;
+  let done = false;
+  const poll = async () => {
+    while (!done) {
+      await new Promise((r) => setTimeout(r, 400));
+      if (done) break;
+      try {
+        const res = await fetch(`progress?id=${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } });
+        const p = res.ok ? await res.json() : null;
+        if (!done && p && typeof p.progress === "number") onProgress(p as Progress);
+      } catch {
+        /* the call itself reports a lost connection */
+      }
+    }
+  };
+  void poll();
+  try {
+    const result = await rpc("tools/call", { name, arguments: args, _meta: { progressToken: id } });
+    const text: string = result?.content?.[0]?.text ?? "";
+    if (result?.isError) throw failure(name, args, result);
+    try {
+      return parse(text) as T;
+    } catch {
+      return text as unknown as T;
+    }
+  } finally {
+    done = true;
+  }
+}
+
 /** A last call as the window closes: the browser finishes sending it after the page is gone. Nothing comes back. */
 export function callOnExit(name: string, args: Record<string, unknown>): void {
   rpc("tools/call", { name, arguments: args }, true).catch(() => {});

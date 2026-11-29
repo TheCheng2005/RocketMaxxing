@@ -510,10 +510,18 @@ from the model by hosts that show views). Bold marks the main job of each tool.
     ensemble: 51 forecasts, each with its own winds at 10 m, 100 m and on pressure levels up to 100 hPa, up to 15 days
     ahead. `model: gfs` uses NOAA's GEFS instead: 31 forecasts, 10 days. Its forecasts carry ground wind only, so each
     one's winds aloft are the deterministic forecast's, moved by its difference from the ensemble at the ground.
-  - **Flights:** the design is flown `runs` times (default 500), each flight in one forecast in turn, with the launch
-    angle (`launchAngleSd`, default 1°) and rod direction (`launchDirectionSd`, default 5°) dispersed. Turbulence
+  - **Flights:** the design is flown up to `runs` times (default 500), each flight in one forecast in turn, with the
+    launch angle (`launchAngleSd`, default 1°) and rod direction (`launchDirectionSd`, default 5°) dispersed. Turbulence
     comes from each forecast's gusts. The control forecast is also flown without dispersion, as the forecast as it
     stands.
+  - **Stopping early:** the flights go in rounds of one per forecast. From 150 flights on (and two rounds), the plan
+    stops once the 95% landing area moves and changes size by less than 3% of its long axis over a round; `runs` and
+    `mostRuns` in the output say how many flew and the most it would have. On the Maple 10K this flew 176 of 500 in
+    8 s instead of 20 s, with the 95% area within 3% of all 500. `allRuns: true` flies every one. Each round is read
+    and let go before the next, so memory holds one round of flight histories rather than hundreds.
+  - **Speed:** each flight is a full OpenRocket simulation (about 50 ms on one core for a single-stage rocket, more
+    with a booster to follow down); the flights run in parallel. A forecast fetched in the last 20 minutes is reused,
+    so planning again for another hour or with more flights does not download it again.
   - **Output:**
     - per stage, the ellipses holding 50, 95 and 99% of the landings, as map polygons, and every landing point (latitude and longitude)
     - the forecast-as-is trajectory, apogee and landing

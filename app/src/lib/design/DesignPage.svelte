@@ -63,12 +63,31 @@
   let scaling = $state<string | null>(null);
   // The first time the page is shown, a line above the view offers the tour (once; the View panel keeps a button).
   let offer = $state(!seen("design"));
-  // The side panels can be dragged wider, as long as the view in the middle keeps at least 420 px.
+  // The side panels can be dragged wider, as long as the view in the middle keeps at least 420 px. On a window too
+  // narrow for the widths they were dragged to, they give back what they took beyond their own width, each in
+  // proportion, before the view loses any of its 420 px.
+  const VIEW_MIN = 420, LEFT = 280, RIGHT = 360, CHROME = 72 + 4 * 10; // the left rail; the page's padding and gaps
   let leftEl: HTMLDivElement;
   let rightEl: HTMLDivElement;
+  let winW = $state(window.innerWidth);
   function sideMax(other: HTMLDivElement | undefined): number {
-    return window.innerWidth - 72 - (other?.getBoundingClientRect().width ?? 0) - 420 - 48;
+    return winW - CHROME - (other?.getBoundingClientRect().width ?? 0) - VIEW_MIN;
   }
+  let shown = $derived.by(() => {
+    const lOpen = isOpen("design.parts"), rOpen = isOpen("design.props");
+    let l = lOpen ? sizeOf("design.parts.w") ?? LEFT : 34;
+    let r = rOpen ? sizeOf("design.props.w") ?? RIGHT : 34;
+    const over = l + r + VIEW_MIN - (winW - CHROME);
+    if (over > 0) {
+      const el = lOpen ? Math.max(0, l - LEFT) : 0, er = rOpen ? Math.max(0, r - RIGHT) : 0;
+      const give = Math.min(over, el + er);
+      if (el + er > 0) {
+        l -= (give * el) / (el + er);
+        r -= (give * er) / (el + er);
+      }
+    }
+    return { left: Math.round(l), right: Math.round(r) };
+  });
   function noThanks() {
     markSeen("design");
     offer = false;
@@ -77,7 +96,7 @@
 
 <div class="design">
   <div class="left" class:shut={!isOpen("design.parts")} bind:this={leftEl}
-    style:width={isOpen("design.parts") && sizeOf("design.parts.w") ? `${sizeOf("design.parts.w")}px` : null}>
+    style:width={isOpen("design.parts") && sizeOf("design.parts.w") ? `${shown.left}px` : null}>
     <Panel id="design.parts" icon={ListTree} title="Parts" side="left">
       {#snippet tools()}
         <button class="tool" title="Move up (Alt+↑)" disabled={!canMove(-1)} onclick={() => move(-1)}><ArrowUp size={15} /></button>
@@ -142,12 +161,14 @@
       measure={() => rightEl.getBoundingClientRect().width} />
   {/if}
   <div class="right" class:shut={!isOpen("design.props")} bind:this={rightEl}
-    style:width={isOpen("design.props") && sizeOf("design.props.w") ? `${sizeOf("design.props.w")}px` : null}>
+    style:width={isOpen("design.props") && sizeOf("design.props.w") ? `${shown.right}px` : null}>
     <Panel id="design.props" icon={SlidersHorizontal} title="Properties" side="right">
       <Inspector />
     </Panel>
   </div>
 </div>
+
+<svelte:window bind:innerWidth={winW} />
 
 {#if picture}{#await PictureDialog() then m}<m.default close={() => (picture = false)} />{/await}{/if}
 {#if templates}{#await TemplatesDialog() then m}<m.default close={() => (templates = false)} />{/await}{/if}

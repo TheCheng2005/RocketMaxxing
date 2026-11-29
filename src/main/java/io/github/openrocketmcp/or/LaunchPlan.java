@@ -109,7 +109,23 @@ public final class LaunchPlan {
 				baseUrl(), lat, lon, m.id, v, when);
 	}
 
+	/** Forecasts fetched in the last few minutes, by address: planning again (another hour, more flights) reuses them. */
+	private static final Map<String, Object[]> FETCHED = new java.util.concurrent.ConcurrentHashMap<>();
+	private static final long KEEP_NANOS = Duration.ofMinutes(20).toNanos();
+
+	/** The ensemble forecast at this address: fetched, or the copy fetched in the last 20 minutes (forecasts update hourly at most). */
 	public static JsonObject fetch(String url) {
+		Object[] kept = FETCHED.get(url);
+		if (kept != null && System.nanoTime() - (long) kept[0] < KEEP_NANOS) {
+			return (JsonObject) kept[1];
+		}
+		JsonObject json = download(url);
+		FETCHED.entrySet().removeIf(en -> System.nanoTime() - (long) en.getValue()[0] >= KEEP_NANOS);
+		FETCHED.put(url, new Object[] { System.nanoTime(), json });
+		return json;
+	}
+
+	private static JsonObject download(String url) {
 		try {
 			HttpClient c = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build();
 			HttpResponse<String> r = c.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(60))
@@ -260,8 +276,39 @@ public final class LaunchPlan {
 
 	// ------------------------------------------------------------------------------------------------ flying
 
-	/** Dispersion of the launch: angle sd (rad) and rod direction sd (rad), runs, seed, and the area to stay inside. */
-	public record Settings(int runs, double launchAngleSd, double launchDirectionSd, long seed, double radius) {
+	/**
+	 * Dispersion of the launch: angle sd (rad) and rod direction sd (rad), the most flights, seed, and the area to stay
+	 * inside. With {@code settle}, the plan stops once the 95% landing area has settled, from {@link #MIN_FLIGHTS} on.
+	 */
+	public record Settings(int runs, double launchAngleSd, double launchDirectionSd, long seed, double radius, boolean settle) {
+		public Settings(int runs, double launchAngleSd, double launchDirectionSd, long seed, double radius) {
+			this(runs, launchAngleSd, launchDirectionSd, seed, radius, false);
+		}
+	}
+
+	/** The fewest flights before the plan may stop early (also at least two rounds of the forecasts). */
+	public static final int MIN_FLIGHTS = 150;
+	/** How little the 95% area may change over a round of flights to count as settled (fraction of its long axis). */
+	static final double SETTLED = 0.03;
+
+	/** The 95% landing area of these points: centre east and north, semi-major and semi-minor axes (m). */
+	static double[] area95(List<double[]> pts) {
+		double[] c = mean(pts);
+		double[][] cov = cov(pts, c);
+		double[] md = new double[pts.size()];
+		for (int i = 0; i < md.length; i++) {
+			md[i] = mahalanobis(pts.get(i), c, cov);
+		}
+		Arrays.sort(md);
+		double[] ax = axes(cov, MonteCarlo.pct(md, 95));
+		return new double[] { c[0], c[1], ax[0], ax[1] };
+	}
+
+	/** Whether two estimates of the 95% area agree: centre, long and short axes all within SETTLED of the long axis. */
+	static boolean settled(double[] a, double[] b) {
+		double scale = Math.max(Math.max(a[2], b[2]), 1);
+		return Math.hypot(a[0] - b[0], a[1] - b[1]) < SETTLED * scale && Math.abs(a[2] - b[2]) < SETTLED * scale
+				&& Math.abs(a[3] - b[3]) < SETTLED * scale;
 	}
 
 	/** Each flight in one member's weather; the control flown as the forecast as it stands. Map data in lat/lon. */
@@ -274,53 +321,78 @@ public final class LaunchPlan {
 			java.nio.file.Path plot) {
 		SimulationOptions bo = base.getOptions();
 		Random rnd = new Random(s.seed());
-		List<Simulation> sims = new ArrayList<>();
-		List<Integer> memberOf = new ArrayList<>();
-		// The forecast as it stands: the control member, no dispersion.
-		sims.add(flight(base, doc, e, e.members().get(0), bo.getLaunchRodAngle(), bo.getLaunchRodDirection(), 1, lat, lon));
-		memberOf.add(0);
-		for (int i = 0; i < s.runs(); i++) {
-			// Each forecast in turn; with fewer flights than forecasts, spread over all of them rather than the first few.
-			int n = e.members().size();
-			int k = s.runs() >= n ? i % n : (int) ((long) i * n / s.runs());
-			double angle = Math.min(Math.toRadians(60), Math.abs(MonteCarlo.gauss(rnd, bo.getLaunchRodAngle(), s.launchAngleSd())));
-			double dir = MonteCarlo.gauss(rnd, bo.getLaunchRodDirection(), s.launchDirectionSd());
-			sims.add(flight(base, doc, e, e.members().get(k), angle, dir, rnd.nextInt(), lat, lon));
-			memberOf.add(k);
-		}
-		CallContext.current().expect(sims.size(), "flights simulated");
-		List<Variants.Run> runs = Variants.runAll(sims);
-
-		Variants.Run asIs = runs.get(0);
+		int n = e.members().size();
+		// Flights go in rounds of one per forecast, and each round is read and let go before the next: the plan
+		// stops as soon as the landing area has settled (unless every flight was asked for), and memory holds one
+		// round of flight histories, not hundreds.
+		int round = Math.max(1, n);
+		int least = s.settle() ? Math.min(s.runs(), Math.max(MIN_FLIGHTS, round * 2)) : s.runs();
+		CallContext call = CallContext.current();
+		call.expect(s.runs() + 1, "flights simulated");
 		Map<String, List<double[]>> landings = new LinkedHashMap<>(); // branch -> {east, north}
 		List<Double> apogees = new ArrayList<>(), flightTimes = new ArrayList<>(), topSpeeds = new ArrayList<>(), landingSpeeds = new ArrayList<>();
-		int failed = 0;
-		for (int i = 1; i < runs.size(); i++) {
-			Variants.Run r = runs.get(i);
-			if (!r.ok()) {
-				failed++;
-				continue;
+		int failed = 0, flown = 0;
+		Variants.Run asIs = null;
+		double[] before = null;
+		String settledNote = null;
+		while (flown < s.runs()) {
+			List<Simulation> sims = new ArrayList<>();
+			if (asIs == null) {
+				// The forecast as it stands: the control member, no dispersion.
+				sims.add(flight(base, doc, e, e.members().get(0), bo.getLaunchRodAngle(), bo.getLaunchRodDirection(), 1, lat, lon));
 			}
-			FlightData d = r.sim().getSimulatedData();
-			apogees.add(d.getMaxAltitude());
-			topSpeeds.add(d.getMaxVelocity());
-			FlightDataBranch b0 = d.getBranch(0);
-			FlightEvent hit0 = b0.getFirstEvent(FlightEvent.Type.GROUND_HIT);
-			if (hit0 != null) {
-				flightTimes.add(hit0.getTime());
-				landingSpeeds.add(Math.abs(Branch.of(b0).last(FlightDataType.TYPE_VELOCITY_Z)));
+			int batch = Math.min(round, s.runs() - flown);
+			for (int i = flown; i < flown + batch; i++) {
+				// Each forecast in turn; with fewer flights than forecasts, spread over all of them rather than the first few.
+				int k = s.runs() >= n ? i % n : (int) ((long) i * n / s.runs());
+				double angle = Math.min(Math.toRadians(60), Math.abs(MonteCarlo.gauss(rnd, bo.getLaunchRodAngle(), s.launchAngleSd())));
+				double dir = MonteCarlo.gauss(rnd, bo.getLaunchRodDirection(), s.launchDirectionSd());
+				sims.add(flight(base, doc, e, e.members().get(k), angle, dir, rnd.nextInt(), lat, lon));
 			}
-			for (FlightDataBranch b : d.getBranches()) {
-				if (b.getFirstEvent(FlightEvent.Type.GROUND_HIT) == null) {
+			List<Variants.Run> runs = Variants.runAll(sims);
+			int from = 0;
+			if (asIs == null) {
+				asIs = runs.get(0);
+				from = 1;
+			}
+			for (int i = from; i < runs.size(); i++) {
+				Variants.Run r = runs.get(i);
+				if (!r.ok()) {
+					failed++;
 					continue;
 				}
-				Branch br = Branch.of(b);
-				landings.computeIfAbsent(b.getName(), k -> new ArrayList<>())
-						.add(new double[] { br.last(FlightDataType.TYPE_POSITION_X), br.last(FlightDataType.TYPE_POSITION_Y) });
+				FlightData d = r.sim().getSimulatedData();
+				apogees.add(d.getMaxAltitude());
+				topSpeeds.add(d.getMaxVelocity());
+				FlightDataBranch b0 = d.getBranch(0);
+				FlightEvent hit0 = b0.getFirstEvent(FlightEvent.Type.GROUND_HIT);
+				if (hit0 != null) {
+					flightTimes.add(hit0.getTime());
+					landingSpeeds.add(Math.abs(Branch.of(b0).last(FlightDataType.TYPE_VELOCITY_Z)));
+				}
+				for (FlightDataBranch b : d.getBranches()) {
+					if (b.getFirstEvent(FlightEvent.Type.GROUND_HIT) == null) {
+						continue;
+					}
+					Branch br = Branch.of(b);
+					landings.computeIfAbsent(b.getName(), k -> new ArrayList<>())
+							.add(new double[] { br.last(FlightDataType.TYPE_POSITION_X), br.last(FlightDataType.TYPE_POSITION_Y) });
+				}
+			}
+			flown += batch;
+			if (s.settle() && flown >= least && flown < s.runs() && !landings.isEmpty()) {
+				double[] now = area95(landings.values().iterator().next());
+				if (before != null && settled(before, now)) {
+					call.report("The landing area settled after " + flown + " flights");
+					settledNote = "Stopped at " + flown + " flights of " + s.runs() + ": the 95% landing area moved and changed size by less than "
+							+ Math.round(SETTLED * 100) + "% over the last " + batch + " (ask for every flight to fly them all).";
+					break;
+				}
+				before = now;
 			}
 		}
 		if (landings.isEmpty()) {
-			throw new ToolException("None of the " + s.runs() + " flights landed" + (asIs.ok() ? "" : ": " + asIs.error()) + ".");
+			throw new ToolException("None of the " + flown + " flights landed" + (asIs.ok() ? "" : ": " + asIs.error()) + ".");
 		}
 
 		Map<String, Object> out = new LinkedHashMap<>();
@@ -336,7 +408,10 @@ public final class LaunchPlan {
 		fc.put("forecasts", e.members().size());
 		fc.put("note", e.note());
 		out.put("forecast", fc);
-		out.put("runs", s.runs());
+		out.put("runs", flown);
+		if (flown < s.runs()) {
+			out.put("mostRuns", s.runs());
+		}
 		out.put("failedRuns", failed);
 
 		// Summary numbers
@@ -470,13 +545,18 @@ public final class LaunchPlan {
 
 		// Winds by height: the ensemble's median and range, from the control's direction.
 		out.put("winds", windTable(e));
-		out.put("notes", List.of(
+		List<String> notes = new ArrayList<>();
+		if (settledNote != null) {
+			notes.add(settledNote);
+		}
+		notes.addAll(List.of(
 				"Each flight flies one forecast of the ensemble (in turn), with the launch angle dispersed by "
 						+ Units.fmt(s.launchAngleSd(), Dim.ANGLE) + " and the rod direction by " + Units.fmt(s.launchDirectionSd(), Dim.ANGLE)
 						+ " (1 sd); turbulence from each forecast's gusts.",
 				"Landing areas are ellipses holding 50, 95 and 99% of the landings (by their spread about the mean landing point).",
 				"The forecast as it stands is the ensemble's control forecast, flown without dispersion.",
 				"Forecast: " + e.model().label + " via Open-Meteo (open-meteo.com, CC BY 4.0). " + e.note()));
+		out.put("notes", notes);
 		return out;
 	}
 

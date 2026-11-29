@@ -142,4 +142,28 @@ class LaunchPlanTest {
 		assertTrue(String.valueOf(out.get("verdict")).startsWith("95% of 60 flights land inside"), String.valueOf(out.get("verdict")));
 		ds.close(d.id);
 	}
+
+	@Test
+	void stopsOnceTheLandingAreaSettles() throws Exception {
+		OrRuntime.init();
+		Designs ds = new Designs();
+		Designs.Design d = ds.openExample("Dual parachute");
+		var base = Sims.prepare(d, null, null, Sims.Overrides.none(), io.github.openrocketmcp.standards.Standards.defaults());
+		LaunchPlan.Ensemble e = LaunchPlan.parse(ensemble(10, true), LaunchPlan.Model.ECMWF, "2027-08-21T10:00", null);
+		Map<String, Object> out = LaunchPlan.plan(base, d.doc, e,
+				new LaunchPlan.Settings(600, Math.toRadians(1), Math.toRadians(5), 7, Double.NaN, true), 47.97, -81.85);
+		int flown = (int) out.get("runs");
+		assertTrue(flown >= LaunchPlan.MIN_FLIGHTS && flown < 600, "stopped early, after the least: " + flown);
+		assertEquals(600, out.get("mostRuns"));
+		assertTrue(String.valueOf(out.get("notes")).contains("Stopped at " + flown + " flights of 600"), String.valueOf(out.get("notes")));
+		ds.close(d.id);
+	}
+
+	@Test
+	void settledMeansCentreAndAxesAgree() {
+		double[] a = { 100, 50, 300, 120 };
+		assertTrue(LaunchPlan.settled(a, new double[] { 105, 52, 305, 118 }), "within 3% of the long axis");
+		assertTrue(!LaunchPlan.settled(a, new double[] { 100, 50, 330, 120 }), "long axis 10% longer");
+		assertTrue(!LaunchPlan.settled(a, new double[] { 120, 50, 300, 120 }), "centre moved 20 m of 300");
+	}
 }
