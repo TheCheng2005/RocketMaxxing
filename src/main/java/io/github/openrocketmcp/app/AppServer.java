@@ -125,6 +125,10 @@ public final class AppServer {
 			send(ex, 405, "text/plain", "Method not allowed".getBytes(StandardCharsets.UTF_8));
 			return;
 		}
+		if (path.equals("/progress")) {
+			progressOf(ex);
+			return;
+		}
 		if (path.equals("/health")) {
 			send(ex, 200, "text/plain", "ok".getBytes(StandardCharsets.UTF_8));
 			return;
@@ -198,8 +202,37 @@ public final class AppServer {
 			send(ex, 413, "text/plain", "Too large".getBytes(StandardCharsets.UTF_8));
 			return;
 		}
-		JsonObject r = server.handleLine(new String(body, StandardCharsets.UTF_8));
+		// A call that sent a progress token keeps its latest progress here, for the page to ask with /progress.
+		java.util.Set<String> tokens = new java.util.HashSet<>();
+		JsonObject r;
+		try {
+			r = server.handle(new String(body, StandardCharsets.UTF_8), note -> {
+				JsonObject params = note.has("params") ? note.getAsJsonObject("params") : null;
+				if (params != null && params.has("progressToken")) {
+					String t = params.get("progressToken").getAsString();
+					tokens.add(t);
+					progress.put(t, params);
+				}
+			});
+		} finally {
+			tokens.forEach(progress::remove);
+		}
 		send(ex, 200, "application/json", (r == null ? "{}" : r.toString()).getBytes(StandardCharsets.UTF_8));
+	}
+
+	/** The latest progress of each running call that asked for it, by its progress token. */
+	private final java.util.Map<String, JsonObject> progress = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** GET /progress?id=TOKEN: the latest progress of that call ({"progress", "total", "message"}), or {} if none yet. */
+	private void progressOf(HttpExchange ex) throws IOException {
+		if (!tokenOk(ex)) {
+			send(ex, 401, "text/plain", "Missing or wrong token".getBytes(StandardCharsets.UTF_8));
+			return;
+		}
+		String q = ex.getRequestURI().getRawQuery();
+		String id = q != null && q.startsWith("id=") ? java.net.URLDecoder.decode(q.substring(3), StandardCharsets.UTF_8) : "";
+		JsonObject p = progress.get(id);
+		send(ex, 200, "application/json", (p == null ? "{}" : p.toString()).getBytes(StandardCharsets.UTF_8));
 	}
 
 	private void file(HttpExchange ex, String path) throws IOException {

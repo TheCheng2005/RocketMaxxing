@@ -134,7 +134,7 @@
   let flightsOf = (file: string) => (lib?.flights ?? []).filter((f) => f.design === file);
 </script>
 
-<div class="page" bind:this={pageEl} style:--left={sizeOf("flightdata.left.w") ? `${sizeOf("flightdata.left.w")}px` : null}>
+<div class="page" bind:this={pageEl} style:--left={sizeOf("flightdata.left.w") ? `min(${sizeOf("flightdata.left.w")}px, calc(100% - 380px))` : null}>
   <div class="col first" bind:this={leftEl}>
     <Splitter id="flightdata.left.w" edge="end" min={360} max={() => pageEl.getBoundingClientRect().width - 380} hideBelow={1100}
       label="the flight log and the past rockets" measure={() => leftEl.getBoundingClientRect().width} />

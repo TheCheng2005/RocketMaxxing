@@ -126,7 +126,7 @@
   ]);
 </script>
 
-<div class="page" bind:this={pageEl} style:--left={sizeOf("history.left.w") ? `${sizeOf("history.left.w")}px` : null}>
+<div class="page" bind:this={pageEl} style:--left={sizeOf("history.left.w") ? `min(${sizeOf("history.left.w")}px, calc(100% - 380px))` : null}>
   <div class="col first" bind:this={leftEl}>
     <Splitter id="history.left.w" edge="end" min={300} max={() => pageEl.getBoundingClientRect().width - 380} hideBelow={1000}
       label="the two columns" measure={() => leftEl.getBoundingClientRect().width} />

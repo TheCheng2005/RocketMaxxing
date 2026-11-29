@@ -179,7 +179,7 @@
   }
 </script>
 
-<div class="page" bind:this={pageEl} style:--left={sizeOf("targets.left.w") ? `${sizeOf("targets.left.w")}px` : null}>
+<div class="page" bind:this={pageEl} style:--left={sizeOf("targets.left.w") ? `min(${sizeOf("targets.left.w")}px, calc(100% - 380px))` : null}>
   <div class="main" bind:this={leftEl}>
     <Splitter id="targets.left.w" edge="end" min={420} max={() => pageEl.getBoundingClientRect().width - 380} hideBelow={1100}
       label="the targets and the rules" measure={() => leftEl.getBoundingClientRect().width} />

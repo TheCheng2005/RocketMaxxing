@@ -3,9 +3,9 @@
   import { sizeOf } from "../panels.svelte";
   let pageEl: HTMLDivElement;
   let leftEl: HTMLDivElement;
-  import { MapPinned, Play, Save, Trash2, FolderOpen, Wind } from "@lucide/svelte";
+  import { MapPinned, Play, Save, Trash2, FolderOpen, Wind, Clock } from "@lucide/svelte";
   import { untrack } from "svelte";
-  import { call, ToolError } from "../api";
+  import { call, callWithProgress, ToolError, type Progress } from "../api";
   import { app, ask, confirmIt, report, run, toast } from "../state.svelte";
   import Panel from "../Panel.svelte";
   import RocketLoader from "../RocketLoader.svelte";
@@ -31,6 +31,7 @@
   let sims = $state<Sim[]>([]);
   let saved = $state<Saved[]>([]);
   let running = $state(false);
+  let progress = $state<Progress | null>(null);
   let error = $state("");
 
   // The days the forecast reaches (ECMWF 15, GEFS 10), from today on this computer's calendar.
@@ -91,6 +92,14 @@
     else toast(`Type the radius as a number, or with a unit: 2 km, 6000 ft, 1.5 mi (not "${v}")`, "error");
   }
 
+  // "Fetching the forecast…" until the first flight lands, then how many are flown (the first is the forecast as is).
+  function progressText(p: Progress | null): string {
+    if (!p || !p.progress) return "Fetching the forecast…";
+    if (p.message && !/flights simulated/.test(p.message)) return p.message + "…";
+    const most = p.total ? Math.max(0, p.total - 1) : Number(launch.runs);
+    return `Flown ${Math.max(0, p.progress - 1)} flights (at most ${most}; it stops once the landing area settles)…`;
+  }
+
   async function plan() {
     if (!app.design || running) return;
     if (!site) {
@@ -99,6 +108,7 @@
     }
     error = "";
     running = true;
+    progress = null;
     try {
       const args: Record<string, unknown> = {
         designId: app.design.designId,
@@ -111,7 +121,7 @@
       };
       if (launch.simulation !== "") args.simulation = launch.simulation;
       if (launch.radius !== "") args.radius = launch.radius;
-      launch.plan = await call<Plan>("launch_planner", args);
+      launch.plan = await callWithProgress<Plan>("launch_planner", args, (p) => (progress = p));
       launch.from = "";
     } catch (e) {
       error = e instanceof ToolError ? e.message : String(e);
@@ -166,7 +176,7 @@
   ];
 </script>
 
-<div class="page" bind:this={pageEl} style:--left={sizeOf("launch.left.w") ? `${sizeOf("launch.left.w")}px` : null}>
+<div class="page" bind:this={pageEl} style:--left={sizeOf("launch.left.w") ? `min(${sizeOf("launch.left.w")}px, calc(100% - 400px))` : null}>
   <div class="col side" bind:this={leftEl}>
     <Panel id="launch.plan" icon={MapPinned} title="Launch planner">
       <div class="body">
@@ -195,7 +205,7 @@
               <option value="gfs">NOAA GEFS ensemble: 31 forecasts, 10 days</option>
             </select>
           </label>
-          <label>Flights
+          <label title="The plan stops sooner, from 150 flights on, once the landing area has settled">Flights, at most
             <select class="select" bind:value={launch.runs}>
               {#each ["100", "250", "500", "1000"] as n (n)}<option value={n}>{n}</option>{/each}
             </select>
@@ -205,10 +215,16 @@
               commit={setRadius} />
           </label>
         </div>
+        {#if !running}
+          <p class="slow" role="note"><Clock size={14} /><span><b>This takes a while.</b> The plan flies your rocket a few hundred times,
+            which takes from several seconds to a few minutes: longer for a higher flight, a design with many parts, stages or
+            boosters that are each followed down, a slower computer, and the first time the day's forecast is downloaded.
+            Fewer flights is quicker; the count shows as it goes.</span></p>
+        {/if}
         <div class="row">
           <button class="btn primary" disabled={!app.design || running} onclick={plan}><Play size={15} /> Plan the launch</button>
           <button class="btn" disabled={!launch.plan || running} onclick={savePlan}><Save size={15} /> Save plan</button>
-          {#if running}<RocketLoader size="small" /><span class="muted small">Fetching the forecast and flying {launch.runs} flights…</span>{/if}
+          {#if running}<RocketLoader size="small" /><span class="muted small">{progressText(progress)}</span>{/if}
         </div>
         {#if error}<p class="error">{error}</p>{/if}
 
@@ -228,6 +244,7 @@
               {#if a.beyondRadius}<div class="warn">{a.beyondRadius}</div>{/if}
             </div>
           {/each}
+          {#if p.mostRuns}<p class="muted small">{p.runs} flights: the landing area had settled, so the rest of the {p.mostRuns} were not needed.</p>{/if}
           {#if p.failedRuns > 0}<p class="warn">{p.failedRuns} of {p.runs} flights did not complete.</p>{/if}
         {/if}
       </div>
@@ -339,6 +356,21 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+  }
+  .slow {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--warn-soft, color-mix(in srgb, var(--warn) 12%, transparent));
+    color: var(--ink-2);
+    font-size: calc(12.5px * var(--text));
+  }
+  .slow > :global(svg) {
+    margin-top: 2px;
+    color: var(--warn);
   }
   .small {
     font-size: calc(12px * var(--text));

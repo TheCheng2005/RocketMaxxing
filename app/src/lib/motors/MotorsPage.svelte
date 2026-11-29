@@ -4,6 +4,7 @@
   import { call } from "../api";
   import { act, app, ask, confirmIt, run, selectConfig } from "../state.svelte";
   import { fmt, num, type Dim } from "../units.svelte";
+  import ThrustCurve from "./ThrustCurve.svelte";
   import Panel from "../Panel.svelte";
   import MotorPicker from "./MotorPicker.svelte";
   import QuantityInput from "../design/QuantityInput.svelte";
@@ -49,7 +50,8 @@
 
   let data = $state<Configs | null>(null);
   let picking = $state<{ mount: Mount; configuration: string } | null>(null);
-  let editing = $state<null | { kind: "deploy" | "sep"; id: string; name: string; configuration: string; event: string; altitude: number; delay: number; all: boolean }>(null);
+  // Deployment and separation changes go to the configuration shown, or to every configuration with the tick.
+  let everyConfig = $state(false);
 
   async function load() {
     if (!app.design) return;
@@ -96,16 +98,15 @@
     return list.sort((a, b) => a - b);
   }
 
-  async function saveEdit() {
-    const e = editing;
-    if (!e) return;
-    const configuration = e.all ? "all" : e.configuration;
-    if (e.kind === "deploy") {
-      await act("set_deployment", { component: e.id, event: e.event.toLowerCase(), altitude: e.altitude, delay: e.delay, configuration });
-    } else {
-      await act("set_stage_separation", { stage: e.id, event: e.event.toLowerCase(), delay: e.delay, configuration });
-    }
-    editing = null;
+  type When = { event: string; altitude?: number; delay: number };
+  async function setDeploy(id: string, d: When, change: Record<string, unknown>) {
+    const n = { event: d.event, altitude: d.altitude, delay: d.delay, ...change };
+    await act("set_deployment", { component: id, event: String(n.event).toLowerCase(), altitude: n.altitude, delay: n.delay,
+      configuration: everyConfig ? "all" : data?.selected });
+  }
+  async function setSep(id: string, sp: When, change: Record<string, unknown>) {
+    const n = { event: sp.event, delay: sp.delay, ...change };
+    await act("set_stage_separation", { stage: id, event: String(n.event).toLowerCase(), delay: n.delay, configuration: everyConfig ? "all" : data?.selected });
   }
 
   let stages = $derived((data?.stages ?? []).filter((s) => s.stageNumber > 0));
@@ -162,14 +163,14 @@
   }
   function deployItems(r: Recovery, cid: string): MenuItem[] {
     const d = r.deployment[cid];
-    const edit = (all: boolean) => () => (editing = { kind: "deploy", id: r.id, name: r.name, configuration: cid, event: d.event, altitude: d.altitude, delay: d.delay, all });
     const quick = (event: string) => () => act("set_deployment", { component: r.id, event: event.toLowerCase(), altitude: d.altitude, delay: 0, configuration: cid });
+    const many = (data?.configurations.length ?? 0) > 1;
     return [
       { header: r.name },
       { label: "At apogee", checked: d.event === "APOGEE" && d.delay === 0, run: quick("APOGEE") },
       { label: `At ${fmt(d.altitude, "DISTANCE")}`, checked: d.event === "ALTITUDE", run: quick("ALTITUDE") },
-      { label: "Edit deployment…", run: edit(false) },
-      { label: "Edit for every configuration…", run: edit(true) },
+      { label: "The same in every configuration", off: !many && "Only one configuration",
+        run: () => act("set_deployment", { component: r.id, event: d.event.toLowerCase(), altitude: d.altitude, delay: d.delay, configuration: "all" }) },
       "-",
       { label: "Size this parachute", run: toAnalysis("size_parachute") },
       { label: "Recovery loads and shear pins", run: toAnalysis("recovery_analysis") },
@@ -178,8 +179,9 @@
   }
   function stageItems(st: Stage, cid: string): MenuItem[] {
     const sp = st.separation[cid];
-    const edit = (all: boolean) => () => (editing = { kind: "sep", id: st.id, name: st.name, configuration: cid, event: sp.event, altitude: 0, delay: sp.delay, all });
-    return [{ header: st.name }, { label: "Edit separation…", run: edit(false) }, { label: "Edit for every configuration…", run: edit(true) }];
+    const many = (data?.configurations.length ?? 0) > 1;
+    return [{ header: st.name }, { label: "The same in every configuration", off: !many && "Only one configuration",
+      run: () => act("set_stage_separation", { stage: st.id, event: sp.event.toLowerCase(), delay: sp.delay, configuration: "all" }) }];
   }
 
   // Asked for from the search: the motor picker, straight at importing a file or making your own motor.
@@ -244,6 +246,8 @@
           {#each data.mounts as m (m.id)}
             {@const mo = m.motors[cid]}
             <div class="card" use:context={() => motorItems(m, cid)}>
+              <div class="inner">
+              <div class="info">
               <div class="ch"><b>{m.name}</b><span class="sub">{m.stage} · mount Ø {fmt(m.innerDiameter, "LENGTH")}</span></div>
               {#if mo?.designation}
                 <div class="mname">{mo.manufacturer} <b>{mo.designation}</b></div>
@@ -292,22 +296,49 @@
                 </label>
                 <div class="fit" class:warn={mo?.length && m.length + m.overhang - mo.length < -1e-6}>{sits(m, mo)}</div>
               </div>
+              </div>
+              {#if mo?.curveTime?.length > 1}
+                <div class="curvebox">
+                  <span class="ct">Thrust curve</span>
+                  <ThrustCurve time={mo.curveTime} thrust={mo.curveThrust} height={data.mounts.length <= 2 ? 200 : 120} />
+                </div>
+              {/if}
+              </div>
             </div>
           {/each}
         </div>
       {/if}
     </Panel>
 
+    <!-- When each parachute opens and each stage separates: one row each, the event and the delay changed in place. -->
+    {#snippet everyConfigTick()}
+      {#if data && data.configurations.length > 1}
+        <label class="every" title="Changes here go to every flight configuration, not only {data.configurations.find((c) => c.id === cid)?.name ?? 'this one'}">
+          <input type="checkbox" bind:checked={everyConfig} /> Every configuration
+        </label>
+      {/if}
+    {/snippet}
     <Panel id="motors.recovery" icon={Umbrella} title="Recovery">
+      {#snippet tools()}{@render everyConfigTick()}{/snippet}
       {#if data.recovery.length === 0}
         <p class="muted pad">No parachute or streamer.</p>
       {:else}
-        <div class="rows">
+        <div class="events" role="table" aria-label="When each parachute or streamer deploys">
+          <div class="eh" role="row"><span role="columnheader">Part</span><span role="columnheader">Deploys at</span><span role="columnheader">Delay</span></div>
           {#each data.recovery as r (r.id)}
             {@const d = r.deployment[cid]}
-            <div class="line" use:context={() => deployItems(r, cid)}>
-              <span class="ln">{r.name} <span class="sub">{r.type === "Parachute" ? "parachute" : "streamer"}</span></span>
-              <button class="btn small val" onclick={() => (editing = { kind: "deploy", id: r.id, name: r.name, configuration: cid, event: d.event, altitude: d.altitude, delay: d.delay, all: false })} title="Change when it deploys">{deployText(d)}</button>
+            <div class="er" role="row" use:context={() => deployItems(r, cid)}>
+              <span class="ln" role="cell">{r.name} <span class="sub">{r.type === "Parachute" ? "parachute" : "streamer"}</span></span>
+              <span class="ev" role="cell">
+                <select class="select" aria-label="When {r.name} deploys" value={d.event}
+                  onchange={(e) => setDeploy(r.id, d, { event: (e.target as HTMLSelectElement).value })}>
+                  {#each Object.entries(DEPLOY) as [k, v]}<option value={k}>{v}</option>{/each}
+                </select>
+                {#if d.event === "ALTITUDE"}
+                  <span class="alt" title="Altitude above the pad"><QuantityInput value={d.altitude} dim={"DISTANCE" as Dim} commit={(v) => setDeploy(r.id, d, { altitude: v })} /></span>
+                {/if}
+              </span>
+              <span class="dl" role="cell" title="Delay after the event"><QuantityInput value={d.delay} dim={"TIME" as Dim} commit={(v) => setDeploy(r.id, d, { delay: v })} /></span>
             </div>
           {/each}
         </div>
@@ -316,12 +347,20 @@
 
     {#if stages.length}
       <Panel id="motors.stages" icon={Layers} title="Stage separation">
-        <div class="rows">
+        {#snippet tools()}{@render everyConfigTick()}{/snippet}
+        <div class="events" role="table" aria-label="When each stage separates">
+          <div class="eh" role="row"><span role="columnheader">Stage</span><span role="columnheader">Separates at</span><span role="columnheader">Delay</span></div>
           {#each stages as st (st.id)}
             {@const sp = st.separation[cid]}
-            <div class="line" use:context={() => stageItems(st, cid)}>
-              <span class="ln">{st.name}</span>
-              <button class="btn small val" onclick={() => (editing = { kind: "sep", id: st.id, name: st.name, configuration: cid, event: sp.event, altitude: 0, delay: sp.delay, all: false })} title="Change when it separates">{SEP[sp.event] ?? sp.event}{sp.delay > 0 ? " + " + num(sp.delay, 3) + " s" : ""}</button>
+            <div class="er" role="row" use:context={() => stageItems(st, cid)}>
+              <span class="ln" role="cell">{st.name}</span>
+              <span class="ev" role="cell">
+                <select class="select" aria-label="When {st.name} separates" value={sp.event}
+                  onchange={(e) => setSep(st.id, sp, { event: (e.target as HTMLSelectElement).value })}>
+                  {#each Object.entries(SEP) as [k, v]}<option value={k}>{v}</option>{/each}
+                </select>
+              </span>
+              <span class="dl" role="cell" title="Delay after the event"><QuantityInput value={sp.delay} dim={"TIME" as Dim} commit={(v) => setSep(st.id, sp, { delay: v })} /></span>
             </div>
           {/each}
         </div>
@@ -352,28 +391,6 @@
   <MotorPicker mount={picking.mount} configuration={picking.configuration} start={pickerStart} close={() => ((picking = null), (pickerStart = undefined))} />
 {/if}
 
-{#if editing}
-  {@const e = editing}
-  <div class="scrim" role="presentation" onclick={(ev) => ev.target === ev.currentTarget && (editing = null)}>
-    <div class="dialog">
-      <h3>{e.kind === "deploy" ? "Deployment" : "Separation"}: {e.name}</h3>
-      <label>Event
-        <select class="select" bind:value={e.event}>
-          {#each Object.entries(e.kind === "deploy" ? DEPLOY : SEP) as [k, v]}<option value={k}>{v}</option>{/each}
-        </select>
-      </label>
-      {#if e.kind === "deploy" && e.event === "ALTITUDE"}
-        <label>Altitude (above the pad) <QuantityInput value={e.altitude} dim={"DISTANCE" as Dim} commit={(v) => typeof v === "number" && (e.altitude = v)} /></label>
-      {/if}
-      <label>Delay <QuantityInput value={e.delay} dim={"TIME" as Dim} commit={(v) => typeof v === "number" && (e.delay = v)} /></label>
-      <label class="check"><input type="checkbox" bind:checked={e.all} /> All configurations</label>
-      <div class="row">
-        <button class="btn" onclick={() => (editing = null)}>Cancel</button>
-        <button class="btn primary" onclick={saveEdit}>OK</button>
-      </div>
-    </div>
-  </div>
-{/if}
 
 <style>
   .cfgpick {
@@ -390,9 +407,11 @@
   .grow {
     flex: 1;
   }
+  /* The cards share the width: one mount takes it all, two take half each, three or more a third (wrapping on a
+     narrow window, never under 320 px). */
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(calc(320px * var(--text)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(max(calc(320px * var(--text)), calc((100% - 20px) / 3)), 1fr));
     gap: 10px;
     padding: 12px;
   }
@@ -401,9 +420,47 @@
     border-radius: 8px;
     background: var(--surface-2);
     padding: 10px 14px 12px;
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .inner {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .info {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 0;
+  }
+  /* A card with room (one motor, or two side by side): the numbers on the left, the thrust curve beside them in the
+     room that was empty. Narrower cards put the curve under the numbers. */
+  @container (min-width: 600px) {
+    .inner {
+      display: grid;
+      grid-template-columns: minmax(calc(290px * var(--text)), calc(420px * var(--text))) minmax(0, 1fr);
+      column-gap: 28px;
+      align-items: start;
+    }
+    .inner .curvebox {
+      border-top: 0;
+      padding-top: 0;
+    }
+  }
+  .curvebox {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .curvebox {
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+  }
+  .ct {
+    font-size: calc(12px * var(--text));
+    color: var(--ink-3);
   }
   .ch {
     display: flex;
@@ -469,21 +526,56 @@
     border-top: 1px solid var(--line);
     padding-top: 8px;
   }
-  .rows {
-    display: flex;
-    flex-direction: column;
-    padding: 6px 12px 10px;
+  /* Three columns: the part, when (an event, with the altitude for "Altitude"), and the delay; every row the same
+     height, and the columns close together rather than spread across the panel. */
+  .events {
+    display: grid;
+    grid-template-columns: minmax(calc(220px * var(--text)), max-content) calc(340px * var(--text)) calc(150px * var(--text));
+    column-gap: 20px;
+    padding: 2px 12px 4px;
   }
-  .line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 5px 0;
+  .eh,
+  .er {
+    display: contents;
+  }
+  .eh > span {
+    padding: 8px 0 4px;
+    font-size: calc(12px * var(--text));
+    color: var(--ink-3);
     border-bottom: 1px solid var(--line);
   }
-  .line:last-child {
+  .er > span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: calc(40px * var(--text));
+    border-bottom: 1px solid var(--line);
+  }
+  .er:last-child > span {
     border-bottom: 0;
+  }
+  .ev .select {
+    flex: 1;
+    min-width: calc(170px * var(--text));
+  }
+  .alt {
+    flex: none;
+    width: calc(140px * var(--text));
+  }
+  .dl {
+    width: 100%;
+  }
+  .dl > :global(*),
+  .alt > :global(*) {
+    width: 100%;
+  }
+  .every {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: calc(12.5px * var(--text));
+    color: var(--ink-2);
+    white-space: nowrap;
   }
   .ln .sub {
     margin-left: 6px;
@@ -510,6 +602,10 @@
     gap: var(--gap);
     padding: var(--gap);
   }
+  /* Each panel keeps its height and the page scrolls (panels shrinking into each other cut off their last rows). */
+  .page > :global(*) {
+    flex-shrink: 0;
+  }
   .toolbar {
     display: flex;
     align-items: center;
@@ -530,44 +626,6 @@
   .pad {
     padding: 8px 10px;
     margin: 0;
-  }
-  .scrim {
-    position: fixed;
-    inset: 0;
-    background: rgb(0 0 0 / 30%);
-    display: grid;
-    place-items: center;
-    z-index: 30;
-  }
-  .dialog {
-    width: min(400px, calc(100vw - 32px));
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-pop);
-  }
-  .dialog h3 {
-    margin: 0;
-    font-size: calc(14px * var(--text));
-  }
-  .dialog label {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    color: var(--ink-2);
-  }
-  .dialog label.check {
-    flex-direction: row;
-    align-items: center;
-  }
-  .row {
-    display: flex;
-    justify-content: flex-end;
-    gap: 6px;
   }
   .over {
     display: inline-flex;

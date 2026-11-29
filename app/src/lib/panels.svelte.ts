@@ -56,9 +56,10 @@ export function sizeOf(id: string): number | undefined {
   return sizes[id];
 }
 
-export function setSize(id: string, px: number) {
+/** A new size; `keep` false while a drag is under way (it is kept, once, when the drag ends). */
+export function setSize(id: string, px: number, keep = true) {
   sizes[id] = Math.round(px);
-  keepSizes();
+  if (keep) keepSizes();
 }
 
 /** Back to the panel's own size (double-click on its handle). */

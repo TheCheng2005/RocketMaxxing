@@ -128,7 +128,9 @@ public final class LaunchTools {
 						.str("time", "Launch time in the site's local time, e.g. \"2027-08-21T10:00\" (default: next hour).", false)
 						.enumStr("model", "ecmwf (default: 51 forecasts with winds aloft, 15 days) or gfs (NOAA GEFS, 31 forecasts, 10 days).",
 								false, "ecmwf", "gfs")
-						.integer("runs", "Flights to simulate (default 500, at most 2000).", false)
+						.integer("runs", "The most flights to simulate (default 500, at most 2000). The plan stops sooner, from 150 flights on, once "
+								+ "the 95% landing area has settled (moves and changes size by under 3% over a round of the forecasts).", false)
+						.bool("allRuns", "Fly every one of the runs even when the landing area has settled (default false).", false)
 						.qty("launchAngleSd", "Launch angle spread, 1 sd (default 1 deg).", false)
 						.qty("launchDirectionSd", "Rod direction spread, 1 sd (default 5 deg).", false)
 						.qty("radius", "Distance from the pad the landings should stay within (the range's recovery area), to count those beyond.", false)
@@ -178,7 +180,8 @@ public final class LaunchTools {
 					LaunchPlan.Ensemble e = LaunchPlan.parse(ens, model, time, aloft);
 					int runs = Math.max(10, Math.min(2000, a.integer("runs", 500)));
 					LaunchPlan.Settings st = new LaunchPlan.Settings(runs, a.qty("launchAngleSd", Dim.ANGLE, Math.toRadians(1)),
-							a.qty("launchDirectionSd", Dim.ANGLE, Math.toRadians(5)), 20270821L, a.qtyOrNaN("radius", Dim.DISTANCE));
+							a.qty("launchDirectionSd", Dim.ANGLE, Math.toRadians(5)), 20270821L, a.qtyOrNaN("radius", Dim.DISTANCE),
+							!a.bool("allRuns", false));
 					Designs.Design d = ctx.designs.get(a.str("designId", null));
 					Simulation base = Sims.prepare(d, a.str("simulation", null), a.str("configuration", null), Sims.Overrides.none(), std);
 					Map<String, Object> out = LaunchPlan.plan(base, d.doc, e, st, lat, lon, a.has("plotPath") ? ctx.path(a.str("plotPath")) : null);

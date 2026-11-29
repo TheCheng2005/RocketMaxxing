@@ -125,6 +125,10 @@ final class AppMotors {
 		m.put("ignitionDelay", mc.getIgnitionDelay());
 		if (mo instanceof ThrustCurveMotor t) {
 			m.put("delays", t.getStandardDelays());
+			// The thrust curve, drawn on the motor's card (a few dozen points).
+			m.put("maxThrust", t.getMaxThrustEstimate());
+			m.put("curveTime", t.getTimePoints());
+			m.put("curveThrust", t.getThrustPoints());
 		}
 		return m;
 	}

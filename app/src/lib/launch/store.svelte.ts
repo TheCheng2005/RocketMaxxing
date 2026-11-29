@@ -27,6 +27,8 @@ export interface Plan {
   site: { latitude: number; longitude: number; elevation: number };
   forecast: { model: string; time: string; timezone: string; forecasts: number; note: string };
   runs: number;
+  /** Set when the plan stopped early: the most it would have flown. */
+  mostRuns?: number;
   failedRuns: number;
   summary: Record<string, string>;
   verdict: string;

@@ -148,8 +148,8 @@ A cut-away from the OpenRocket model itself: every part is drawn where it is, el
 
 | device | opens at | design load | harness rating | descent |
 |---|---|---|---|---|
-| Drogue | 2998 m, 19.95 m/s | 72.54 N (16.31 lbf) | 145.1 N | 26.9 m/s (88.27 ft/s) |
-| Main | 302.8 m, 26.14 m/s | 1730 N (388.8 lbf) | 3459 N | 6.081 m/s (19.95 ft/s) |
+| Drogue | 2998 m, 19.96 m/s | 72.54 N (16.31 lbf) | 145.1 N | 26.9 m/s (88.26 ft/s) |
+| Main | 301 m, 26.13 m/s | 1730 N (388.8 lbf) | 3459 N | 6.08 m/s (19.95 ft/s) |
 
 > Shear pins on the main bay: **3 x 4-40 nylon** (they must hold while the drogue opens). Black powder for a 4 × 12 in bay at 15 psi: **1.75 g** primary, 2.187 g backup. The harness rating is twice the opening load, for shock cord, quick links and eye bolts.
 
@@ -185,7 +185,7 @@ Connectors are mass components marked as recovery hardware, so they count in the
 | WARN | Within the models' range | OpenRocket warns: Body calculations may not be entirely accurate at supersonic speeds. |  |
 | WARN | Launch site altitude | 0 m (0 ft) used by this simulation |  |
 | WARN | Ascent stability (maximum, over-stability) | 5.818 cal | R10.3.1, R10.4.1 |
-| WARN | Ascent stability in 8.333 m/s (27.34 ft/s) wind (maximum, over-stability) | 5.817 cal | R10.3.1, R10.4.1 |
+| WARN | Ascent stability in 8.333 m/s (27.34 ft/s) wind (maximum, over-stability) | 5.816 cal | R10.3.1, R10.4.1 |
 | WARN | Maximum Mach number | 1.156 |  |
 | PASS | Simulated launch angle | 6 deg | R10.1.1 |
 | PASS | Rail departure velocity | 41.48 m/s (136.1 ft/s) | R10.2.1 |
@@ -207,7 +207,7 @@ Connectors are mass components marked as recovery hardware, so they count in the
 
 <sub>Tools Claude uses: `monte_carlo`</sub>
 
-> Over 200 simulated flights the median landing is 225.6 m (740.1 ft) from the pad and 95% land within 519.8 m (1705 ft); the landings centre 623 ft west of the pad (the rail is tilted into the wind, so it flies upwind and drifts back under the drogue). Apogee 2984 m (9789 ft) ± 199.2 m (653.5 ft).
+> Over 200 simulated flights the median landing is 228.4 m (749.3 ft) from the pad and 95% land within 518.4 m (1701 ft); the landings centre 625 ft west of the pad (the rail is tilted into the wind, so it flies upwind and drifts back under the drogue). Apogee 2983 m (9788 ft) ± 198.9 m (652.5 ft).
 
 ![200 simulated landings around the pad with the 2-sigma ellipse](examples/landing.svg)
 
@@ -217,12 +217,12 @@ Claude also reports what drives the spread (correlation of each uncertain input 
 
 | Uncertain input | Apogee | Min stability | Landing distance |
 |---|---|---|---|
-| windSpeed | -0.1409 | -0.9661 | -0.7438 |
-| launchAngle | -0.1528 | -0.005575 | 0.3807 |
-| structureMass | -0.05467 | 0.1312 | 0.1094 |
-| airframeDrag | -0.9219 | 0.04424 | -0.1842 |
-| motorThrust | 0.3231 | 0.07166 | -0.02155 |
-| parachuteCd | -0.03611 | 0.03 | -0.109 |
+| windSpeed | -0.1422 | -0.9661 | -0.7432 |
+| launchAngle | -0.1511 | -0.005575 | 0.3806 |
+| structureMass | -0.05237 | 0.1312 | 0.1083 |
+| airframeDrag | -0.9225 | 0.04424 | -0.1862 |
+| motorThrust | 0.3198 | 0.07166 | -0.01865 |
+| parachuteCd | -0.03424 | 0.03 | -0.1092 |
 
 <sub>Correlation from -1 to 1: the closer to ±1, the more that input drives the result.</sub>
 
@@ -239,11 +239,11 @@ Claude also reports what drives the spread (correlation of each uncertain input 
 | Von Karman (Haack LD) | airfoil | 3721 m (12209 ft) | 23.97% | 1.072 | 3.702 cal |
 | tangent ogive (current) | airfoil | 3717 m (12195 ft) | 23.82% | 1.092 | 3.698 cal |
 | tangent ogive (current) | rounded | 3585 m (11762 ft) | 19.43% | 1.152 | 3.642 cal |
-| Von Karman (Haack LD) | square (current) | 3018 m (9901 ft) | 0.5285% | 1.338 | 3.64 cal |
+| Von Karman (Haack LD) | square (current) | 3018 m (9901 ft) | 0.5286% | 1.338 | 3.64 cal |
 | 1/2 power | square (current) | 3017 m (9897 ft) | 0.4901% | 1.336 | 3.651 cal |
 | LV-Haack | square (current) | 3009 m (9872 ft) | 0.242% | 1.352 | 3.645 cal |
-| 3/4 power | square (current) | 3004 m (9856 ft) | 0.07587% | 1.359 | 3.632 cal |
-| parabolic | square (current) | 3004 m (9855 ft) | 0.06569% | 1.365 | 3.636 cal |
+| 3/4 power | square (current) | 3004 m (9856 ft) | 0.07584% | 1.359 | 3.632 cal |
+| parabolic | square (current) | 3004 m (9855 ft) | 0.06571% | 1.365 | 3.636 cal |
 
 <details><summary>Claude's shape guidance (from the tool)</summary>
 
@@ -361,7 +361,7 @@ Paint and primer,90,estimated,no,Upper airframe
 | Rules | WARN | Within the models' range: OpenRocket warns: Body calculations may not be entirely accurate at supersonic speeds. |
 | Launch site | WARN | Launch site altitude: 0 m (0 ft) used by this simulation |
 | Stability | WARN | Ascent stability (maximum, over-stability): 5.809 cal (R10.3.1, R10.4.1) |
-| Stability | WARN | Ascent stability in 8.333 m/s (27.34 ft/s) wind (maximum, over-stability): 5.809 cal (R10.3.1, R10.4.1) |
+| Stability | WARN | Ascent stability in 8.333 m/s (27.34 ft/s) wind (maximum, over-stability): 5.81 cal (R10.3.1, R10.4.1) |
 | Rules | WARN | Maximum Mach number: 1.125 |
 | Electronics | WARN | GPS tracker (1S LiPo 500 mAh): less than 30% to spare: a delay on the pad or a long search uses it up |
 | Standards | TODO | The team standards were changed in this session but are not saved to a file, so the next session and the rest of the team will not have them. |
@@ -408,7 +408,7 @@ Claude writes a folder with `report.md` (requirement checks, vehicle, flight, st
 
 <sub>Tools Claude uses: `weather_forecast`, `flight_card`</sub>
 
-> Ground wind 6.75 m/s (22.15 ft/s) (24.3 km/h) from 250 deg, gusts 12 m/s (39.37 ft/s) (43.2 km/h) (mean wind within 30 km/h limit; gusts exceed it). Flown in the forecast winds aloft: apogee 3028 m (9935 ft), landing 126.3 m (414.5 ft) from the pad.
+> Ground wind 6.75 m/s (22.15 ft/s) (24.3 km/h) from 250 deg, gusts 12 m/s (39.37 ft/s) (43.2 km/h) (mean wind within 30 km/h limit; gusts exceed it). Flown in the forecast winds aloft: apogee 3028 m (9935 ft), landing 127.8 m (419.4 ft) from the pad.
 
 <sub>(A recorded forecast is used here so the page is reproducible; with internet access Claude fetches the live one from Open-Meteo.)</sub>
 
@@ -428,7 +428,7 @@ From the one-page flight card (predictions, motor delay, deployment settings, dr
 > | | |
 > |---|---|
 > | Apogee | 3028 m (9935 ft) |
-> | Time to apogee | 21.02 s |
+> | Time to apogee | 21.05 s |
 > | Max velocity | 385.6 m/s (1265 ft/s) |
 > | Max Mach | 1.13 |
 > | Max acceleration | 139.7 m/s2 (458.4 ft/s2) = 14.25 G |
@@ -439,15 +439,15 @@ From the one-page flight card (predictions, motor delay, deployment settings, dr
 
 <sub>Tools Claude uses: `launch_planner`</sub>
 
-> 95% of 300 flights land inside an area 638.6 m (2095 ft) by 247.3 m (811.5 ft), centred 306.3 m (1005 ft) ESE of the pad. None of the 300 flights land more than 3 km from the pad. Apogee 3020 m (2972 m to 3065 m in 90% of the flights); in the forecast as it stands it lands 287.6 m ESE.
+> 95% of 176 flights land inside an area 618.5 m (2029 ft) by 249.6 m (819 ft), centred 302.2 m (991.6 ft) ESE of the pad. None of the 176 flights land more than 3 km from the pad. Apogee 3020 m (2972 m to 3067 m in 90% of the flights); in the forecast as it stands it lands 287.9 m ESE.
 
 ![Every landing east and north of the pad, with the area holding 95% of them](examples/launch-plan.svg)
 
 | Landings inside | Area |
 |---|---|
-| 50% | 318.6 m by 123.4 m |
-| 95% | 638.6 m by 247.3 m |
-| 99% | 846.1 m by 327.7 m |
+| 50% | 303.5 m by 122.5 m |
+| 95% | 618.5 m by 249.6 m |
+| 99% | 810.5 m by 327.1 m |
 
 Winds the forecasts agree on, and how far they spread:
 
@@ -513,10 +513,10 @@ Real time through the burn, slowed down around apogee and each deployment; the c
 | Mach 1 | 2.926 s | 4.1 s |
 | Max velocity | 4.037 s | 5.2 s |
 | Motor burnout | 5.949 s | 7.2 s |
-| Apogee | 21.07 s | 10.6 s |
-| Drogue out | 21.08 s | 10.6 s |
-| Main out | 113.7 s | 14.2 s |
-| Touchdown | 157.4 s | 16.3 s |
+| Apogee | 21.05 s | 10.6 s |
+| Drogue out | 21.05 s | 10.6 s |
+| Main out | 113.6 s | 14.2 s |
+| Touchdown | 157.7 s | 16.3 s |
 
 ### 30. "We're also flying a two-stage rocket. Simulate the staging, show it pulled apart and animate it."
 
@@ -577,13 +577,13 @@ Ask for `similarTo` to find the past rocket closest to the one you are designing
 |---|---|---|---|---|
 | Accelerometer, ±16 g | axial acceleration (x), boost and coast | 15.2 g at t=0.815 s (boost) | 94.99% of range | WARN |
 | Accelerometer, ±16 g | lateral acceleration (y, z) | 0.7378 g at t=1.76 s (boost) | 4.611% of range | PASS |
-| Accelerometer, ±16 g | parachute openings | 17.17 g at t=113.7 s | 107.3% of range | WARN |
+| Accelerometer, ±16 g | parachute openings | 17.65 g at t=113.7 s | 110.3% of range | WARN |
 | High-g accelerometer, ±200 g | axial acceleration (x), boost and coast | 15.2 g at t=0.815 s (boost) | 7.599% of range | PASS |
 | High-g accelerometer, ±200 g | lateral acceleration (y, z) | 0.7378 g at t=1.76 s (boost) | 0.3689% of range | PASS |
-| High-g accelerometer, ±200 g | parachute openings | 17.17 g at t=113.7 s | 8.584% of range | PASS |
+| High-g accelerometer, ±200 g | parachute openings | 17.65 g at t=113.7 s | 8.826% of range | PASS |
 | Gyroscope, ±2000 deg/s | roll rate (x) | 0.001119 deg/s at t=4.01 s | 5.595e-05% of range | PASS |
 | Gyroscope, ±2000 deg/s | pitch / yaw rate (y, z) | 35.86 deg/s at t=0.58 s | 1.793% of range | PASS |
-| Barometer, 30-125 kPa | pressure (lowest at apogee) | 68.22 kPa (9.894 psi) at t=21.03 s |  | PASS |
+| Barometer, 30-125 kPa | pressure (lowest at apogee) | 68.22 kPa (9.894 psi) at t=21.05 s |  | PASS |
 | Barometer, 30-125 kPa | static pressure above Mach 0.7 | t=1.875 to 6.965 s (max Mach 1.13) |  | WARN |
 | GPS receiver | speed and altitude (export limits 515 m/s, 18 km) | 385.6 m/s (1265 ft/s), 3328 m (10919 ft) MSL |  | PASS |
 
@@ -594,21 +594,21 @@ The altimeter card:
 | Main | 304.8 m (1000 ft) AGL on the way down | 274.3 m (900 ft) AGL on the way down |
 | Drogue | apogee | apogee + 1 s |
 
-> Mach lockout: 8 s after launch (above Mach 0.7 until t=6.949 s, plus 1 s). Static ports: bay volume 129 in3: 4 ports of 0.142 in (3.6 mm) evenly around the switch band (same area as 1.3 x 1/4 in).
+> Mach lockout: 8 s after launch (above Mach 0.7 until t=6.943 s, plus 1 s). Static ports: bay volume 129 in3: 4 ports of 0.142 in (3.6 mm) evenly around the switch band (same area as 1.3 x 1/4 in).
 
 ### 33. "Give us simulated sensor data to test our flight software."
 
 <sub>Tools Claude uses: `sensor_data`</sub>
 
-> 16538 rows x 22 columns at 100 Hz (165.4 s: 5 s on the pad first), plus the true event times in a separate file. A few rows:
+> 16567 rows x 22 columns at 100 Hz (165.7 s: 5 s on the pad first), plus the true event times in a separate file. A few rows:
 
 |  | time_s | acc_x_g (±16 g) | acc_hi_x_g (±200 g) | baro_pressure_pa | truth_altitude_agl_m | truth_phase |
 |---|---|---|---|---|---|---|
 | on the pad | 1.0000 | 0.99150 | 0.83300 | 97831.12 | 0.00 | pad |
 | boost | 6.0600 | 14.78350 | 14.79800 | 97068.68 | 67.88 | boost |
-| burnout | 11.1500 | -4.75000 | -4.75300 | 81092.88 | 1605.40 | coast |
-| apogee | 26.0700 | -0.05950 | -0.14700 | 68213.86 | 3028.12 | coast |
-| under the main | 152.4000 | -1.03950 | -0.83300 | 97094.36 | 65.73 | descent |
+| burnout | 11.1500 | -4.75000 | -4.75300 | 81092.86 | 1605.40 | coast |
+| apogee | 26.0500 | -0.05350 | 0.14700 | 68214.66 | 3028.14 | coast |
+| under the main | 152.7000 | -0.98900 | -0.88200 | 97088.72 | 65.63 | descent |
 
 The ±16 g part comes within 5% of clipping at motor start, so a hotter motor or vibration would saturate it; the ±200 g part keeps the boost on scale. Under the main both read about −1 g (the canopy holding the rocket). Columns follow the team's sensors in the standards; pass your own parts with `sensors`.
 
@@ -616,12 +616,12 @@ The ±16 g part comes within 5% of clipping at motor start, so a hotter motor or
 
 <sub>Tools Claude uses: `power_budget`, `radio_link`</sub>
 
-> 2 h on the pad + 2.623 min flight + 2 h until found. Each circuit against its battery (the team's parts, set in the standards):
+> 2 h on the pad + 2.628 min flight + 2 h until found. Each circuit against its battery (the team's parts, set in the standards):
 
 | Circuit | Needs | Usable | Runs for |  |
 |---|---|---|---|---|
-| Primary altimeter (9 V alkaline) | 48.52 mAh (12 mA for 4.044 h) | 440 mAh usable (550 mAh x 0.8) | 36.67 h on the pad and after | PASS |
-| Backup altimeter (2S LiPo 300 mAh) | 48.52 mAh (12 mA for 4.044 h) | 240 mAh usable (300 mAh x 0.8) | 20 h on the pad and after | PASS |
+| Primary altimeter (9 V alkaline) | 48.53 mAh (12 mA for 4.044 h) | 440 mAh usable (550 mAh x 0.8) | 36.67 h on the pad and after | PASS |
+| Backup altimeter (2S LiPo 300 mAh) | 48.53 mAh (12 mA for 4.044 h) | 240 mAh usable (300 mAh x 0.8) | 20 h on the pad and after | PASS |
 | GPS tracker (1S LiPo 500 mAh) | 363.9 mAh (90 mA for 4.044 h) | 400 mAh usable (500 mAh x 0.8) | 4.444 h on the pad and after | WARN |
 
 E-match: 2.5 A through each e-match (1.6 ohm match, 1.7 ohm battery, 0.3 ohm wiring); the battery holds 4.75 V (from 9 V) while firing.
@@ -630,7 +630,7 @@ E-match: 2.5 A through each e-match (1.6 ohm match, 1.7 ohm battery, 0.3 ohm wir
 
 | Flight | Farthest in flight | After landing |  |
 |---|---|---|---|
-| Sustainer | 3179 m (10430 ft) at t=21.72 s (3026 m (9928 ft) up): +42.58 dB margin | 126.3 m (414.5 ft) away on the ground: +46.26 dB margin | PASS |
+| Sustainer | 3179 m (10430 ft) at t=21.78 s (3026 m (9927 ft) up): +42.58 dB margin | 127.8 m (419.4 ft) away on the ground: +46.05 dB margin | PASS |
 
 Ground range: 1019 m (3342 ft) with 10 dB margin once landed (ground station antenna 2 m (6.562 ft) up, rocket antenna 0.1 m (0.3281 ft) off the ground). In the air the path is clear, so free-space loss rules; on the ground the two antennas are near the earth and the signal falls off with the fourth power of distance, which is why a tracker heard at apogee can go quiet once it lands.
 
@@ -640,23 +640,23 @@ Ground range: 1019 m (3342 ft) with 10 dB margin once landed (ground station ant
 
 <sub>Tools Claude uses: `parachute_sizes`</sub>
 
-> 8.218 kg (18.12 lb) (simulated mass under Main (Sustainer)); the drogue stays attached under the main, so 0.209 m2 of drag is counted (calibrated from the simulation). Target 6.096 m/s, below 9.144 m/s (30 ft/s) (R4.3.1).
+> 8.218 kg (18.12 lb) (simulated mass under Main (Sustainer)); the drogue stays attached under the main, so 0.2039 m2 of drag is counted (calibrated from the simulation). Target 6.096 m/s, below 9.144 m/s (30 ft/s) (R4.3.1).
 
 ![Descent rate against canopy diameter for three drag coefficients, with the rule limit, the target, catalog parachutes and the current main](examples/parachute-sizes.svg)
 
 | Cd | Size for the target |
 |---|---|
-| 0.85 | 2327 mm (91.6 in) |
-| 1.5 | 1751 mm (68.95 in) |
-| 2.2 | 1446 mm (56.93 in) |
+| 0.85 | 2328 mm (91.67 in) |
+| 1.5 | 1753 mm (69.01 in) |
+| 2.2 | 1447 mm (56.98 in) |
 
 Catalog parachutes closest to the target (each at its own Cd):
 
 | Parachute | Diameter | Cd | Rate |
 |---|---|---|---|
-| Rocketman PA-07 | 2134 mm (84 in) | 0.99 | 6.156 m/s (20.2 ft/s) |
-| Rocketman HX-096 | 2438 mm (96 in) | 0.75 | 6.187 m/s (20.3 ft/s) |
-| Spherachutes HS-096-CL | 2438 mm (96 in) | 0.75 | 6.187 m/s (20.3 ft/s) |
+| Rocketman PA-07 | 2134 mm (84 in) | 0.99 | 6.16 m/s (20.21 ft/s) |
+| LOC/Precision LP-96-2022 | 2438 mm (96 in) | not listed (0.8 assumed) | 6.005 m/s (19.7 ft/s) |
+| Public Missiles PAR-96HD | 2438 mm (96 in) | not listed (0.8 assumed) | 6.005 m/s (19.7 ft/s) |
 
 `apply: true` with one Cd sets the main to that size (rounded up to a whole inch) and re-flies the rocket.
 
@@ -672,7 +672,7 @@ Catalog parachutes closest to the target (each at its own Cd):
 | packedDiameter | 99.06 mm (3.9 in) (catalog: Fruity Chutes IFC-084-S) |
 | packedLength | 157.5 mm (6.2 in) (catalog: Fruity Chutes IFC-084-S) |
 
-> Main -> Iris Ultra 84" Compact Parachute: descent rate 6.613 m/s (21.7 ft/s) -> 4.207 m/s (13.8 ft/s) (simulated). The page named the maker and the size; Cd, weight and packed size came from the matching catalog entry (Fruity Chutes IFC-084-S).
+> Main -> Iris Ultra 84" Compact Parachute: descent rate 6.619 m/s (21.72 ft/s) -> 4.207 m/s (13.8 ft/s) (simulated). The page named the maker and the size; Cd, weight and packed size came from the matching catalog entry (Fruity Chutes IFC-084-S).
 
 <sub>(The product text here is a sample written for this page. With a link, the server reads the shop's page itself; when a shop blocks that, paste the page's text.)</sub>
 

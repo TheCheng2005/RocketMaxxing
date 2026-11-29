@@ -3,7 +3,7 @@
 
   // A handle to drag a panel or column to a new size, kept between sessions under `id`. It sits in the gap between two
   // panels and sizes the one before it (`grow` 1: dragging right or down makes it bigger) or after it (`grow` -1).
-  // Double-click (or Home) gives the panel back its own size; the arrow keys move it in steps.
+  // Double-click (or Home) gives the panel back its own size; the arrow keys move it in steps; Esc cancels a drag.
   let {
     id,
     axis = "x",
@@ -38,32 +38,54 @@
 
   let dragging = $state(false);
 
-  function limit(px: number): number {
-    const top = typeof max === "function" ? max() : max;
+  function limit(px: number, top = typeof max === "function" ? max() : max): number {
     return Math.round(Math.max(min, Math.min(Math.max(min, top), px)));
   }
 
+  // A drag starts from the size the panel shows (a kept size can be more than a smaller window now allows), keeps the
+  // new size only when it ends, and ends however the pointer goes: released, cancelled, or the window losing it. Esc
+  // puts it back as it was.
   function down(e: PointerEvent) {
     if (e.button !== 0) return;
     e.preventDefault();
     const handle = e.currentTarget as HTMLElement;
     handle.setPointerCapture(e.pointerId);
     const start = axis === "x" ? e.clientX : e.clientY;
-    const from = sizeOf(id) ?? measure();
+    const before = sizeOf(id);
+    const from = measure();
+    const top = typeof max === "function" ? max() : max;
     dragging = true;
     const move = (m: PointerEvent) => {
       const d = (axis === "x" ? m.clientX : m.clientY) - start;
-      setSize(id, limit(from + grow * d));
+      setSize(id, limit(from + grow * d, top), false);
     };
-    const up = () => {
+    const end = (keepIt: boolean) => {
+      if (!dragging) return;
       dragging = false;
       handle.removeEventListener("pointermove", move);
       handle.removeEventListener("pointerup", up);
       handle.removeEventListener("pointercancel", up);
+      handle.removeEventListener("lostpointercapture", up);
+      window.removeEventListener("keydown", esc, true);
+      if (handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
+      if (keepIt) {
+        const now = sizeOf(id);
+        if (now !== undefined) setSize(id, now);
+      } else if (before === undefined) clearSize(id);
+      else setSize(id, before);
+    };
+    const up = () => end(true);
+    const esc = (k: KeyboardEvent) => {
+      if (k.key !== "Escape") return;
+      k.preventDefault();
+      k.stopPropagation();
+      end(false);
     };
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", up);
     handle.addEventListener("pointercancel", up);
+    handle.addEventListener("lostpointercapture", up);
+    window.addEventListener("keydown", esc, true);
   }
 
   function key(e: KeyboardEvent) {
@@ -72,7 +94,7 @@
     const less = axis === "x" ? (grow > 0 ? "ArrowLeft" : "ArrowRight") : grow > 0 ? "ArrowUp" : "ArrowDown";
     if (e.key === more || e.key === less) {
       e.preventDefault();
-      setSize(id, limit((sizeOf(id) ?? measure()) + (e.key === more ? step : -step)));
+      setSize(id, limit(measure() + (e.key === more ? step : -step)));
     } else if (e.key === "Home") {
       e.preventDefault();
       clearSize(id);
