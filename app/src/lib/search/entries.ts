@@ -21,6 +21,12 @@ import type { Entry } from "./search";
 
 /** The words people use for each analysis that its name does not contain. */
 export const ANALYSIS_KEYS: Record<string, string> = {
+  "together:recovery": "all together combined at once recovery check loads shear pins black powder ejection charge bays sections landing energy",
+  "together:fins": "all together combined at once fin check flutter FEA stress deflection heating temperature",
+  "together:airframe": "all together combined at once airframe structures joint loads bending moment shear diagrams UTAT",
+  "together:stability": "all together combined at once stability check margin drag Mach ballast nose weight",
+  "together:launch": "all together combined at once launch day forecast weather wind rail buttons flight card",
+  "together:avionics": "all together combined at once avionics electronics altimeter settings sensors battery power radio tracker",
   check_requirements: "rules compliance DTEG Launch Canada pass fail rail exit thrust to weight stability check requirements",
   design_status: "status todo to do next steps overview what is missing readiness",
   verify_claims: "meeting notes slack notion claims fact check verify numbers",
