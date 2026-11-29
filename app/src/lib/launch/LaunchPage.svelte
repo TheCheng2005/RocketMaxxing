@@ -3,7 +3,7 @@
   import { sizeOf } from "../panels.svelte";
   let pageEl: HTMLDivElement;
   let leftEl: HTMLDivElement;
-  import { MapPinned, Play, Save, Trash2, FolderOpen, Wind } from "@lucide/svelte";
+  import { MapPinned, Play, Save, Trash2, FolderOpen, Wind, Clock } from "@lucide/svelte";
   import { untrack } from "svelte";
   import { call, callWithProgress, ToolError, type Progress } from "../api";
   import { app, ask, confirmIt, report, run, toast } from "../state.svelte";
@@ -215,6 +215,12 @@
               commit={setRadius} />
           </label>
         </div>
+        {#if !running}
+          <p class="slow" role="note"><Clock size={14} /><span><b>This takes a while.</b> The plan flies your rocket a few hundred times,
+            which takes from several seconds to a few minutes: longer for a higher flight, a design with many parts, stages or
+            boosters that are each followed down, a slower computer, and the first time the day's forecast is downloaded.
+            Fewer flights is quicker; the count shows as it goes.</span></p>
+        {/if}
         <div class="row">
           <button class="btn primary" disabled={!app.design || running} onclick={plan}><Play size={15} /> Plan the launch</button>
           <button class="btn" disabled={!launch.plan || running} onclick={savePlan}><Save size={15} /> Save plan</button>
@@ -350,6 +356,21 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
+  }
+  .slow {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: var(--radius);
+    background: var(--warn-soft, color-mix(in srgb, var(--warn) 12%, transparent));
+    color: var(--ink-2);
+    font-size: calc(12.5px * var(--text));
+  }
+  .slow > :global(svg) {
+    margin-top: 2px;
+    color: var(--warn);
   }
   .small {
     font-size: calc(12px * var(--text));
