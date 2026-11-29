@@ -18,6 +18,9 @@
   import RowsEditor from "./RowsEditor.svelte";
   import StartHere from "./StartHere.svelte";
   import { CATALOG, LONG_INPUTS, OVERRIDES, PART_INPUTS, type Analysis } from "./catalog";
+  import { headline, mergedInfo, partArgs, statusOf } from "./bundles";
+  import type { Logged } from "../issues/issues.svelte";
+  import type { Outcome } from "./store.svelte";
   import { analysis } from "./store.svelte";
   import RocketLoader from "../RocketLoader.svelte";
   import { firstSentence, label } from "./text";
@@ -64,8 +67,18 @@
   });
 
   let entry = $derived(CATALOG.flatMap((g) => g.items).find((a) => a.tool === analysis.selected) ?? CATALOG[0].items[0]);
-  let info = $derived(infos[entry.tool]);
-  let guide = $derived(GUIDES[entry.tool]);
+  // A bundle's form is its parts' inputs put together.
+  let info = $derived(entry.parts ? mergedInfo(entry, infos) : infos[entry.tool]);
+  // A bundle's guide: what its parts need (each once) and what each gives.
+  let guide = $derived<Guide | undefined>(entry.parts ? together(entry) : GUIDES[entry.tool]);
+  function together(b: Analysis): Guide {
+    const named = new Map(CATALOG.flatMap((g) => g.items).map((a) => [a.tool, a.label]));
+    const gs = (b.parts ?? []).map((p) => [named.get(p.tool) ?? p.tool, GUIDES[p.tool]] as const).filter(([, g]) => !!g);
+    return {
+      needs: [...new Set(gs.flatMap(([, g]) => g!.needs))],
+      gives: gs.map(([n, g]) => `${n}: ${g!.gives[0]}`),
+    } as Guide;
+  }
   /** The Start here overview instead of an analysis. */
   let starting = $derived(analysis.selected === "start");
   let outcome = $derived(analysis.results[entry.tool]);
@@ -173,7 +186,7 @@
     // OpenRocket's own placeholder configuration (a new rocket's) is not in the list and never has a motor.
     return d.configurations.find((c) => c.id === id) ?? { id, name: "[No motors]", hasMotors: false };
   });
-  let noMotor = $derived(needsFlight(entry.tool) && !!flown && !flown.hasMotors);
+  let noMotor = $derived((entry.parts ? entry.parts.some((p) => needsFlight(p.tool)) : needsFlight(entry.tool)) && !!flown && !flown.hasMotors);
 
   let missing = $derived.by(() => {
     const out = inputs.main.filter((i) => i.required && !filled(i)).map((i) => label(i.key));
@@ -200,7 +213,7 @@
   /** Whether the team standards give the launch site's position (the forecast can do without one typed). */
   let siteHasPosition = $state(false);
   $effect(() => {
-    if (entry.tool !== "weather_forecast") return;
+    if (entry.tool !== "weather_forecast" && entry.tool !== "together:launch") return;
     call<{ merged: { launchSite?: { latitude?: unknown; longitude?: unknown } } }>("app_standards")
       .then((s) => (siteHasPosition = [s.merged?.launchSite?.latitude, s.merged?.launchSite?.longitude].every((v) => v !== "" && v !== null && v !== undefined)))
       .catch(() => (siteHasPosition = false));
@@ -318,8 +331,65 @@
     return out;
   }
 
+  // A bundle: each part in turn (once per bay for a part run per item), each with the inputs it takes and its own file
+  // names. Every part's result is kept (a part that fails does not stop the rest), and a part run once also becomes
+  // that analysis's own last result.
+  interface PartRun {
+    tool: string;
+    title: string;
+    outcome?: Outcome;
+    failure?: Logged;
+  }
+  let step = $state("");
+  async function goBundle() {
+    const b = entry;
+    const shared = args();
+    const byTool = new Map(CATALOG.flatMap((g) => g.items).map((a) => [a.tool, a]));
+    const jobs: { tool: string; title: string; a: Record<string, unknown> }[] = [];
+    for (const p of b.parts ?? []) {
+      const pe = byTool.get(p.tool);
+      const pi = infos[p.tool];
+      if (!pi) continue;
+      const items = p.each ? p.each(app.design?.tree) : [{ name: "", args: {} }];
+      if (p.each && !items.length) {
+        jobs.push({ tool: p.tool, title: `${pe?.label ?? p.tool}: nothing to run it on`, a: {} });
+        continue;
+      }
+      for (const it of items) {
+        const a = partArgs(b, p, pe, pi, shared, fileName(), it.args);
+        if (pi.inputSchema.properties?.designId) a.designId = app.design?.designId;
+        jobs.push({ tool: p.tool, title: (pe?.label ?? p.tool) + (it.name ? `: ${it.name}` : ""), a });
+      }
+    }
+    running = true;
+    delete analysis.failures[b.tool];
+    const t0 = performance.now();
+    const runs: PartRun[] = [];
+    let changes = false;
+    for (const [i, j] of jobs.entries()) {
+      step = `${i + 1} of ${jobs.length}: ${j.title}`;
+      if (j.title.endsWith("nothing to run it on")) {
+        runs.push({ tool: j.tool, title: j.title });
+        continue;
+      }
+      let failed: Logged | undefined;
+      const s0 = performance.now();
+      const r = await run(() => callFull(j.tool, j.a), j.title, (l) => (failed = l));
+      if (!infos[j.tool]?.annotations?.readOnlyHint) changes = true;
+      const o: Outcome | undefined = r ? { ...r, ms: performance.now() - s0, revision: app.revision, designId: app.design?.designId ?? "" } : undefined;
+      runs.push({ tool: j.tool, title: j.title, outcome: o, failure: failed });
+      const single = (b.parts ?? []).find((p) => p.tool === j.tool && !p.each);
+      if (single && o) analysis.results[j.tool] = o;
+    }
+    step = "";
+    if (changes) await refresh(); // a part may have changed the design (the forecast sets the simulation's weather)
+    analysis.results[b.tool] = { data: { runs }, images: [], issues: [], ms: performance.now() - t0, revision: app.revision, designId: app.design?.designId ?? "" };
+    running = false; // only now: until the result is in, the panel keeps saying it is running
+  }
+
   async function go() {
     if (missing.length) return;
+    if (entry.parts) return goBundle();
     const tool = entry.tool;
     const a = args();
     running = true;
@@ -550,6 +620,64 @@
   {/if}
 {/snippet}
 
+{#snippet showFailure(f: Logged)}
+          <div class="issue k-{f.kind} error">
+            <span class="tag">{KINDS[f.kind].label}</span>
+            <div>
+              {f.text}
+              {#if f.field}<div class="sub">Check {label(f.field)}, marked in the form above.</div>{/if}
+              {#if f.causes?.length}
+                <div class="why">
+                  <span class="wh">What could be causing it</span>
+                  <ul>{#each f.causes as c}<li>{c}</li>{/each}</ul>
+                </div>
+              {/if}
+              {#if f.fix}<div class="sub"><b>Try:</b> {f.fix}</div>{/if}
+              {#if f.bug}<div class="sub">A bug in RocketMaxxing. <button class="link" onclick={openIssues}>Report it</button></div>{/if}
+            </div>
+          </div>
+{/snippet}
+
+{#snippet showOutcome(a: Analysis, o: Outcome)}
+          {#each o.issues ?? [] as i, j (j)}
+            <div class="issue k-{i.kind} {i.severity}"><span class="tag">{KINDS[i.kind].label}</span><div>{plain(i.text)}</div></div>
+          {/each}
+          {@const keyed = Array.isArray(o.data?.summary) && o.data.summary.length && typeof o.data.summary[0] === "object"}
+          {#if a.plot && !keyed}<ResultPlot data={o.data} spec={a.plot} name={a.label} />{/if}
+          {#if !keyed}{#each a.plots ?? [] as spec (spec.title ?? spec.list)}<ResultPlot data={o.data} {spec} name={spec.title ?? a.label} />{/each}{/if}
+          {#each o.images as img}<img src={img.src} alt="Plot" />{/each}
+          {#if a.tool === "check_requirements" && Array.isArray(o.data?.checks)}
+            <!-- The same list as the Design page's panel, not a generic table. -->
+            {#if o.data.summary}<p class="verdict">{o.data.summary}</p>{/if}
+            <div class="rulebox"><RuleCheck data={o.data} tall /></div>
+            <Result value={noted(unlisted(o.data))} />
+          {:else if Array.isArray(o.data?.summary) && o.data.summary.length && typeof o.data.summary[0] === "object"}
+            <!-- The numbers a team acts on first; how they were found folded below. -->
+            <div class="keys">
+              {#each o.data.summary as k, j (j)}
+                <div class="key">
+                  <div class="kh">{k.device ?? k.name ?? k.item ?? `#${j + 1}`}{#if k.role}<span class="chip">{k.role}</span>{/if}</div>
+                  <dl>
+                    {#each Object.entries(k).filter(([n]) => !["device", "name", "item", "role"].includes(n)) as [n, v] (n)}
+                      <dt>{label(n)}</dt><dd>{v}</dd>
+                    {/each}
+                  </dl>
+                </div>
+              {/each}
+            </div>
+            <!-- With key numbers: they come first, then the plots, then everything else folded. -->
+            {#if a.plot}<ResultPlot data={o.data} spec={a.plot} name={a.label} />{/if}
+            {#each a.plots ?? [] as spec (spec.title ?? spec.list)}<ResultPlot data={o.data} {spec} name={spec.title ?? a.label} />{/each}
+            <details class="more">
+              <summary>All the numbers, and how they were found</summary>
+              <Result value={noted(withoutSummary(o.data))} />
+            </details>
+          {:else}
+            {#if typeof o.data?.summary === "string"}<p class="verdict">{o.data.summary}</p>{/if}
+            <Result value={noted(o.data)} />
+          {/if}
+{/snippet}
+
 <div class="page">
   <div class="left" class:shut={!isOpen("analysis.list")} bind:this={listEl}
     style:width={isOpen("analysis.list") && sizeOf("analysis.list.w") ? `min(${sizeOf("analysis.list.w")}px, max(270px, calc(100% - 520px)))` : null}>
@@ -563,7 +691,7 @@
         {#if filtered}
           {#each filtered as x (x.a.tool)}
             <button class="item flat" class:on={x.a.tool === analysis.selected} onclick={() => choose(x.a)} title={x.a.blurb} use:context={() => itemItems(x.a)}>
-              <span class="nm">{x.a.label}<span class="grp">{x.group}</span></span>
+              <span class="nm">{x.a.label}{#if x.a.parts}<span class="combo">{x.a.parts.length} in 1</span>{/if}<span class="grp">{x.group}</span></span>
               {#if analysis.results[x.a.tool]}<span class="ran" title="Has a result"></span>{/if}
             </button>
           {:else}
@@ -583,7 +711,7 @@
           {#if isOpen(gid)}
             {#each g.items as a (a.tool)}
               <button class="item" class:on={a.tool === analysis.selected} onclick={() => choose(a)} use:context={() => itemItems(a)}>
-                {a.label}
+                {a.label}{#if a.parts}<span class="combo" title="Runs {a.parts.length} analyses together">{a.parts.length} in 1</span>{/if}
                 {#if analysis.results[a.tool]}<span class="ran" title="Has a result"></span>{/if}
               </button>
             {/each}
@@ -647,63 +775,33 @@
         {#if outcome}<span class="meta">{stale ? "Design changed since this ran. " : ""}{(outcome.ms / 1000).toFixed(1)} s</span>{/if}
       {/snippet}
       <div class="out" class:stale use:context={resultItems}>
-        {#if running}<RocketLoader text={entry.label} />{/if}
-        {#if failure && !running}
-          <div class="issue k-{failure.kind} error">
-            <span class="tag">{KINDS[failure.kind].label}</span>
-            <div>
-              {failure.text}
-              {#if failure.field}<div class="sub">Check {label(failure.field)}, marked in the form above.</div>{/if}
-              {#if failure.causes?.length}
-                <div class="why">
-                  <span class="wh">What could be causing it</span>
-                  <ul>{#each failure.causes as c}<li>{c}</li>{/each}</ul>
-                </div>
-              {/if}
-              {#if failure.fix}<div class="sub"><b>Try:</b> {failure.fix}</div>{/if}
-              {#if failure.bug}<div class="sub">A bug in RocketMaxxing. <button class="link" onclick={openIssues}>Report it</button></div>{/if}
-            </div>
-          </div>
-        {/if}
-        {#if outcome && !failure}
-          {#each outcome.issues ?? [] as i, j (j)}
-            <div class="issue k-{i.kind} {i.severity}"><span class="tag">{KINDS[i.kind].label}</span><div>{plain(i.text)}</div></div>
-          {/each}
-        {/if}
-        {#if outcome}
-          {@const keyed = Array.isArray(outcome.data?.summary) && outcome.data.summary.length && typeof outcome.data.summary[0] === "object"}
-          {#if entry.plot && !keyed}<ResultPlot data={outcome.data} spec={entry.plot} name={entry.label} />{/if}
-          {#if !keyed}{#each entry.plots ?? [] as spec (spec.title ?? spec.list)}<ResultPlot data={outcome.data} {spec} name={spec.title ?? entry.label} />{/each}{/if}
-          {#each outcome.images as img}<img src={img.src} alt="Plot" />{/each}
-          {#if entry.tool === "check_requirements" && Array.isArray(outcome.data?.checks)}
-            <!-- The same list as the Design page's panel, not a generic table. -->
-            {#if outcome.data.summary}<p class="verdict">{outcome.data.summary}</p>{/if}
-            <div class="rulebox"><RuleCheck data={outcome.data} tall /></div>
-            <Result value={noted(unlisted(outcome.data))} />
-          {:else if Array.isArray(outcome.data?.summary) && outcome.data.summary.length && typeof outcome.data.summary[0] === "object"}
-            <!-- The numbers a team acts on first; how they were found folded below. -->
-            <div class="keys">
-              {#each outcome.data.summary as k, j (j)}
-                <div class="key">
-                  <div class="kh">{k.device ?? k.name ?? k.item ?? `#${j + 1}`}{#if k.role}<span class="chip">{k.role}</span>{/if}</div>
-                  <dl>
-                    {#each Object.entries(k).filter(([n]) => !["device", "name", "item", "role"].includes(n)) as [n, v] (n)}
-                      <dt>{label(n)}</dt><dd>{v}</dd>
-                    {/each}
-                  </dl>
-                </div>
+        {#if running}<RocketLoader text={step || entry.label} />{/if}
+        {#if failure && !running}{@render showFailure(failure)}{/if}
+        {#if outcome && !(failure && !running)}
+          {#if entry.parts && Array.isArray(outcome.data?.runs)}
+            {@const runs = outcome.data.runs as PartRun[]}
+            <!-- Every part in one line first (its verdict and the number to act on), then each part's result in full. -->
+            <div class="together">
+              {#each runs as r, k (k)}
+                {@const st = r.outcome ? statusOf(r.outcome.data) : r.failure ? "fail" : ""}
+                <a class="trow" href={"#part-" + k} onclick={(e) => { e.preventDefault(); document.getElementById("part-" + k)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+                  <span class="tst {st || 'none'}">{r.failure ? "ERROR" : st ? st.toUpperCase() : r.outcome ? "DONE" : "SKIPPED"}</span>
+                  <b>{r.title}</b>
+                  <span class="thl">{r.failure ? r.failure.text : r.outcome ? headline(r.tool, r.outcome.data) : ""}</span>
+                </a>
               {/each}
             </div>
-            <!-- With key numbers: they come first, then the plots, then everything else folded. -->
-            {#if entry.plot}<ResultPlot data={outcome.data} spec={entry.plot} name={entry.label} />{/if}
-            {#each entry.plots ?? [] as spec (spec.title ?? spec.list)}<ResultPlot data={outcome.data} {spec} name={spec.title ?? entry.label} />{/each}
-            <details class="more">
-              <summary>All the numbers, and how they were found</summary>
-              <Result value={noted(withoutSummary(outcome.data))} />
-            </details>
+            {#each runs as r, k (k)}
+              {@const pe = CATALOG.flatMap((g) => g.items).find((x) => x.tool === r.tool)}
+              <section class="partres" id={"part-" + k}>
+                <h3>{r.title}{#if r.outcome}<span class="meta">{(r.outcome.ms / 1000).toFixed(1)} s</span>{/if}</h3>
+                {#if r.failure}{@render showFailure(r.failure)}
+                {:else if r.outcome && pe}{@render showOutcome(pe, r.outcome)}
+                {:else}<p class="muted">Not run: the design has nothing for it.</p>{/if}
+              </section>
+            {/each}
           {:else}
-            {#if typeof outcome.data?.summary === "string"}<p class="verdict">{outcome.data.summary}</p>{/if}
-            <Result value={noted(outcome.data)} />
+            {@render showOutcome(entry, outcome)}
           {/if}
         {:else}
           {#if !running && !failure}<p class="muted">Not run yet.</p>{/if}
@@ -715,6 +813,80 @@
 </div>
 
 <style>
+  /* Analyses run together: one line per part (its verdict and headline, a link down to it), then each part in full. */
+  .combo {
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--select-soft);
+    color: var(--select);
+    font-size: calc(10.5px * var(--text));
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .together {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .trow {
+    display: grid;
+    grid-template-columns: calc(64px * var(--text)) minmax(calc(150px * var(--text)), max-content) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .trow:last-child {
+    border-bottom: 0;
+  }
+  .trow:hover {
+    background: var(--surface-2);
+  }
+  .tst {
+    justify-self: start;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: calc(11px * var(--text));
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: var(--surface-3);
+    color: var(--ink-2);
+  }
+  .tst.pass {
+    background: var(--good-soft, color-mix(in srgb, var(--good) 15%, transparent));
+    color: var(--good);
+  }
+  .tst.warn {
+    background: var(--warn-soft, color-mix(in srgb, var(--warn) 15%, transparent));
+    color: var(--warn);
+  }
+  .tst.fail {
+    background: var(--bad-soft, color-mix(in srgb, var(--bad) 15%, transparent));
+    color: var(--bad);
+  }
+  .thl {
+    color: var(--ink-2);
+    min-width: 0;
+  }
+  .partres {
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+    margin-top: 10px;
+    scroll-margin-top: 8px;
+  }
+  .partres h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin: 4px 0 8px;
+    font-size: calc(14px * var(--text));
+  }
   .keys {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(calc(260px * var(--text)), 1fr));

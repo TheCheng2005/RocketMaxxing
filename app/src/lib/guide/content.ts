@@ -118,6 +118,7 @@ export const QUESTIONS: { q: string; why: string; tools: [string, string][] }[] 
     q: "Is it stable, and where does the drag come from?",
     why: "Stability margin through the flight and through Mach.",
     tools: [
+      ["together:stability", "both below in one run: margin and drag through Mach, and the ballast it needs"],
       ["aero_analysis", "Cd, CP and margin from subsonic to supersonic, drag by part"],
       ["ballast", "nose weight needed for a stability target, and its apogee cost"],
       ["compare_shapes", "every nose and fin edge profile flown against yours"],
@@ -128,6 +129,7 @@ export const QUESTIONS: { q: string; why: string; tools: [string, string][] }[] 
     q: "Will recovery work?",
     why: "Deployment loads, parachute sizes, pins and charges.",
     tools: [
+      ["together:recovery", "loads, pins, the charge for every bay and the sections' landing, in one run"],
       ["recovery_analysis", "each deployment's speed, opening load, pins needed, descent rate"],
       ["parachute_sizes", "descent rate against canopy size for a few Cd values"],
       ["shear_pins", "pins to hold a joint shut"],
@@ -141,6 +143,8 @@ export const QUESTIONS: { q: string; why: string; tools: [string, string][] }[] 
     q: "Will it hold together?",
     why: "Fins, airframe, heat and tanks.",
     tools: [
+      ["together:fins", "flutter, stress and heating of the fins in one run"],
+      ["together:airframe", "joint loads and the UTAT diagrams in one run"],
       ["fin_flutter", "fin flutter speed against the speed flown"],
       ["fin_fea", "stress, deflection and vibration of one fin (needs CalculiX for the full result)"],
       ["structural_loads", "axial and bending loads at every joint"],
@@ -166,6 +170,8 @@ export const QUESTIONS: { q: string; why: string; tools: [string, string][] }[] 
     q: "Launch day and electronics",
     why: "The day's weather, the rail, altimeters and radios.",
     tools: [
+      ["together:launch", "forecast, rail buttons and flight card in one run, flown in the day's weather"],
+      ["together:avionics", "altimeter settings, sensors, batteries and radio in one run"],
       ["weather_forecast", "the forecast winds and air, applied to the flight"],
       ["rail_buttons", "where the buttons go, real rail exit speed"],
       ["altimeter_settings", "primary and backup settings, Mach lockout"],
@@ -291,6 +297,7 @@ export const TIPS: [string, string][] = [
   ["?", "Opens the keyboard shortcuts from anywhere; the Help button at the foot of the left rail has the rest of the Guide and the tour."],
   ["Search", `Search (${keys("K")}) finds a setting of the selected part ("wall thickness"), a team standard ("pin rating"), a target, a view mode or an action, and takes you to it.`],
   ["Folding", "Every panel folds from its title; right-click a title to fold the others. Properties sections, analysis groups, target groups and Settings fold too."],
+  ["Run together", "On the Analysis page, entries marked \"3 in 1\" (Recovery check, Fin check, Airframe structures, Stability check, Launch day, Avionics check) run several analyses from one form: one line per part at the top of the result, then each part in full."],
   ["Resizing", "Drag the gap between two panels to make one bigger: the parts list, Properties and the 3-D view on Design, the list of analyses and its inputs, the simulations and the plot on Flights, and the two columns of Launch, Targets, Flight data and History. A line shows where it can be dragged. Double-click it for the panel's own size again. The sizes are kept; Settings › Reset the layout puts them all back."],
   ["High speed", "Above Mach 0.8 the Design page shows High-speed drag. Use the high-speed model to fly on the fins' real section (bevelled, double wedge, biconvex) and the lower base drag while the motor burns, or import RASAero II's aero export; either sits side by side with OpenRocket's apogee, speed, CD and stability."],
   ["Right-click", "Anything: a part, a motor, a simulation, a target, a standard, an analysis, a result, a panel title. Each gives its quick commands; empty space gives the page's own and the app's (search, undo, save)."],

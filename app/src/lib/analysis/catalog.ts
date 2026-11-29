@@ -1,5 +1,6 @@
 // The engine's analyses as the Analysis page lists them. `main`: the inputs shown up front (the rest fold away);
 // `defaults`: starting values, given the design's file-safe name.
+import { bays, type Part } from "./bundles";
 
 /** A plot of a list in the result: x column (default the first), columns on the left and right axes. */
 export interface PlotSpec {
@@ -39,6 +40,13 @@ export interface Analysis {
    * may come from the team standards, a part the design has too many of to guess): "" when it has what it needs.
    */
   needs?: (c: NeedContext) => string;
+  /**
+   * Several analyses run together (one form, one Run): the parts in order, each result under a one-line summary.
+   * The tool name of such an entry is its own ("together:..."), not an engine tool.
+   */
+  parts?: Part[];
+  /** Inputs of a bundle that go to one part only (the forecast's "apply" to the forecast). */
+  only?: Record<string, string>;
 }
 
 /** What a form's own rule can look at: the values typed, the open design, the team's launch site. */
@@ -83,6 +91,9 @@ export const CATALOG: Group[] = [
   {
     title: "Stability and drag",
     items: [
+      { tool: "together:stability", label: "Stability check", blurb: "Runs Stability and drag vs Mach and Nose ballast together: margin and drag across Mach, and the nose weight it takes to reach your stability target.",
+        parts: [{ tool: "aero_analysis" }, { tool: "ballast" }],
+        main: ["targetStability", "stage", "maxMach"] },
       { tool: "aero_analysis", label: "Stability and drag vs Mach", plot: { list: "vsMach", x: "mach", left: ["cd"], right: ["marginLaunch", "marginBurnout"] }, blurb: "Drag coefficient, CP and static margin across Mach numbers, with the drag breakdown.", main: ["stage", "machs", "maxMach"] },
       { tool: "ballast", label: "Nose ballast", blurb: "Nose ballast needed to reach a stability target, and what it costs in apogee.", main: ["targetStability", "component", "position"] },
       { tool: "roll_analysis", label: "Roll from fin cant", blurb: "Roll rate from fin cant or misalignment.", main: ["finSet", "cantAngles", "maxRollRate"] },
@@ -92,6 +103,9 @@ export const CATALOG: Group[] = [
   {
     title: "Recovery",
     items: [
+      { tool: "together:recovery", label: "Recovery check", blurb: "Runs Recovery loads, Ejection charge (each bay) and Recovery sections together: opening loads, descent rates, shear pins, black powder for every bay and what each section lands with.",
+        parts: [{ tool: "recovery_analysis" }, { tool: "ejection_charge", each: bays }, { tool: "recovery_sections" }],
+        main: ["simulation", "pinType", "pressure"], only: { pressure: "ejection_charge" }, defaults: () => ({ pressure: "15 psi" }) },
       { tool: "recovery_analysis", label: "Recovery loads", blurb: "Each deployment from the simulated flight: airspeed, opening load, descent rate, shear pins.", main: ["simulation", "pinType", "pinStrength"] },
       { tool: "parachute_sizes", label: "Parachute size chart", blurb: "Descent rate against canopy diameter for a few drag coefficients.", main: ["device", "cds", "targetDescentRate", "apply"] },
       { tool: "size_parachute", label: "Size a parachute", blurb: "Canopy diameter for a target descent rate.", main: ["targetDescentRate", "device", "mass", "cd", "count"], oneOf: ["device", "mass"] },
@@ -108,6 +122,12 @@ export const CATALOG: Group[] = [
   {
     title: "Structures",
     items: [
+      { tool: "together:fins", label: "Fin check", blurb: "Runs Fin flutter, Fin stress (FEA) and Aerodynamic heating together: flutter margin, stress and tip deflection under the worst load, and the fins' and nose's skin temperature.",
+        parts: [{ tool: "fin_flutter" }, { tool: "fin_fea" }, { tool: "aero_heating" }],
+        main: ["finSet", "thickness", "shearModulus", "safetyFactor", "gustSpeed"] },
+      { tool: "together:airframe", label: "Airframe structures", blurb: "Runs Airframe loads and Load diagrams (UTAT method) together: the loads at each joint at max q with a gust, and shear and bending moment along the rocket.",
+        parts: [{ tool: "structural_loads" }, { tool: "load_diagrams" }],
+        main: ["simulation", "gustSpeed", "safetyFactor", "allowableStress", "angleOfAttack"] },
       { tool: "fin_flutter", label: "Fin flutter", blurb: "Fin flutter speed against airspeed along the flight.", main: ["finSet", "shearModulus", "thickness"] },
       { tool: "fin_fea", label: "Fin stress (FEA)", blurb: "Stress, tip deflection and vibration of one fin under the worst load of the simulated flight.", main: ["finSet", "thickness", "safetyFactor", "gustSpeed", "run"], defaults: (n) => ({ plotPath: `plots/${n}-fin-stress.svg` }) },
       { tool: "structural_loads", label: "Airframe loads", blurb: "Axial and bending loads at each airframe joint, at max q with a gust.", main: ["gustSpeed", "safetyFactor", "allowableStress"] },
@@ -129,6 +149,12 @@ export const CATALOG: Group[] = [
   {
     title: "Launch and avionics",
     items: [
+      { tool: "together:launch", label: "Launch day", blurb: "Runs Launch-day forecast, Rail buttons and Flight card together: the day's winds (set in the simulation), the rail exit and where the buttons go, and the flight card, flown in that weather.",
+        parts: [{ tool: "weather_forecast" }, { tool: "rail_buttons" }, { tool: "flight_card" }],
+        main: ["latitude", "longitude", "time", "simulation", "crosswind"], needs: (c) => (c.value("latitude") && c.value("longitude")) || c.siteHasPosition ? "" : "the launch site's latitude and longitude (here, or on the Standards page)" },
+      { tool: "together:avionics", label: "Avionics check", blurb: "Runs Altimeter settings, Sensor ranges, Power budget and Radio link together: deployment settings and Mach lockout, sensor headroom, battery life through the pad wait, and the tracker's link margin.",
+        parts: [{ tool: "altimeter_settings" }, { tool: "sensor_check" }, { tool: "power_budget" }, { tool: "radio_link" }],
+        main: ["simulation", "padWait", "frequencyMhz", "txPowerDbm"] },
       { tool: "add_avionics_bay", label: "Avionics bay", blurb: "Builds the electronics bay between two airframe tubes.", main: ["upperTube", "lowerTube", "altimeters", "tracker", "couplerLength", "switchBand", "packRecovery"],
         // With exactly two tubes in the first stage the bay goes between them; otherwise say which.
         needs: (c) => c.value("upperTube") || (c.tubesPerStage[0] ?? 0) === 2 ? "" : "Upper tube (the design's first stage has "
