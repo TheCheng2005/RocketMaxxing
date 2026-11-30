@@ -312,7 +312,10 @@ final class AppFlights {
 		Designs.Design d = ctx.designs.get(a.str("designId"));
 		List<Simulation> todo = a.has("simulation") ? List.of(sim(d, a.integer("simulation", -1))) : d.doc.getSimulations();
 		List<Map<String, Object>> out = new ArrayList<>();
+		io.github.openrocketmcp.mcp.CallContext call = io.github.openrocketmcp.mcp.CallContext.current();
+		call.expect(todo.size(), "simulations run");
 		for (Simulation s : todo) {
+			call.report("Running " + s.getName());
 			Map<String, Object> m = new LinkedHashMap<>();
 			m.put("name", s.getName());
 			String cid = s.getFlightConfigurationId().toString();
@@ -340,6 +343,7 @@ final class AppFlights {
 				}
 			}
 			out.add(m);
+			call.advance();
 		}
 		d.doc.setSaved(false);
 		return Map.of("runs", out);

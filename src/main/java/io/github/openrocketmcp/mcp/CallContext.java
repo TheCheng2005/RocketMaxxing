@@ -88,6 +88,12 @@ public final class CallContext {
 		done.set(0);
 	}
 
+	/** A new total once the work turns out larger or smaller than expected, keeping the count done so far. */
+	public void retotal(int total) {
+		this.total = Math.max(total, done.get());
+		send(done.get(), this.total, done.get() + " of " + this.total + " " + unit);
+	}
+
 	/** One more unit done (thread-safe); sends a progress notification at most every 250 ms, and at the end. */
 	public void advance() {
 		int n = done.incrementAndGet();

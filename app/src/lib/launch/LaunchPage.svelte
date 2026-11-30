@@ -9,6 +9,7 @@
   import { app, ask, confirmIt, report, run, toast } from "../state.svelte";
   import Panel from "../Panel.svelte";
   import RocketLoader from "../RocketLoader.svelte";
+  import ProgressBar from "../ProgressBar.svelte";
   import QuantityInput from "../design/QuantityInput.svelte";
   import LaunchMap from "./LaunchMap.svelte";
   import { launch, type Plan } from "./store.svelte";
@@ -32,6 +33,7 @@
   let saved = $state<Saved[]>([]);
   let running = $state(false);
   let progress = $state<Progress | null>(null);
+  let planStarted = $state(0);
   let error = $state("");
 
   // The days the forecast reaches (ECMWF 15, GEFS 10), from today on this computer's calendar.
@@ -92,12 +94,13 @@
     else toast(`Type the radius as a number, or with a unit: 2 km, 6000 ft, 1.5 mi (not "${v}")`, "error");
   }
 
-  // "Fetching the forecast…" until the first flight lands, then how many are flown (the first is the forecast as is).
+  // "Fetching the forecast…" until the first flight lands, then how many are flown (the first is the forecast as is)
+  // out of where the plan expects to stop: the total moves on a round at a time while the landing area settles.
   function progressText(p: Progress | null): string {
-    if (!p || !p.progress) return "Fetching the forecast…";
+    if (!p || !p.progress) return p?.message ? p.message + "…" : "Fetching the forecast…";
     if (p.message && !/flights simulated/.test(p.message)) return p.message + "…";
-    const most = p.total ? Math.max(0, p.total - 1) : Number(launch.runs);
-    return `Flown ${Math.max(0, p.progress - 1)} flights (at most ${most}; it stops once the landing area settles)…`;
+    const flown = Math.max(0, p.progress - 1), expect = p.total ? Math.max(0, p.total - 1) : Number(launch.runs);
+    return `Flown ${flown} of about ${expect} flights (at most ${launch.runs})`;
   }
 
   async function plan() {
@@ -109,6 +112,7 @@
     error = "";
     running = true;
     progress = null;
+    planStarted = performance.now();
     try {
       const args: Record<string, unknown> = {
         designId: app.design.designId,
@@ -224,8 +228,12 @@
         <div class="row">
           <button class="btn primary" disabled={!app.design || running} onclick={plan}><Play size={15} /> Plan the launch</button>
           <button class="btn" disabled={!launch.plan || running} onclick={savePlan}><Save size={15} /> Save plan</button>
-          {#if running}<RocketLoader size="small" /><span class="muted small">{progressText(progress)}</span>{/if}
+          {#if running}<RocketLoader size="small" />{/if}
         </div>
+        {#if running}
+          <ProgressBar value={progress?.total ? Math.max(0, progress.progress - 1) / Math.max(1, progress.total - 1) : null}
+            text={progressText(progress)} started={planStarted} />
+        {/if}
         {#if error}<p class="error">{error}</p>{/if}
 
         {#if launch.plan}

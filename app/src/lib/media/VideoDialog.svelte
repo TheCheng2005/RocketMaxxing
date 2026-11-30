@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Clapperboard, FolderOpen, Play, CircleCheck } from "@lucide/svelte";
-  import { call } from "../api";
+  import { call, callWithProgress, type Progress } from "../api";
+  import ProgressBar from "../ProgressBar.svelte";
   import { app, run, toast } from "../state.svelte";
   import Modal from "../Modal.svelte";
   import RocketLoader from "../RocketLoader.svelte";
@@ -17,23 +18,28 @@
   let result = $state<any>(null);
   let folder = $state("");
 
+  // Frames drawn out of the frames the video has, then the file being finished.
+  let prog = $state<Progress | null>(null);
+  let started = $state(0);
   async function make() {
     busy = true;
     result = null;
+    prog = null;
+    started = performance.now();
     try {
       const where = await call<{ path: string; folderName: string }>("app_download_path", {
         name: `${app.design?.name ?? "Rocket"} flight.mp4`,
       });
       folder = where.folderName;
       result = await run(() =>
-        call("animate_flight", {
+        callWithProgress("animate_flight", {
           designId: app.design!.designId,
           simulation: String(simulation),
           duration,
           stills,
           gif,
           path: where.path,
-        }),
+        }, (p) => (prog = p)),
       );
     } finally {
       busy = false;
@@ -63,7 +69,11 @@
     the coast and the descent are sped up to fit the length.
   </p>
 
-  {#if busy}<RocketLoader text="Simulating the flight and drawing every frame: about a minute for a 25 s video." />{/if}
+  {#if busy}
+    <RocketLoader text="Making the video" />
+    <ProgressBar value={prog?.total ? prog.progress / prog.total : null}
+      text={prog?.message ?? "Simulating the flight"} {started} />
+  {/if}
   {#if result}
     {#if video}
       <div class="saved">

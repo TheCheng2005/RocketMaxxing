@@ -515,6 +515,11 @@ Sizes can be typed with a unit, e.g. `3 in` in a millimetre field.
   comes from. It does **not** replace ground tests, flight tests, your mentors or the range safety officer. How each
   number is worked out, and its limits: [REFERENCE.md](REFERENCE.md).
 - Nothing is written to your design file until you save, and edits can be undone.
+- Long runs show a progress bar counted by the engine itself (flights flown, frames drawn, simulations run), with the
+  time left worked out from how fast it has been going: Monte Carlo, the optimizers, motor ranking, sweeps, shape and
+  material trades, the launch planner, Run all, video, and the Analysis page's runs-together (each part's share of the
+  bar is how long it took last time). A step with no count to give (a download, the FEA solver) says what it is doing
+  and the time so far.
 - The team's numbers (Standards page) are kept in `openrocket-mcp.json` in the designs folder. Commit it next to your
   designs and everyone on the team gets the same answers; [`openrocket-mcp.example.json`](../openrocket-mcp.example.json)
   shows what it can hold.

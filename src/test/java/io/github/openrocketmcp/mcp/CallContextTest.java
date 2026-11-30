@@ -135,4 +135,21 @@ class CallContextTest {
 			assertEquals(i + 1, JsonParser.parseString(lines[i]).getAsJsonObject().get("id").getAsInt(), "in the order sent");
 		}
 	}
+
+	@Test
+	void aTotalThatGrowsKeepsTheCountDone() {
+		List<JsonObject> notes = new ArrayList<>();
+		CallContext c = new CallContext(new com.google.gson.JsonPrimitive("t1"), notes::add);
+		c.expect(10, "flights");
+		for (int i = 0; i < 10; i++) {
+			c.advance();
+		}
+		c.retotal(15);
+		JsonObject last = notes.get(notes.size() - 1).getAsJsonObject("params");
+		assertEquals(10, last.get("progress").getAsInt(), "the count done stays");
+		assertEquals(15, last.get("total").getAsInt(), "the new total");
+		c.retotal(4);
+		last = notes.get(notes.size() - 1).getAsJsonObject("params");
+		assertEquals(10, last.get("total").getAsInt(), "a total never below what is done");
+	}
 }

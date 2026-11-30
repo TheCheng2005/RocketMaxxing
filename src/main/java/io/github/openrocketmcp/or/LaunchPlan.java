@@ -328,7 +328,10 @@ public final class LaunchPlan {
 		int round = Math.max(1, n);
 		int least = s.settle() ? Math.min(s.runs(), Math.max(MIN_FLIGHTS, round * 2)) : s.runs();
 		CallContext call = CallContext.current();
-		call.expect(s.runs() + 1, "flights simulated");
+		// The progress total is where the plan can first stop (a second estimate of the area, one round after the
+		// first), moved a round on each time the area has not settled yet: the bar tracks the flights it will fly.
+		int planned = s.settle() ? Math.min(s.runs(), ((least + round - 1) / round) * round + round) : s.runs();
+		call.expect(planned + 1, "flights simulated");
 		Map<String, List<double[]>> landings = new LinkedHashMap<>(); // branch -> {east, north}
 		List<Double> apogees = new ArrayList<>(), flightTimes = new ArrayList<>(), topSpeeds = new ArrayList<>(), landingSpeeds = new ArrayList<>();
 		int failed = 0, flown = 0;
@@ -389,6 +392,10 @@ public final class LaunchPlan {
 					break;
 				}
 				before = now;
+				if (flown >= planned) {
+					planned = Math.min(s.runs(), flown + round);
+					call.retotal(planned + 1);
+				}
 			}
 		}
 		if (landings.isEmpty()) {

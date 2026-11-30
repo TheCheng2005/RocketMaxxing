@@ -2,6 +2,8 @@
   import { CloudSun, Rocket, Plus, Play, PlayCircle, Trash2, Clapperboard, TriangleAlert, ChevronRight, Eraser } from "@lucide/svelte";
   import VideoDialog from "../media/VideoDialog.svelte";
   import RocketLoader from "../RocketLoader.svelte";
+  import ProgressBar from "../ProgressBar.svelte";
+  import type { Progress } from "../api";
   import { untrack } from "svelte";
   import { call, ToolError, type IssueKind } from "../api";
   import { act, app, report, run } from "../state.svelte";
@@ -52,9 +54,14 @@
 
   let current = $derived(sims[sel]);
 
+  // Run all shows how many simulations have run, and the time left, as it goes.
+  let simProg = $state<Progress | null>(null);
+  let simStarted = $state(0);
   async function runSims(all: boolean) {
     running = true;
-    const r = await act("app_sim_run", all ? {} : { simulation: sel });
+    simProg = null;
+    simStarted = performance.now();
+    const r = await act("app_sim_run", all ? {} : { simulation: sel }, (p) => (simProg = p));
     running = false;
     for (const x of r?.runs ?? []) {
       if (!x.error) continue;
@@ -154,7 +161,11 @@
     <button class="btn" disabled={!current} onclick={() => current && act("app_sim_delete", { simulation: current.index })}><Trash2 size={15} /> Delete</button>
     <button class="btn" disabled={!sims.length || running} onclick={clearSims} title="Start fresh: delete every simulation"><Eraser size={15} /> Delete all…</button>
     <button class="btn" disabled={!current || running} onclick={() => (video = true)} title="The selected flight as a video"><Clapperboard size={15} /> Video</button>
-    {#if running}<RocketLoader size="small" />{/if}
+    {#if running}
+      <RocketLoader size="small" />
+      <div class="simbar"><ProgressBar value={simProg?.total ? simProg.progress / simProg.total : null}
+        text={simProg?.message ?? "Running the simulations"} started={simStarted} /></div>
+    {/if}
   </div>
 
   <Panel id="flights.list" icon={Rocket} title="Simulations" height={sizeOf("flights.list.h")}>
@@ -251,6 +262,11 @@
 {#if video && current}<VideoDialog simulation={current.index} name={current.name} close={() => (video = false)} />{/if}
 
 <style>
+  .simbar {
+    flex: 1;
+    min-width: 220px;
+    max-width: 420px;
+  }
   .probs {
     color: var(--warn);
     vertical-align: -2px;

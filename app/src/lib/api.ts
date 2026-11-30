@@ -162,10 +162,11 @@ export interface Progress {
 let nextProgress = 1;
 
 /**
- * As call, for a long run: the engine reports its progress and `onProgress` hears it about twice a second until the
- * call ends.
+ * Runs `send` with a new progress token and, until it ends, asks the engine about twice a second how far that call has
+ * got, handing each answer to `onProgress`.
  */
-export async function callWithProgress<T = any>(name: string, args: Record<string, unknown>, onProgress: (p: Progress) => void): Promise<T> {
+async function withProgress<T>(onProgress: ((p: Progress) => void) | undefined, send: (meta?: { progressToken: string }) => Promise<T>): Promise<T> {
+  if (!onProgress) return send();
   const id = `p${Date.now()}-${nextProgress++}`;
   let done = false;
   const poll = async () => {
@@ -183,7 +184,19 @@ export async function callWithProgress<T = any>(name: string, args: Record<strin
   };
   void poll();
   try {
-    const result = await rpc("tools/call", { name, arguments: args, _meta: { progressToken: id } });
+    return await send({ progressToken: id });
+  } finally {
+    done = true;
+  }
+}
+
+/**
+ * As call, for a long run: the engine reports its progress and `onProgress` hears it about twice a second until the
+ * call ends.
+ */
+export async function callWithProgress<T = any>(name: string, args: Record<string, unknown>, onProgress: (p: Progress) => void): Promise<T> {
+  return withProgress(onProgress, async (meta) => {
+    const result = await rpc("tools/call", { name, arguments: args, _meta: meta });
     const text: string = result?.content?.[0]?.text ?? "";
     if (result?.isError) throw failure(name, args, result);
     try {
@@ -191,9 +204,7 @@ export async function callWithProgress<T = any>(name: string, args: Record<strin
     } catch {
       return text as unknown as T;
     }
-  } finally {
-    done = true;
-  }
+  });
 }
 
 /** A last call as the window closes: the browser finishes sending it after the page is gone. Nothing comes back. */
@@ -221,8 +232,9 @@ export function tools(): Promise<ToolInfo[]> {
 export async function callFull(
   name: string,
   args: Record<string, unknown> = {},
+  onProgress?: (p: Progress) => void,
 ): Promise<{ data: any; images: { src: string }[]; issues: Issue[] }> {
-  const result = await rpc("tools/call", { name, arguments: args });
+  const result = await withProgress(onProgress, (meta) => rpc("tools/call", meta ? { name, arguments: args, _meta: meta } : { name, arguments: args }));
   const text: string = result?.content?.[0]?.text ?? "";
   if (result?.isError) {
     throw failure(name, args, result);

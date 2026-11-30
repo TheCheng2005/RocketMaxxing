@@ -236,6 +236,7 @@ public final class FinFea {
 
 	/** Runs CalculiX on {@code dir/job.inp} and reads the results. */
 	public static Result run(String ccx, Path dir, String job, Deck deck, long timeoutSeconds) throws IOException, InterruptedException {
+		io.github.openrocketmcp.mcp.CallContext.current().report("Running CalculiX on the fin model");
 		ProcessBuilder pb = new ProcessBuilder(ccx, "-i", job).directory(dir.toFile()).redirectErrorStream(true)
 				.redirectOutput(dir.resolve(job + ".log").toFile());
 		pb.environment().putIfAbsent("OMP_NUM_THREADS", "2");
