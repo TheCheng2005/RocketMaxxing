@@ -163,6 +163,7 @@ public final class LaunchTools {
 							throw new ToolException("Latitude must be -90..90 and longitude -180..180 (decimal degrees).");
 						}
 						String date = time == null || time.length() < 10 ? null : time.substring(0, 10);
+						io.github.openrocketmcp.mcp.CallContext.current().report("Downloading the ensemble forecast");
 						ens = LaunchPlan.fetch(LaunchPlan.url(model, lat, lon, date));
 					}
 					Weather.Forecast aloft = null;

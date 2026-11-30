@@ -7,7 +7,8 @@
     Studies: FlaskConical, "Compare and import": GitCompare, Files: FileText,
   };
   import { untrack } from "svelte";
-  import { call, callFull, tools as listTools, type ToolInfo } from "../api";
+  import { call, callFull, tools as listTools, type Progress, type ToolInfo } from "../api";
+  import ProgressBar from "../ProgressBar.svelte";
   import { app, refresh, run, type TreeNode } from "../state.svelte";
   import { isOpen, toggle, sizeOf } from "../panels.svelte";
   import Panel from "../Panel.svelte";
@@ -341,6 +342,19 @@
     failure?: Logged;
   }
   let step = $state("");
+  /** How long the parts of the bundles usually take on a laptop (ms), until they have run here once. */
+  const TYPICAL_MS: Record<string, number> = {
+    fin_fea: 2500, weather_forecast: 1500, flight_card: 600, recovery_analysis: 500, ballast: 500,
+    aero_analysis: 300, structural_loads: 300, load_diagrams: 200, rail_buttons: 200, fin_flutter: 150,
+    aero_heating: 150, ejection_charge: 150, recovery_sections: 150, altimeter_settings: 150, sensor_check: 150,
+    power_budget: 150, radio_link: 150,
+  };
+  // The run's progress: the engine's count for the analysis (or the part) running, and a bundle's overall share.
+  let prog = $state<Progress | null>(null);
+  let overall = $state(0);
+  let started = $state(0);
+  let barValue = $derived(entry.parts ? overall : prog?.total ? prog.progress / prog.total : null);
+  let barText = $derived(entry.parts ? (step ? `Part ${step}` + (prog?.message ? ` · ${prog.message}` : "") : "Finishing") : prog?.message ?? `Running ${entry.label}`);
   async function goBundle() {
     const b = entry;
     const shared = args();
@@ -362,19 +376,32 @@
       }
     }
     running = true;
+    started = performance.now();
+    prog = null;
     delete analysis.failures[b.tool];
     const t0 = performance.now();
     const runs: PartRun[] = [];
+    // Each part's share of the bar: how long that analysis took last time, or before its first run how long it usually
+    // takes, so a slow part (the FEA) fills its fair share rather than a third.
+    const weight = jobs.map((j) => Math.max(150, analysis.results[j.tool]?.ms ?? TYPICAL_MS[j.tool] ?? 400));
+    const all = weight.reduce((x, y) => x + y, 0);
+    const before = (i: number) => weight.slice(0, i).reduce((x, y) => x + y, 0);
     let changes = false;
     for (const [i, j] of jobs.entries()) {
       step = `${i + 1} of ${jobs.length}: ${j.title}`;
+      prog = null;
+      overall = before(i) / all;
+      const share = weight[i] / all;
       if (j.title.endsWith("nothing to run it on")) {
         runs.push({ tool: j.tool, title: j.title });
         continue;
       }
       let failed: Logged | undefined;
       const s0 = performance.now();
-      const r = await run(() => callFull(j.tool, j.a), j.title, (l) => (failed = l));
+      const r = await run(() => callFull(j.tool, j.a, (p) => {
+        prog = p;
+        if (p.total) overall = before(i) / all + share * Math.min(1, p.progress / p.total);
+      }), j.title, (l) => (failed = l));
       if (!infos[j.tool]?.annotations?.readOnlyHint) changes = true;
       const o: Outcome | undefined = r ? { ...r, ms: performance.now() - s0, revision: app.revision, designId: app.design?.designId ?? "" } : undefined;
       runs.push({ tool: j.tool, title: j.title, outcome: o, failure: failed });
@@ -382,6 +409,8 @@
       if (single && o) analysis.results[j.tool] = o;
     }
     step = "";
+    prog = null;
+    overall = 1;
     if (changes) await refresh(); // a part may have changed the design (the forecast sets the simulation's weather)
     analysis.results[b.tool] = { data: { runs }, images: [], issues: [], ms: performance.now() - t0, revision: app.revision, designId: app.design?.designId ?? "" };
     running = false; // only now: until the result is in, the panel keeps saying it is running
@@ -393,9 +422,11 @@
     const tool = entry.tool;
     const a = args();
     running = true;
+    started = performance.now();
+    prog = null;
     delete analysis.failures[tool];
     const t0 = performance.now();
-    const r = await run(() => callFull(tool, a), entry.label, (l) => (analysis.failures[tool] = l));
+    const r = await run(() => callFull(tool, a, (p) => (prog = p)), entry.label, (l) => (analysis.failures[tool] = l));
     running = false;
     if (!r) return;
     if (!info?.annotations?.readOnlyHint) await refresh(); // it may have changed the design (apply)
@@ -775,7 +806,11 @@
         {#if outcome}<span class="meta">{stale ? "Design changed since this ran. " : ""}{(outcome.ms / 1000).toFixed(1)} s</span>{/if}
       {/snippet}
       <div class="out" class:stale use:context={resultItems}>
-        {#if running}<RocketLoader text={step || entry.label} />{/if}
+        {#if running}
+          <!-- The bar first, where it is seen however short the panel; the rocket below it. -->
+          <div class="bar"><ProgressBar value={barValue} text={barText} {started} /></div>
+          <RocketLoader size="small" />
+        {/if}
         {#if failure && !running}{@render showFailure(failure)}{/if}
         {#if outcome && !(failure && !running)}
           {#if entry.parts && Array.isArray(outcome.data?.runs)}
@@ -813,6 +848,10 @@
 </div>
 
 <style>
+  .bar {
+    max-width: 640px;
+    margin: 2px 0 12px;
+  }
   /* Analyses run together: one line per part (its verdict and headline, a link down to it), then each part in full. */
   .combo {
     margin-left: 6px;

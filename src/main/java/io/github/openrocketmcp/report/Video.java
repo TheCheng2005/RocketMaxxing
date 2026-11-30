@@ -117,6 +117,7 @@ public final class Video {
 					}
 				}
 			}
+			ctx.report("Finishing the video file");
 			if (java != null) {
 				java.finish();
 				java.close();

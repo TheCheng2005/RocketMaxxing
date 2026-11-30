@@ -2,7 +2,7 @@
 // so the screen always shows the engine's own state (and undo covers every edit).
 
 import { plain } from "./issues/explain";
-import { call, callFull, ToolError, type Issue } from "./api";
+import { call, callFull, callWithProgress, ToolError, type Issue, type Progress } from "./api";
 import { record, type Logged } from "./issues/issues.svelte";
 import { complete, knownMeshes } from "./design/meshStore";
 import { units, setSystem as setUnitSystem } from "./units.svelte";
@@ -676,12 +676,12 @@ async function catchUp(l: Logged) {
   }
 }
 
-async function change(tool: string, args: Record<string, unknown>, onIssue?: (l: Logged) => void) {
+async function change(tool: string, args: Record<string, unknown>, onIssue?: (l: Logged) => void, onProgress?: (p: Progress) => void) {
   const d = app.design;
   if (!d) return undefined;
   return run(
     async () => {
-      const r = await call(tool, { designId: d.designId, ...args });
+      const r = onProgress ? await callWithProgress(tool, { designId: d.designId, ...args }, onProgress) : await call(tool, { designId: d.designId, ...args });
       await refresh();
       return r;
     },
@@ -811,8 +811,8 @@ export async function selectConfig(id: string) {
 }
 
 /** Any other engine action on the open design, followed by a refresh (motors, deployment, simulations...). */
-export async function act(tool: string, args: Record<string, unknown>) {
-  return change(tool, args);
+export async function act(tool: string, args: Record<string, unknown>, onProgress?: (p: Progress) => void) {
+  return change(tool, args, undefined, onProgress);
 }
 
 export async function setSystem(s: "metric" | "imperial") {
