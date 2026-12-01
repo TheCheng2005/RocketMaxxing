@@ -68,7 +68,7 @@ class SavedForecastTest {
 		ToolException e = assertThrows(ToolException.class,
 				() -> LaunchPlan.fetchOrSaved(LaunchPlan.Model.ECMWF, 47.97, -81.85, "2027-08-22"));
 		assertTrue(e.getMessage().contains("free daily limit"), e.getMessage());
-		assertTrue(e.getMessage().contains("No forecast for this site and day was saved"), e.getMessage());
+		assertTrue(e.getMessage().contains("No forecast for this site and day was downloaded earlier"), e.getMessage());
 		assertThrows(ToolException.class, () -> LaunchPlan.fetchOrSaved(LaunchPlan.Model.ECMWF, 45.0, -81.85, "2027-08-21"));
 		assertThrows(ToolException.class, () -> LaunchPlan.fetchOrSaved(LaunchPlan.Model.GFS, 47.97, -81.85, "2027-08-21"));
 	}

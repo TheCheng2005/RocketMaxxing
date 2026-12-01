@@ -312,7 +312,7 @@
               {#if a.beyondRadius}<div class="warn">{a.beyondRadius}</div>{/if}
             </div>
           {/each}
-          {#if p.forecastSource && !p.forecastSource.startsWith("Downloaded")}<p class="{p.forecastSource.startsWith('Open-Meteo could not') ? 'warn' : 'muted small'}">{p.forecastSource}</p>{/if}
+          {#if p.forecastSource && !p.forecastSource.startsWith("Downloaded")}<p class="{p.forecastSource.startsWith('Open-Meteo') ? 'warn' : 'muted small'}">{p.forecastSource}</p>{/if}
           {#if p.mostRuns}<p class="muted small">{p.runs} flights: the landing area had settled, so the rest of the {p.mostRuns} were not needed.</p>{/if}
           {#if p.failedRuns > 0}<p class="warn">{p.failedRuns} of {p.runs} flights did not complete.</p>{/if}
         {/if}

@@ -29,14 +29,15 @@ public final class PartIds implements ComponentChangeListener {
 
 	private static final Map<Rocket, PartIds> WATCHED = Collections.synchronizedMap(new WeakHashMap<>());
 
-	private final Rocket rocket;
+	/** Weakly: the map of watched rockets must not keep a closed design (and its flights) in memory. */
+	private final java.lang.ref.WeakReference<Rocket> rocket;
 	private final Set<UUID> known = new HashSet<>();
 	private int next;
 	private final Set<FlightConfigurationId> configs = new HashSet<>();
 	private int nextConfig;
 
 	private PartIds(Rocket rocket) {
-		this.rocket = rocket;
+		this.rocket = new java.lang.ref.WeakReference<>(rocket);
 	}
 
 	/**
@@ -84,6 +85,10 @@ public final class PartIds implements ComponentChangeListener {
 
 	/** Numbers every part the design has not had before (an undo brings back parts it had, with their IDs). */
 	private synchronized void stamp() {
+		Rocket rocket = this.rocket.get();
+		if (rocket == null) {
+			return;
+		}
 		boolean changed = false;
 		for (RocketComponent c : rocket) {
 			if (known.add(c.getID())) {

@@ -177,22 +177,19 @@ public final class LaunchPlan {
 			String day = date == null ? "" : date;
 			Saved best = saved().stream().filter(s -> s.model() == m && s.date().equals(day) && Math.abs(s.latitude() - lat) < 0.05
 					&& Math.abs(s.longitude() - lon) < 0.05).findFirst().orElse(null);
+			boolean limit = e.getMessage().contains("daily limit");
 			if (best == null) {
-				throw ToolException.system(e.getMessage() + " No forecast for this site and day was saved earlier to fall back on.");
+				throw ToolException.system(e.getMessage() + " No forecast for this site and day was downloaded earlier to use instead: try again "
+						+ (limit ? "tomorrow" : "with internet") + ", or plan from a forecast file (choose it as the forecast source).");
 			}
 			try {
 				JsonObject json = JsonParser.parseString(java.nio.file.Files.readString(best.file())).getAsJsonObject();
-				return new Got(json, "Open-Meteo could not be reached (" + firstSentence(e.getMessage()) + "), so this plan uses the "
-						+ "forecast for this site and day downloaded " + ago(best.downloaded()) + ".", true);
+				return new Got(json, (limit ? "Open-Meteo's free daily limit is used up" : "Open-Meteo could not be reached")
+						+ ", so this plan uses the forecast for this site and day downloaded " + ago(best.downloaded()) + ".", true);
 			} catch (IOException | RuntimeException r) {
 				throw e;
 			}
 		}
-	}
-
-	private static String firstSentence(String s) {
-		int i = s.indexOf(". ");
-		return (i > 0 ? s.substring(0, i) : s).replaceAll("\\.$", "");
 	}
 
 	private static String ago(java.time.Instant t) {
@@ -253,10 +250,9 @@ public final class LaunchPlan {
 			if (r.statusCode() != 200) {
 				String why = json != null && json.has("reason") ? json.get("reason").getAsString()
 						: r.body().substring(0, Math.min(300, r.body().length()));
-				throw ToolException.system("The ensemble forecast service said: " + why + (why.toLowerCase(Locale.ROOT).contains("limit")
-						? " (Open-Meteo's free daily limit is used up: it is shared by everyone on this internet connection and starts "
-								+ "again the next day. A forecast saved earlier for this site and day still works: choose it as the forecast "
-								+ "source, or try again tomorrow)" : ""));
+				throw ToolException.system(why.toLowerCase(Locale.ROOT).contains("limit")
+						? "Open-Meteo's free daily limit is used up (it is shared by everyone on this internet connection and starts again the next day)."
+						: "The ensemble forecast service said: " + why);
 			}
 			return json;
 		} catch (IOException e) {
