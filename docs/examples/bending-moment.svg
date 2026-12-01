@@ -6,19 +6,17 @@
 <rect class="bg" width="720" height="360"/>
 <text class="t1" x="64" y="26">Maple 10K: bending moment at max q, 5 deg angle of attack</text>
 <line class="grid" x1="64" x2="696" y1="308.0" y2="308.0"/>
-<text class="t2" x="56" y="312.0" text-anchor="end">-100</text>
-<line class="grid" x1="64" x2="696" y1="270.9" y2="270.9"/>
-<text class="t2" x="56" y="274.9" text-anchor="end">0</text>
-<line class="grid" x1="64" x2="696" y1="233.7" y2="233.7"/>
-<text class="t2" x="56" y="237.7" text-anchor="end">100</text>
-<line class="grid" x1="64" x2="696" y1="196.6" y2="196.6"/>
-<text class="t2" x="56" y="200.6" text-anchor="end">200</text>
-<line class="grid" x1="64" x2="696" y1="159.4" y2="159.4"/>
-<text class="t2" x="56" y="163.4" text-anchor="end">300</text>
-<line class="grid" x1="64" x2="696" y1="122.3" y2="122.3"/>
-<text class="t2" x="56" y="126.3" text-anchor="end">400</text>
-<line class="grid" x1="64" x2="696" y1="85.1" y2="85.1"/>
-<text class="t2" x="56" y="89.1" text-anchor="end">500</text>
+<text class="t2" x="56" y="312.0" text-anchor="end">0</text>
+<line class="grid" x1="64" x2="696" y1="264.7" y2="264.7"/>
+<text class="t2" x="56" y="268.7" text-anchor="end">100</text>
+<line class="grid" x1="64" x2="696" y1="221.3" y2="221.3"/>
+<text class="t2" x="56" y="225.3" text-anchor="end">200</text>
+<line class="grid" x1="64" x2="696" y1="178.0" y2="178.0"/>
+<text class="t2" x="56" y="182.0" text-anchor="end">300</text>
+<line class="grid" x1="64" x2="696" y1="134.7" y2="134.7"/>
+<text class="t2" x="56" y="138.7" text-anchor="end">400</text>
+<line class="grid" x1="64" x2="696" y1="91.3" y2="91.3"/>
+<text class="t2" x="56" y="95.3" text-anchor="end">500</text>
 <line class="grid" x1="64" x2="696" y1="48.0" y2="48.0"/>
 <text class="t2" x="56" y="52.0" text-anchor="end">600</text>
 <text class="t2" x="64.0" y="326" text-anchor="middle">0</text>
@@ -43,5 +41,5 @@
 <text class="t2" x="362.3" y="74" text-anchor="start">Upper airframe / Switch band</text>
 <line class="mark" x1="365.0" x2="365.0" y1="48" y2="308"/>
 <text class="t2" x="369.0" y="60" text-anchor="start">Switch band / Lower airframe</text>
-<path class="series" d="M64.0 270.9 L120.0 270.9 L142.5 265.2 L184.4 249.9 L274.7 210.3 L358.3 179.4 L361.6 178.2 L365.0 177.2 L545.0 56.8 L634.0 270.9 L652.6 270.9"/>
+<path class="series" d="M64.0 308.0 L120.0 308.0 L142.5 301.4 L184.4 283.5 L274.7 237.3 L358.3 201.3 L361.6 199.9 L365.0 198.7 L545.0 58.2 L634.0 308.0 L652.6 308.0"/>
 </svg>
