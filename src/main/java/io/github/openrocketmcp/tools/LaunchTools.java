@@ -148,6 +148,10 @@ public final class LaunchTools {
 					LaunchPlan.Model model = LaunchPlan.Model.of(a.str("model", null));
 					String time = a.str("time", null);
 					JsonObject ens;
+					String given = a.str("ensembleJson", "").trim();
+					String source = given.startsWith("{") ? "From the forecast given" : "From the saved forecast "
+							+ java.nio.file.Path.of(given).getFileName();
+					boolean fallback = false;
 					if (a.has("ensembleJson")) {
 						ens = json(ctx, a.str("ensembleJson"), "ensembleJson");
 						if ((Double.isNaN(lat) || Double.isNaN(lon)) && ens.has("latitude")) {
@@ -164,7 +168,10 @@ public final class LaunchTools {
 						}
 						String date = time == null || time.length() < 10 ? null : time.substring(0, 10);
 						io.github.openrocketmcp.mcp.CallContext.current().report("Downloading the ensemble forecast");
-						ens = LaunchPlan.fetch(LaunchPlan.url(model, lat, lon, date));
+						LaunchPlan.Got got = LaunchPlan.fetchOrSaved(model, lat, lon, date);
+						ens = got.json();
+						source = got.source();
+						fallback = got.fallback();
 					}
 					Weather.Forecast aloft = null;
 					if (!model.aloft) {
@@ -188,6 +195,12 @@ public final class LaunchTools {
 					Map<String, Object> out = LaunchPlan.plan(base, d.doc, e, st, lat, lon, a.has("plotPath") ? ctx.path(a.str("plotPath")) : null);
 					out.put("design", d.doc.getRocket().getName());
 					out.put("simulation", base.getName());
+					out.put("forecastSource", source);
+					if (fallback) {
+						@SuppressWarnings("unchecked")
+						List<String> notes = (List<String>) out.get("notes");
+						notes.add(0, source);
+					}
 					if (!a.bool("mapData", false)) {
 						LaunchPlan.withoutMapData(out);
 					}

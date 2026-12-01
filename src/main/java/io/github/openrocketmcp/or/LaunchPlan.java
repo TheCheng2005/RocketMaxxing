@@ -109,6 +109,120 @@ public final class LaunchPlan {
 				baseUrl(), lat, lon, m.id, v, when);
 	}
 
+	// ------------------------------------------------------------------ forecasts kept on disk
+
+	/** Where downloaded ensemble forecasts are kept, to plan again later or at the field without internet. */
+	public static java.nio.file.Path forecastDir() {
+		String p = System.getProperty("openrocketmcp.forecastDir");
+		return p != null ? java.nio.file.Path.of(p) : java.nio.file.Path.of(System.getProperty("user.home"), ".rocketmaxxing", "forecasts");
+	}
+
+	/** A forecast kept on disk: the file, its model, site, day ("" for the next days) and when it was downloaded. */
+	public record Saved(java.nio.file.Path file, Model model, double latitude, double longitude, String date, java.time.Instant downloaded) {
+	}
+
+	/** A forecast and where it came from, in words for the plan. */
+	public record Got(JsonObject json, String source, boolean fallback) {
+	}
+
+	private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
+	private static final java.util.regex.Pattern SAVED_NAME = java.util.regex.Pattern
+			.compile("(\\w+)_(-?[\\d.]+)_(-?[\\d.]+)_([\\d-]+|next)_(\\d{8}T\\d{6}Z)\\.json");
+
+	/** Every forecast kept on disk, newest first. */
+	public static List<Saved> saved() {
+		List<Saved> out = new ArrayList<>();
+		java.nio.file.Path dir = forecastDir();
+		if (!java.nio.file.Files.isDirectory(dir)) {
+			return out;
+		}
+		try (var files = java.nio.file.Files.list(dir)) {
+			for (java.nio.file.Path f : files.toList()) {
+				var m = SAVED_NAME.matcher(f.getFileName().toString());
+				if (!m.matches()) {
+					continue;
+				}
+				Model model = java.util.Arrays.stream(Model.values()).filter(x -> x.id.equals(m.group(1))).findFirst().orElse(null);
+				if (model == null) {
+					continue;
+				}
+				out.add(new Saved(f, model, Double.parseDouble(m.group(2)), Double.parseDouble(m.group(3)),
+						m.group(4).equals("next") ? "" : m.group(4), java.time.Instant.from(STAMP.parse(m.group(5)))));
+			}
+		} catch (IOException | RuntimeException e) {
+			// an unreadable folder: nothing saved
+		}
+		out.sort((a, b) -> b.downloaded().compareTo(a.downloaded()));
+		return out;
+	}
+
+	/**
+	 * The ensemble forecast for this site and day: downloaded (and kept on disk), or when Open-Meteo cannot be reached or
+	 * its daily limit is used up, the newest one kept for the same model, the same day and a site within about 5 km.
+	 */
+	public static Got fetchOrSaved(Model m, double lat, double lon, String date) {
+		String url = url(m, lat, lon, date);
+		Object[] kept = FETCHED.get(url);
+		boolean fresh = kept == null || System.nanoTime() - (long) kept[0] >= KEEP_NANOS;
+		try {
+			JsonObject json = fetch(url);
+			if (fresh) {
+				keep(m, lat, lon, date, json);
+			}
+			return new Got(json, "Downloaded from Open-Meteo now", false);
+		} catch (ToolException e) {
+			if (e.kind() != ToolException.Kind.SYSTEM) {
+				throw e;
+			}
+			String day = date == null ? "" : date;
+			Saved best = saved().stream().filter(s -> s.model() == m && s.date().equals(day) && Math.abs(s.latitude() - lat) < 0.05
+					&& Math.abs(s.longitude() - lon) < 0.05).findFirst().orElse(null);
+			if (best == null) {
+				throw ToolException.system(e.getMessage() + " No forecast for this site and day was saved earlier to fall back on.");
+			}
+			try {
+				JsonObject json = JsonParser.parseString(java.nio.file.Files.readString(best.file())).getAsJsonObject();
+				return new Got(json, "Open-Meteo could not be reached (" + firstSentence(e.getMessage()) + "), so this plan uses the "
+						+ "forecast for this site and day downloaded " + ago(best.downloaded()) + ".", true);
+			} catch (IOException | RuntimeException r) {
+				throw e;
+			}
+		}
+	}
+
+	private static String firstSentence(String s) {
+		int i = s.indexOf(". ");
+		return (i > 0 ? s.substring(0, i) : s).replaceAll("\\.$", "");
+	}
+
+	private static String ago(java.time.Instant t) {
+		long min = Math.max(0, Duration.between(t, java.time.Instant.now()).toMinutes());
+		String when = DateTimeFormatter.ofPattern("MMM d 'at' HH:mm 'UTC'", Locale.ROOT).withZone(ZoneOffset.UTC).format(t);
+		return when + (min < 120 ? " (" + min + " min ago)" : min < 48 * 60 ? " (" + min / 60 + " h ago)" : " (" + min / 1440 + " days ago)");
+	}
+
+	/** Keeps a downloaded forecast on disk (best effort), and lets go of ones older than 60 days. */
+	static void keep(Model m, double lat, double lon, String date, JsonObject json) {
+		try {
+			java.nio.file.Path dir = forecastDir();
+			java.nio.file.Files.createDirectories(dir);
+			String name = String.format(Locale.ROOT, "%s_%.4f_%.4f_%s_%s.json", m.id, lat, lon, date == null || date.isBlank() ? "next" : date,
+					STAMP.format(java.time.Instant.now()));
+			java.nio.file.Path tmp = dir.resolve(name + ".part");
+			java.nio.file.Files.writeString(tmp, json.toString());
+			java.nio.file.Files.move(tmp, dir.resolve(name), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+					java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+			java.time.Instant old = java.time.Instant.now().minus(Duration.ofDays(60));
+			for (Saved s : saved()) {
+				if (s.downloaded().isBefore(old)) {
+					java.nio.file.Files.deleteIfExists(s.file());
+				}
+			}
+		} catch (IOException | RuntimeException e) {
+			// not kept: planning still works while online
+		}
+	}
+
 	/** Forecasts fetched in the last few minutes, by address: planning again (another hour, more flights) reuses them. */
 	private static final Map<String, Object[]> FETCHED = new java.util.concurrent.ConcurrentHashMap<>();
 	private static final long KEEP_NANOS = Duration.ofMinutes(20).toNanos();
@@ -140,7 +254,9 @@ public final class LaunchPlan {
 				String why = json != null && json.has("reason") ? json.get("reason").getAsString()
 						: r.body().substring(0, Math.min(300, r.body().length()));
 				throw ToolException.system("The ensemble forecast service said: " + why + (why.toLowerCase(Locale.ROOT).contains("limit")
-						? " (Open-Meteo's free daily limit is shared by everyone on the same internet connection; try again later)" : ""));
+						? " (Open-Meteo's free daily limit is used up: it is shared by everyone on this internet connection and starts "
+								+ "again the next day. A forecast saved earlier for this site and day still works: choose it as the forecast "
+								+ "source, or try again tomorrow)" : ""));
 			}
 			return json;
 		} catch (IOException e) {

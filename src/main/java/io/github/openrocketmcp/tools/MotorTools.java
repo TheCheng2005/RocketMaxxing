@@ -130,7 +130,7 @@ public final class MotorTools {
 		FlightConfiguration fc;
 		if (rocket.getIds().isEmpty() || (!a.has("configuration") && !rocket.getSelectedConfiguration().hasMotors()
 				&& rocket.getConfigurationCount() == 0)) {
-			fc = rocket.createFlightConfiguration(new FlightConfigurationId());
+			fc = rocket.createFlightConfiguration(io.github.openrocketmcp.or.PartIds.newConfigId(rocket));
 			rocket.setSelectedConfiguration(fc.getId());
 		} else {
 			fc = Components.config(rocket, a.str("configuration", null));
@@ -345,7 +345,7 @@ public final class MotorTools {
 		FlightConfiguration fc;
 		if (rocket.getIds().isEmpty()) {
 			// A new design has no flight configuration yet: create one so candidates have somewhere to go.
-			fc = rocket.createFlightConfiguration(new FlightConfigurationId());
+			fc = rocket.createFlightConfiguration(io.github.openrocketmcp.or.PartIds.newConfigId(rocket));
 			rocket.setSelectedConfiguration(fc.getId());
 			d.doc.setSaved(false);
 			res.put("createdConfiguration", fc.getId().toString().substring(0, 8));
@@ -363,7 +363,8 @@ public final class MotorTools {
 		}
 		Map<String, ThrustCurveMotor> unique = new LinkedHashMap<>();
 		for (ThrustCurveMotor m : Motors.search(f)) {
-			unique.putIfAbsent(m.getManufacturer().getSimpleName() + "|" + m.getDesignation().toUpperCase(Locale.ROOT), m);
+			unique.merge(m.getManufacturer().getSimpleName() + "|" + m.getDesignation().toUpperCase(Locale.ROOT), m,
+					(x, y) -> Motors.PREFERRED.compare(x, y) <= 0 ? x : y);
 		}
 		List<ThrustCurveMotor> candidates = new ArrayList<>(unique.values());
 		if (candidates.isEmpty() && !a.has("minDiameter")) {
@@ -375,7 +376,8 @@ public final class MotorTools {
 			double widest = fit.stream().mapToDouble(ThrustCurveMotor::getDiameter).max().orElse(Double.NaN);
 			for (ThrustCurveMotor m : fit) {
 				if (m.getDiameter() >= widest - 0.0005) {
-					unique.putIfAbsent(m.getManufacturer().getSimpleName() + "|" + m.getDesignation().toUpperCase(Locale.ROOT), m);
+					unique.merge(m.getManufacturer().getSimpleName() + "|" + m.getDesignation().toUpperCase(Locale.ROOT), m,
+							(x, y) -> Motors.PREFERRED.compare(x, y) <= 0 ? x : y);
 				}
 			}
 			candidates = new ArrayList<>(unique.values());

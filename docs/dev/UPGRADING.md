@@ -64,7 +64,8 @@ is expected.
   `viewRenderer.ts`, `meshes.ts`) uses the renderer, PMREM lighting, OrbitControls and clipping planes; after an
   upgrade look at the side, 3-D, cut-away and exploded views in both colour themes.
 - **Svelte**, **Vite**, **TypeScript**: `npm run check` (types) and `npm run build` in `app/`, then
-  `python3 scripts/test_rocketmaxxing.py`.
+  `python3 scripts/test_rocketmaxxing.py`. TypeScript is held below 7 in `.github/dependabot.yml` until
+  `svelte-check` lists 7 in its peer range (`npm view svelte-check peerDependencies`); then remove that rule.
 - **uPlot** (plots) and **@lucide/svelte** (icons): look at the Flights page's plot and the icons in the rail.
 
 ## Other Java libraries

@@ -566,7 +566,7 @@ public final class DesignTools {
 					FlightConfiguration fc;
 					switch (a.str("action")) {
 						case "create" -> {
-							FlightConfigurationId id = new FlightConfigurationId();
+							FlightConfigurationId id = io.github.openrocketmcp.or.PartIds.newConfigId(rocket);
 							fc = rocket.createFlightConfiguration(id);
 							if (a.has("name")) {
 								fc.setName(a.str("name"));

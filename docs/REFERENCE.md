@@ -533,6 +533,11 @@ from the model by hosts that show views). Bold marks the main job of each tool.
     longitude. It is off by default, so an assistant gets the numbers without thousands of coordinates.
   - **Plot:** `plotPath` draws every landing east and north of the pad with the area holding 95% of them (SVG).
   - **Offline:** `ensembleJson` (inline or a file); with `model: gfs`, also `forecastJson`. `savePath` keeps the plan.
+    Every ensemble downloaded is also kept in `~/.rocketmaxxing/forecasts` (kept 60 days; `-Dopenrocketmcp.forecastDir`
+    moves it), one file per model, site, day and download time, and can be given back as `ensembleJson`. When
+    Open-Meteo cannot be reached or its free daily limit is used up, the planner uses the newest one kept for the same
+    model and day within 0.05° of the site, and says so (`forecastSource`, first note); with none kept it says that
+    too. `forecastSource` always says where the forecast came from.
     The app's Launch page shows it on a satellite map and keeps saved plans in the designs folder's `plans/`.
 - `weather_forecast`: a **site forecast by GPS coordinates** from Open-Meteo: ground wind, gusts, temperature, pressure
   and winds at pressure levels up to the jet stream. It is applied to the simulation as a wind profile, with the site's
@@ -688,7 +693,12 @@ The project side of a chief engineer's job. Reading notes and posting updates go
   altimeter programs write them, with or without a byte-order mark.
 - **Fair comparisons:** variants share the same wind turbulence, so differences come from the change being studied.
   Monte Carlo results repeat for a given seed, and the same design file gives the same flight in every session
-  (OpenRocket does not save the turbulence seed, so every opened simulation gets a fixed one).
+  (OpenRocket does not save the turbulence seed, so every opened simulation gets a fixed one). The same edits give
+  the same numbers in every session too: parts added in a session get IDs from a fixed sequence rather than random
+  ones (OpenRocket adds up the parts' forces in an order that follows their IDs, and turbulence grows the last-digit
+  differences to the fourth figure), and a motor the database has from several thrust-curve files is always read
+  from the same one (available first, then the most points, then the file's checksum), whatever order the files
+  loaded in.
 - **Prompts and resources:** MCP prompts `what_can_you_do`, `recovery_review`, `design_review` and `motor_selection`; resources
   `openrocket://standards`, `openrocket://rules` and `openrocket://methods`.
 

@@ -24,6 +24,8 @@ export interface Track {
   landingFromPad?: string;
 }
 export interface Plan {
+  /** Where the forecast came from: downloaded now, a saved file, or a saved copy because Open-Meteo could not be reached. */
+  forecastSource?: string;
   site: { latitude: number; longitude: number; elevation: number };
   forecast: { model: string; time: string; timezone: string; forecasts: number; note: string };
   runs: number;
@@ -52,4 +54,6 @@ export const launch = $state({
   plan: null as Plan | null,
   /** The plan shown came from a saved file (its name), not a run just now. */
   from: "",
+  /** The forecast to plan with: "" downloads it now; else a forecast file (one kept here, or one opened). */
+  source: "",
 });
