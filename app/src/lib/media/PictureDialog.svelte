@@ -50,7 +50,7 @@
 
 <Modal title="Picture of {app.design?.name ?? 'the design'}" {close} width={1000}>
   <div class="form">
-    <div class="seg">
+    <div class="seg-tabs">
       {#each KINDS as [k, label] (k)}<button class:on={kind === k} onclick={() => (kind = k)}>{label}</button>{/each}
     </div>
     {#if kind !== "drawing" && kind !== "photo"}
@@ -105,23 +105,6 @@
   }
   .form .input {
     width: 72px;
-  }
-  .seg {
-    display: flex;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-  .seg button {
-    border: 0;
-    background: var(--surface);
-    padding: 6px 10px;
-    color: var(--ink-2);
-    font-size: calc(12.5px * var(--text));
-  }
-  .seg button.on {
-    background: var(--select);
-    color: #fff;
   }
   .view {
     margin-top: 10px;

@@ -23,7 +23,7 @@
 <svelte:window onkeydown={(e) => app.ask && e.key === "Escape" && done(false)} />
 
 {#if app.ask}
-  <div class="scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && done(false)}>
+  <div class="dialog-scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && done(false)}>
     <form class="dialog" onsubmit={(e) => (e.preventDefault(), done(true))}>
       <h3>{app.ask.title}</h3>
       {#if app.ask.confirm}
@@ -43,14 +43,6 @@
 {/if}
 
 <style>
-  .scrim {
-    position: fixed;
-    inset: 0;
-    background: rgb(0 0 0 / 30%);
-    display: grid;
-    place-items: center;
-    z-index: 40;
-  }
   .dialog {
     width: min(460px, calc(100vw - 32px));
     padding: 14px 16px;

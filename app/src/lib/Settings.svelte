@@ -97,7 +97,7 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && close()} />
 
-<div class="scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
+<div class="dialog-scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
   <div class="dlg" role="dialog" aria-label="Settings">
     <header>
       <h3>Settings</h3>
@@ -109,7 +109,7 @@
         <button class="sh" onclick={() => toggle("settings.Units", !FOLDED_FIRST.has("Units"))} aria-expanded={opened("Units")}>
           <span class="si"><Ruler size={15} /></span>
           <h4>Units</h4>
-          <span class="chev" class:shut={!opened("Units")}><ChevronDown size={14} /></span>
+          <span class="chevron" class:shut={!opened("Units")}><ChevronDown size={14} /></span>
         </button>
         {#if opened("Units")}
         <div class="sb">
@@ -122,7 +122,7 @@
       </div>
       <p class="note">Choosing metric or imperial resets the unit of each quantity.</p>
       <button class="sub" onclick={() => toggle("settings.quantities", false)} aria-expanded={opened("quantities")}>
-        <span class="chev" class:shut={!opened("quantities")}><ChevronDown size={14} /></span> Unit of each quantity
+        <span class="chevron" class:shut={!opened("quantities")}><ChevronDown size={14} /></span> Unit of each quantity
       </button>
       {#if opened("quantities")}
       <div class="units">
@@ -159,7 +159,7 @@
         <button class="sh" onclick={() => toggle("settings.Appearance", !FOLDED_FIRST.has("Appearance"))} aria-expanded={opened("Appearance")}>
           <span class="si"><Palette size={15} /></span>
           <h4>Appearance</h4>
-          <span class="chev" class:shut={!opened("Appearance")}><ChevronDown size={14} /></span>
+          <span class="chevron" class:shut={!opened("Appearance")}><ChevronDown size={14} /></span>
         </button>
         {#if opened("Appearance")}
         <div class="sb">
@@ -221,7 +221,7 @@
         <button class="sh" onclick={() => toggle("settings.Checks", !FOLDED_FIRST.has("Checks"))} aria-expanded={opened("Checks")}>
           <span class="si"><ShieldCheck size={15} /></span>
           <h4>Checks</h4>
-          <span class="chev" class:shut={!opened("Checks")}><ChevronDown size={14} /></span>
+          <span class="chevron" class:shut={!opened("Checks")}><ChevronDown size={14} /></span>
         </button>
         {#if opened("Checks")}
         <div class="sb">
@@ -236,7 +236,7 @@
         <button class="sh" onclick={() => toggle("settings.AI assistant", !FOLDED_FIRST.has("AI assistant"))} aria-expanded={opened("AI assistant")}>
           <span class="si"><Bot size={15} /></span>
           <h4>AI assistant</h4>
-          <span class="chev" class:shut={!opened("AI assistant")}><ChevronDown size={14} /></span>
+          <span class="chevron" class:shut={!opened("AI assistant")}><ChevronDown size={14} /></span>
         </button>
         {#if opened("AI assistant")}
         <div class="sb">
@@ -255,7 +255,7 @@
         <button class="sh" onclick={() => toggle("settings.Files", !FOLDED_FIRST.has("Files"))} aria-expanded={opened("Files")}>
           <span class="si"><FolderOpen size={15} /></span>
           <h4>Files</h4>
-          <span class="chev" class:shut={!opened("Files")}><ChevronDown size={14} /></span>
+          <span class="chevron" class:shut={!opened("Files")}><ChevronDown size={14} /></span>
         </button>
         {#if opened("Files")}
         <div class="sb">
@@ -296,14 +296,6 @@
 </div>
 
 <style>
-  .scrim {
-    position: fixed;
-    inset: 0;
-    background: rgb(0 0 0 / 30%);
-    display: grid;
-    place-items: center;
-    z-index: 40;
-  }
   .dlg {
     width: min(560px, calc(100vw - 32px));
     max-height: calc(100vh - 40px);
@@ -359,14 +351,6 @@
     border-radius: 7px;
     background: var(--select-soft);
     color: var(--select);
-  }
-  .chev {
-    display: flex;
-    color: var(--ink-3);
-    transition: transform 0.1s;
-  }
-  .chev.shut {
-    transform: rotate(-90deg);
   }
   .sb {
     display: flex;

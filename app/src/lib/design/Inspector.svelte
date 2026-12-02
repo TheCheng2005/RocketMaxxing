@@ -185,7 +185,7 @@
         <button class="st" onclick={() => toggle(id, !FOLDED.has(s.title))} aria-expanded={open}>
           {@render sectionIcon(s.title)}
           <span class="stt">{s.title}</span>
-          <span class="chev" class:shut={!open}><ChevronDown size={14} /></span>
+          <span class="chevron" class:shut={!open}><ChevronDown size={14} /></span>
         </button>
         {#if open}
           <div class="fields">
@@ -210,7 +210,7 @@
     <button class="st" onclick={() => toggle(id, !FOLDED.has(title))} aria-expanded={open}>
       {@render sectionIcon(title)}
       <span class="stt">{title}</span>
-      <span class="chev" class:shut={!open}><ChevronDown size={14} /></span>
+      <span class="chevron" class:shut={!open}><ChevronDown size={14} /></span>
     </button>
     {#if open}<div class="fields">{@render body()}</div>{/if}
   </section>
@@ -370,14 +370,6 @@
   }
   .st:hover {
     background: var(--surface-2);
-  }
-  .chev {
-    display: flex;
-    color: var(--ink-3);
-    transition: transform 0.1s;
-  }
-  .chev.shut {
-    transform: rotate(-90deg);
   }
   .fields {
     display: flex;

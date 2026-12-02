@@ -8,7 +8,7 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && close()} />
 
-<div class="scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
+<div class="dialog-scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
   <div class="dlg" role="dialog" aria-label={title} style:width="min({width}px, calc(100vw - 32px))">
     <header>
       <h3>{title}</h3>
@@ -19,14 +19,6 @@
 </div>
 
 <style>
-  .scrim {
-    position: fixed;
-    inset: 0;
-    background: rgb(0 0 0 / 30%);
-    display: grid;
-    place-items: center;
-    z-index: 40;
-  }
   .dlg {
     max-height: calc(100vh - 40px);
     display: flex;

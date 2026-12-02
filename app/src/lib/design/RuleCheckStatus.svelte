@@ -26,7 +26,7 @@
     <span>not checked</span>
   {/if}
 </span>
-<button class="tool" title="Check again" onclick={() => checkRules()}><RefreshCw size={14} /></button>
+<button class="tool-md" title="Check again" onclick={() => checkRules()}><RefreshCw size={14} /></button>
 
 <style>
   .counts {
@@ -43,18 +43,5 @@
   .warn {
     color: var(--warn);
     font-weight: 600;
-  }
-  .tool {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border: 0;
-    border-radius: 3px;
-    background: transparent;
-    color: var(--ink-2);
-  }
-  .tool:hover {
-    background: var(--surface-3);
   }
 </style>

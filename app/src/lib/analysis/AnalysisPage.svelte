@@ -642,7 +642,7 @@
   {#if list.length}
     <section class="fold">
       <button class="fh" onclick={() => toggle(id, false)} aria-expanded={isOpen(id, false)}>
-        <span class="chev" class:shut={!isOpen(id, false)}><ChevronDown size={14} /></span>{title}
+        <span class="chevron" class:shut={!isOpen(id, false)}><ChevronDown size={14} /></span>{title}
       </button>
       {#if isOpen(id, false)}
         <div class="fields">{#each list as i (i.key)}{@render field(i)}{/each}</div>
@@ -737,7 +737,7 @@
           {@const GI = GROUP_ICONS[g.title] ?? ClipboardList}
           <button class="gh" onclick={() => toggle(gid)} aria-expanded={isOpen(gid)}>
             <span class="gi"><GI size={14} /></span><span class="gtt">{g.title}</span>
-            <span class="chev" class:shut={!isOpen(gid)}><ChevronDown size={14} /></span>
+            <span class="chevron" class:shut={!isOpen(gid)}><ChevronDown size={14} /></span>
           </button>
           {#if isOpen(gid)}
             {#each g.items as a (a.tool)}
@@ -1027,14 +1027,6 @@
   }
   .gtt {
     flex: 1;
-  }
-  .chev {
-    display: flex;
-    color: var(--ink-3);
-    transition: transform 0.1s;
-  }
-  .chev.shut {
-    transform: rotate(-90deg);
   }
   .item {
     display: flex;

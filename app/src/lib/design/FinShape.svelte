@@ -226,8 +226,8 @@
               <td><input class="input" value={num(toShown(p[0], "LENGTH"))} disabled={i === 0} onchange={(e) => typed(i, 0, e.currentTarget.value)} /></td>
               <td><input class="input" value={num(toShown(p[1], "LENGTH"))} disabled={i === 0 || i === pts.length - 1} onchange={(e) => typed(i, 1, e.currentTarget.value)} /></td>
               <td class="acts">
-                {#if i < pts.length - 1}<button class="tool" title="Add a point after this one" onclick={() => addAfter(i)}><Plus size={13} /></button>{/if}
-                {#if i > 0 && i < pts.length - 1 && pts.length > 3}<button class="tool" title="Remove this point" onclick={() => { picked = i; removePicked(); }}><Trash2 size={13} /></button>{/if}
+                {#if i < pts.length - 1}<button class="tool-sm" title="Add a point after this one" onclick={() => addAfter(i)}><Plus size={13} /></button>{/if}
+                {#if i > 0 && i < pts.length - 1 && pts.length > 3}<button class="tool-sm" title="Remove this point" onclick={() => { picked = i; removePicked(); }}><Trash2 size={13} /></button>{/if}
               </td>
             </tr>
           {/each}
@@ -314,20 +314,6 @@
   }
   .acts {
     white-space: nowrap;
-  }
-  .tool {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border: 0;
-    background: transparent;
-    color: var(--ink-3);
-    border-radius: 3px;
-  }
-  .tool:hover {
-    background: var(--surface-3);
-    color: var(--ink);
   }
   .convert {
     display: flex;

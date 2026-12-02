@@ -193,7 +193,7 @@
             <span>{counts.PASS} met</span>
           {/if}
         </span>
-        <button class="tool" title="Check again" onclick={() => checkTargets()}><RefreshCw size={14} /></button>
+        <button class="tool-md" title="Check again" onclick={() => checkTargets()}><RefreshCw size={14} /></button>
       {/snippet}
       {#snippet tools()}
         {#if off.length}
@@ -207,7 +207,7 @@
         {#if !t}
           <RocketLoader text="Flying the design to measure it against the targets" />
         {:else if failed}
-          <div class="pad none">
+          <div class="pad empty-note">
             <div><b>Not checked.</b> {failed.text}</div>
             {#if failed.causes.length}<ul class="why">{#each failed.causes as cause}<li>{cause}</li>{/each}</ul>{/if}
             <div class="acts">
@@ -254,7 +254,7 @@
                       {#if g.other}<span>{g.other} goal only</span>{/if}
                       {#if !g.fail && !g.warn && !g.pass && !g.other}<span>{g.rows.length} {g.rows.length === 1 ? "value" : "values"}, no target set</span>{/if}
                     </span>
-                    <span class="chev" class:shut={!open}><ChevronDown size={14} /></span>
+                    <span class="chevron" class:shut={!open}><ChevronDown size={14} /></span>
                   </button>
                 </td>
               </tr>
@@ -358,19 +358,6 @@
   .warn {
     color: var(--warn);
     font-weight: 600;
-  }
-  .tool {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border: 0;
-    border-radius: 3px;
-    background: transparent;
-    color: var(--ink-2);
-  }
-  .tool:hover {
-    background: var(--surface-3);
   }
   .only {
     display: flex;
@@ -482,14 +469,6 @@
   .gc .good {
     color: var(--good);
   }
-  .chev {
-    display: flex;
-    color: var(--ink-3);
-    transition: transform 0.1s;
-  }
-  .chev.shut {
-    transform: rotate(-90deg);
-  }
   .label {
     white-space: nowrap;
   }
@@ -534,21 +513,6 @@
   .lim .input.bad {
     border-color: var(--bad);
     box-shadow: 0 0 0 2px var(--bad-soft);
-  }
-  .none {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    color: var(--ink-2);
-  }
-  .none .why {
-    margin: 0;
-    padding-left: 18px;
-    font-size: calc(12.5px * var(--text));
-  }
-  .none .acts {
-    display: flex;
-    gap: 6px;
   }
   .ask {
     display: inline-flex;
