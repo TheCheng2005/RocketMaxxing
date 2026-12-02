@@ -10,11 +10,9 @@ import java.util.Map;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import info.openrocket.core.document.Simulation;
 import io.github.openrocketmcp.mcp.Args;
 import io.github.openrocketmcp.mcp.Log;
-import io.github.openrocketmcp.mcp.ToolException;
 import io.github.openrocketmcp.or.Designs;
 import io.github.openrocketmcp.or.FlightLog;
 import io.github.openrocketmcp.or.Library;

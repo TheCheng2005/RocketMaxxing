@@ -1,6 +1,5 @@
 package io.github.openrocketmcp.tools;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -26,6 +25,7 @@ import io.github.openrocketmcp.or.Requirements;
 import io.github.openrocketmcp.or.Variants;
 import io.github.openrocketmcp.report.Workbench;
 import io.github.openrocketmcp.units.Dim;
+import io.github.openrocketmcp.or.TextFiles;
 
 /**
  * The interactive design view (MCP Apps): {@code show_design} opens it in the chat (and writes a standalone HTML copy);
@@ -83,10 +83,7 @@ public final class WorkbenchTools {
 					if (!p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".html")) {
 						throw new ToolException("path must end in .html.");
 					}
-					if (p.getParent() != null) {
-						Files.createDirectories(p.getParent());
-					}
-					Files.writeString(p, Workbench.standalone(data));
+					TextFiles.write(p, Workbench.standalone(data));
 
 					Map<String, Object> view = new LinkedHashMap<>();
 					view.put("viewId", viewId);

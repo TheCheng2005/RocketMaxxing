@@ -1,7 +1,6 @@
 package io.github.openrocketmcp.tools;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -41,6 +40,7 @@ import io.github.openrocketmcp.report.Png;
 import io.github.openrocketmcp.report.Svg;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /** An engine predicted from its design numbers (solid, hybrid or liquid), and made into a motor to fly. */
 public final class EngineTools {
@@ -243,10 +243,7 @@ public final class EngineTools {
 		String svg = Svg.line(title, "Time (s)", "Thrust (" + (imperial ? "lbf" : "N") + ")", curve[0], shown, Double.NaN, null, List.of());
 		if (a.has("plotPath")) {
 			Path p = ctx.path(a.str("plotPath"));
-			if (p.getParent() != null) {
-				Files.createDirectories(p.getParent());
-			}
-			Files.writeString(p, svg);
+			TextFiles.write(p, svg);
 			out.put("plot", p.toAbsolutePath().normalize().toString());
 		}
 		Png.attach(svg, title);

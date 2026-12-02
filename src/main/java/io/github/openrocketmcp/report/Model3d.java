@@ -503,13 +503,7 @@ public final class Model3d {
 		double ro = f.getOuterRadius(), ri = Math.min(f.getInnerRadius(), wall(ro)), len = f.getLength(), rBody = f.getBodyRadius();
 		double fx = f.toAbsolute(Coordinate.NUL)[0].x;
 		int n = f.getFinCount();
-		List<String> seen = new ArrayList<>();
-		for (Coordinate axis : f.getParent().toAbsolute(Coordinate.NUL)) {
-			String key = Math.round(axis.y * 1e4) + ":" + Math.round(axis.z * 1e4);
-			if (seen.contains(key)) {
-				continue;
-			}
-			seen.add(key);
+		for (Coordinate axis : distinctAxes(f.getParent())) {
 			for (int k = 0; k < n; k++) {
 				double th = f.getBaseRotation() + 2 * Math.PI * k / n, cy = Math.cos(th), cz = Math.sin(th);
 				Part one = new Part(null, "", "", false, 0);
@@ -563,13 +557,7 @@ public final class Model3d {
 		}
 		List<int[]> faces = Geometry.triangulate(poly);
 		int n = f.getFinCount();
-		List<String> seen = new ArrayList<>();
-		for (Coordinate axis : f.getParent().toAbsolute(Coordinate.NUL)) {
-			String key = Math.round(axis.y * 1e4) + ":" + Math.round(axis.z * 1e4);
-			if (seen.contains(key)) {
-				continue;
-			}
-			seen.add(key);
+		for (Coordinate axis : distinctAxes(f.getParent())) {
 			for (int k = 0; k < n; k++) {
 				double th = f.getBaseRotation() + 2 * Math.PI * k / n;
 				double cy = Math.cos(th), cz = Math.sin(th), ty = -Math.sin(th), tz = Math.cos(th);
@@ -595,7 +583,19 @@ public final class Model3d {
 		}
 	}
 
-	private static double[] tri(double[] a, double[] b, double[] c) {
+	static double[] tri(double[] a, double[] b, double[] c) {
 		return new double[] { a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2] };
+	}
+
+	/** Each axis the parent has instances on once (a fin set on a pod set's tubes, or on the body). */
+	private static List<Coordinate> distinctAxes(RocketComponent parent) {
+		java.util.Set<String> seen = new java.util.HashSet<>();
+		List<Coordinate> out = new ArrayList<>();
+		for (Coordinate axis : parent.toAbsolute(Coordinate.NUL)) {
+			if (seen.add(Math.round(axis.y * 1e4) + ":" + Math.round(axis.z * 1e4))) {
+				out.add(axis);
+			}
+		}
+		return out;
 	}
 }

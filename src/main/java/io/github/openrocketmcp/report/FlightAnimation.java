@@ -31,13 +31,15 @@ import info.openrocket.core.rocketcomponent.FlightConfiguration;
 import info.openrocket.core.rocketcomponent.ParallelStage;
 import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.util.Coordinate;
-import io.github.openrocketmcp.or.FlightTrack;
 import io.github.openrocketmcp.or.FlightTrack.Event;
 import io.github.openrocketmcp.or.FlightTrack.Flight;
 import io.github.openrocketmcp.or.FlightTrack.Track;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.UnitSystem;
 import io.github.openrocketmcp.units.Units;
+import static io.github.openrocketmcp.report.Model3d.tri;
+import static io.github.openrocketmcp.report.Raster3d.add;
+import static io.github.openrocketmcp.report.Raster3d.sub;
 
 /**
  * A short 3-D animation of a simulated flight: a chase camera follows the rocket (built from the design's own
@@ -1537,14 +1539,6 @@ public final class FlightAnimation {
 		return c[0] << 16 | c[1] << 8 | c[2];
 	}
 
-	private static double[] add(double[] a, double[] b) {
-		return Raster3d.add(a, b);
-	}
-
-	private static double[] sub(double[] a, double[] b) {
-		return Raster3d.sub(a, b);
-	}
-
 	private static double[] neg(double[] a) {
 		return new double[] { -a[0], -a[1], -a[2] };
 	}
@@ -1562,9 +1556,5 @@ public final class FlightAnimation {
 	/** Rotation times a diagonal scale (sx along local x, sy, sz). */
 	static double[] scaled(double[] r, double sx, double sy, double sz) {
 		return new double[] { r[0] * sx, r[1] * sy, r[2] * sz, r[3] * sx, r[4] * sy, r[5] * sz, r[6] * sx, r[7] * sy, r[8] * sz };
-	}
-
-	private static double[] tri(double[] a, double[] b, double[] c) {
-		return new double[] { a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2] };
 	}
 }

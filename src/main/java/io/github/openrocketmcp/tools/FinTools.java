@@ -32,6 +32,7 @@ import io.github.openrocketmcp.or.Sims;
 import io.github.openrocketmcp.report.Png;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /** Fin planform optimization, and fin outlines from files. */
 public final class FinTools {
@@ -130,10 +131,7 @@ public final class FinTools {
 					}
 					Path out = ctx.path(a.str("path"));
 					try {
-						if (out.getParent() != null) {
-							Files.createDirectories(out.getParent());
-						}
-						Files.writeString(out, b.toString());
+						TextFiles.write(out, b.toString());
 					} catch (IOException e) {
 						throw new ToolException("Could not write " + out + " (" + e.getMessage() + ").");
 					}
@@ -336,10 +334,7 @@ public final class FinTools {
 		if (a.has("plotPath")) {
 			Path p = ctx.path(a.str("plotPath"));
 			try {
-				if (p.getParent() != null) {
-					Files.createDirectories(p.getParent());
-				}
-				Files.writeString(p, FinDesign.svg(d.name() + ": " + fin.getName() + " planform", now, bestShape,
+				TextFiles.write(p, FinDesign.svg(d.name() + ": " + fin.getName() + " planform", now, bestShape,
 						fin.getAxialMethod() == AxialMethod.BOTTOM));
 				Png.attachFile(p, "Current and optimized fin planforms");
 			} catch (IOException e) {

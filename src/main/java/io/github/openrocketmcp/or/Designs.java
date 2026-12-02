@@ -350,9 +350,7 @@ public final class Designs {
 			throw new ToolException("That is the file this design was imported from. Choose another name so the original is kept.");
 		}
 		try {
-			if (p.getParent() != null) {
-				Files.createDirectories(p.getParent());
-			}
+			TextFiles.parents(p);
 			GeneralRocketSaver saver = new GeneralRocketSaver();
 			if (own) {
 				saver.save(p.toFile(), d.doc);

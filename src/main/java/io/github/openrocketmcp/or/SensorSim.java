@@ -90,20 +90,10 @@ public final class SensorSim {
 
 	/** Samples the branch at {@code rate} Hz, with {@code padTime} s on the pad before ignition and rest after landing. */
 	public static Trace trace(Simulation sim, String branchName, double rate, double padTime, double restTime) {
-		FlightDataBranch b = null;
-		for (FlightDataBranch fb : sim.getSimulatedData().getBranches()) {
-			if (branchName == null || fb.getName().equalsIgnoreCase(branchName)) {
-				b = fb;
-				break;
-			}
-		}
-		if (b == null) {
-			List<String> names = new ArrayList<>();
-			for (FlightDataBranch fb : sim.getSimulatedData().getBranches()) {
-				names.add(fb.getName());
-			}
-			throw new ToolException("No flight branch '" + branchName + "'. Branches: " + names);
-		}
+		List<FlightDataBranch> all = sim.getSimulatedData().getBranches();
+		FlightDataBranch b = all.stream().filter(fb -> branchName == null || fb.getName().equalsIgnoreCase(branchName)).findFirst()
+				.orElseThrow(() -> new ToolException("No flight branch '" + branchName + "'. Branches: "
+						+ all.stream().map(FlightDataBranch::getName).toList()));
 		Branch br = Branch.of(b);
 		double[] time = br.time;
 		double[] thrust = br.col(FlightDataType.TYPE_THRUST_FORCE), drag = br.col(FlightDataType.TYPE_DRAG_FORCE),
@@ -279,9 +269,7 @@ public final class SensorSim {
 					"truth_axial_g", "truth_phase"));
 		}
 		Path abs = csv.toAbsolutePath();
-		if (abs.getParent() != null) {
-			Files.createDirectories(abs.getParent());
-		}
+		TextFiles.parents(abs);
 		int every = Math.max(1, (int) Math.round(1 / (gpsRate * (tr.t().length > 1 ? tr.t()[1] - tr.t()[0] : 1))));
 		try (BufferedWriter w = Files.newBufferedWriter(abs)) {
 			w.write(String.join(",", cols));

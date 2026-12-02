@@ -39,12 +39,7 @@ final class AgentCli {
 		}
 
 		static Kind of(String id) {
-			for (Kind k : values()) {
-				if (k.id.equals(id)) {
-					return k;
-				}
-			}
-			return null;
+			return java.util.Arrays.stream(values()).filter(k -> k.id.equals(id)).findFirst().orElse(null);
 		}
 	}
 
@@ -69,10 +64,6 @@ final class AgentCli {
 			return Path.of(override);
 		}
 		return io.github.openrocketmcp.Programs.find(k.command);
-	}
-
-	static List<Path> searchPath() {
-		return io.github.openrocketmcp.Programs.dirs();
 	}
 
 	/** Whether the tool is installed and signed in, from its own commands. */
@@ -159,7 +150,7 @@ final class AgentCli {
 		}
 		String path = env.getOrDefault("PATH", env.getOrDefault("Path", ""));
 		StringBuilder p = new StringBuilder(exe.getParent().toString());
-		for (Path d : searchPath()) {
+		for (Path d : io.github.openrocketmcp.Programs.dirs()) {
 			p.append(File.pathSeparator).append(d);
 		}
 		env.put(env.containsKey("Path") ? "Path" : "PATH", p + File.pathSeparator + path);

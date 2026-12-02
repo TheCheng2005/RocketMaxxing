@@ -1,10 +1,8 @@
 package io.github.openrocketmcp.tools;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -203,10 +201,7 @@ public final class AeroTools {
 					Designs.Design d = ctx.designs.get(a.str("designId", null));
 					FlightConfiguration fc = Components.config(d.doc.getRocket(), a.str("configuration", null));
 					Path p = ctx.path(a.str("path", "rocket.svg")).toAbsolutePath();
-					if (p.getParent() != null) {
-						Files.createDirectories(p.getParent());
-					}
-					Files.writeString(p, Drawing.svg(fc, Drawing.title(d.name(), fc)));
+					TextFiles.write(p, Drawing.svg(fc, Drawing.title(d.name(), fc)));
 					Map<String, Object> out = new LinkedHashMap<>();
 					out.put("file", p.toString());
 					out.put("shown", Png.attachFile(p, "Cut-away drawing of the rocket")

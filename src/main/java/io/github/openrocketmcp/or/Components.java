@@ -589,34 +589,6 @@ public final class Components {
 		throw new ToolException("'" + c.getName() + "' has no property '" + property + "'. Use describe_component.");
 	}
 
-	/** Sets a property from a raw value previously read with {@link #getRaw}. */
-	public static void setRaw(RocketComponent c, String property, Object value) {
-		for (Method m : c.getClass().getMethods()) {
-			if (m.getName().equalsIgnoreCase("set" + property) && m.getParameterCount() == 1
-					&& (value == null || wrap(m.getParameterTypes()[0]).isInstance(value))) {
-				try {
-					m.invoke(c, value);
-					return;
-				} catch (ReflectiveOperationException e) {
-					throw new ToolException("Cannot restore " + property + ": " + e.getMessage());
-				}
-			}
-		}
-	}
-
-	private static Class<?> wrap(Class<?> t) {
-		if (t == double.class) {
-			return Double.class;
-		}
-		if (t == int.class) {
-			return Integer.class;
-		}
-		if (t == boolean.class) {
-			return Boolean.class;
-		}
-		return t;
-	}
-
 	/**
 	 * Usable interior volume of a hollow airframe component: body tubes (inner cylinder over {@code length}, or the
 	 * whole tube when NaN), nose cones and transitions (integrated wall-offset profile plus the aft shoulder).

@@ -367,6 +367,11 @@ public final class Sims {
 		return n == 0 ? Double.NaN : sum / n;
 	}
 
+	/** When the stages separated in this branch, in order. */
+	static List<Double> separations(FlightDataBranch b) {
+		return b.getEvents().stream().filter(e -> e.getType() == FlightEvent.Type.STAGE_SEPARATION).map(FlightEvent::getTime).toList();
+	}
+
 	static double eventTime(FlightDataBranch b, FlightEvent.Type type) {
 		FlightEvent e = b.getFirstEvent(type);
 		return e == null ? Double.NaN : e.getTime();

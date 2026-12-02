@@ -22,6 +22,7 @@ import io.github.openrocketmcp.or.Winds;
 import io.github.openrocketmcp.report.FlightCard;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /** Launch day: weather forecast for the site, rail buttons and the flight card. */
 public final class LaunchTools {
@@ -206,9 +207,7 @@ public final class LaunchTools {
 					}
 					if (a.has("savePath")) {
 						java.nio.file.Path p = ctx.path(a.str("savePath"));
-						if (p.getParent() != null) {
-							java.nio.file.Files.createDirectories(p.getParent());
-						}
+						TextFiles.parents(p);
 						Map<String, Object> saved = new LinkedHashMap<>();
 						saved.put("savedAt", java.time.Instant.now().toString());
 						saved.put("plan", out);

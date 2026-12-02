@@ -246,10 +246,7 @@ public final class StaticFire {
 			int quiet = Math.max(5, burn[0] - Math.max(1, (int) Math.round(0.05 * rate)));
 			before = median(raw, 0, quiet);
 			noise = 1.4826 * medianAbsDeviation(raw, 0, quiet, before);
-			peak0 = 0;
-			for (double v : coarse) {
-				peak0 = Math.max(peak0, v - before);
-			}
+			peak0 = Math.max(0, Arrays.stream(coarse).max().orElse(before) - before);
 			burn = burn(coarse, before, peak0);
 		}
 		// After the burn: the offset the load cell settled at, once the tail-off and the stand's ringing have passed.

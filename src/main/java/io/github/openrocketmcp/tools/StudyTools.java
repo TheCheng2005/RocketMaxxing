@@ -29,6 +29,7 @@ import io.github.openrocketmcp.or.Shapes;
 import io.github.openrocketmcp.or.Sims;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /** Design studies: aerodynamic shape trade, recovery sections, structural loads. */
 public final class StudyTools {
@@ -150,10 +151,7 @@ public final class StudyTools {
 					Map<String, Object> out = Loads.analyze(sim, gust, sf, a.qtyOrNaN("allowableStress", Dim.PRESSURE), csv);
 					if (csv != null) {
 						Path p = ctx.path(a.str("csvPath"));
-						if (p.getParent() != null) {
-							Files.createDirectories(p.getParent());
-						}
-						Files.writeString(p, csv.toString());
+						TextFiles.write(p, csv.toString());
 						out.put("csv", p.toAbsolutePath().toString());
 					}
 					return out;
@@ -219,9 +217,7 @@ public final class StudyTools {
 					Map<String, Object> out = LoadDiagrams.report(res, in, source, csv);
 					if (a.has("plotPath")) {
 						Path p = ctx.path(a.str("plotPath"));
-						if (p.getParent() != null) {
-							Files.createDirectories(p.getParent());
-						}
+						TextFiles.parents(p);
 						String[] svg = LoadDiagrams.svgs(res, in, title);
 						String f = p.getFileName().toString();
 						Path shear = p.resolveSibling((f.endsWith(".svg") ? f.substring(0, f.length() - 4) : f) + "-shear.svg");
@@ -231,10 +227,7 @@ public final class StudyTools {
 					}
 					if (csv != null) {
 						Path p = ctx.path(a.str("csvPath"));
-						if (p.getParent() != null) {
-							Files.createDirectories(p.getParent());
-						}
-						Files.writeString(p, csv.toString());
+						TextFiles.write(p, csv.toString());
 						out.put("csv", p.toAbsolutePath().toString());
 					}
 					return out;

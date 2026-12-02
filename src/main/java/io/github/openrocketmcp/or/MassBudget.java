@@ -1,7 +1,6 @@
 package io.github.openrocketmcp.or;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -486,15 +485,7 @@ public final class MassBudget {
 	}
 
 	private static boolean covered(RocketComponent c, List<RocketComponent> matched, Set<RocketComponent> sections) {
-		if (matched.contains(c)) {
-			return true;
-		}
-		for (RocketComponent p = c.getParent(); p != null; p = p.getParent()) {
-			if (sections.contains(p)) {
-				return true;
-			}
-		}
-		return false;
+		return matched.contains(c) || enclosingSection(c.getParent(), sections) != null;
 	}
 
 	/** Sets the component's (or section's) mass and CG override so OpenRocket uses the budget number. */
@@ -577,7 +568,6 @@ public final class MassBudget {
 	public static String template(FlightConfiguration fc) {
 		ModelMasses mm = new ModelMasses(fc);
 		StringBuilder b = new StringBuilder("part,component_id,mass (g),cg (mm),status,section,parent\n");
-		Map<RocketComponent, Integer> depth = new HashMap<>();
 		for (RocketComponent c : fc.getRocket()) {
 			if (c instanceof Rocket || c instanceof ComponentAssembly) {
 				continue;
@@ -588,7 +578,6 @@ public final class MassBudget {
 				continue;
 			}
 			double cgRel = v == null ? Double.NaN : v[1] - Structures.absoluteX(c, 0);
-			depth.put(c, 0);
 			b.append(String.format(Locale.ROOT, "\"%s\",%s,%.1f,%s,model estimate,no,%s%n", c.getName().replace("\"", "'"),
 					Components.shortId(c), m * 1000, Double.isNaN(cgRel) ? "" : String.format(Locale.ROOT, "%.1f", cgRel * 1000),
 					c.getParent() == null || c.getParent() instanceof ComponentAssembly ? "" : "\"" + c.getParent().getName() + "\""));

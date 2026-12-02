@@ -1,6 +1,5 @@
 package io.github.openrocketmcp.tools;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -44,6 +43,7 @@ import io.github.openrocketmcp.report.Png;
 import io.github.openrocketmcp.standards.Standards;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /** The recovery chain: loads, shear pins, ejection charges, bay volume, parachute sizing, landing energy. */
 public final class RecoveryTools {
@@ -468,10 +468,9 @@ public final class RecoveryTools {
 		Standards std = ctx.standards();
 		int count = Math.max(1, a.integer("count", 1));
 		boolean byDesign = !a.has("mass");
-		Designs.Design design = null;
 		ParachuteSizes.Setup su;
 		if (byDesign) {
-			design = ctx.designs.get(a.str("designId", null));
+			ctx.designs.get(a.str("designId", null)); // an unknown design is reported first
 			su = ParachuteSizes.fromFlight(SimTools.runSelected(ctx, a), a.str("device", null), count);
 		} else {
 			double rho = density(a, std, std.q("launchSite.altitudeMsl", Dim.DISTANCE, 0));
@@ -695,10 +694,7 @@ public final class RecoveryTools {
 		}
 		if (a.has("plotPath")) {
 			Path p = ctx.path(a.str("plotPath"));
-			if (p.getParent() != null) {
-				Files.createDirectories(p.getParent());
-			}
-			Files.writeString(p, svg);
+			TextFiles.write(p, svg);
 			out.put("plot", p.toString());
 		}
 		out.put("shown", Png.attach(svg, "Descent rate against parachute diameter") ? "the chart is attached as an image"

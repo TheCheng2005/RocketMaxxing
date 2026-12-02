@@ -1,6 +1,5 @@
 package io.github.openrocketmcp.tools;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -82,10 +81,7 @@ public final class MassTools {
 		}
 		if (items.isEmpty()) {
 			Path p = ctx.path(a.str("csvPath", Geometry.safe(d.name()) + "-mass-budget.csv"));
-			if (p.getParent() != null) {
-				Files.createDirectories(p.getParent());
-			}
-			Files.writeString(p, MassBudget.template(fc));
+			TextFiles.write(p, MassBudget.template(fc));
 			Map<String, Object> out = new LinkedHashMap<>();
 			out.put("template", p.toAbsolutePath().toString());
 			out.put("howToUse", "One row per component with the model's mass and CG (from each part's front). Replace masses with "

@@ -441,6 +441,12 @@ public final class Optimizer {
 		}
 		m.put("launchMargin", Units.num(p.launchMargin()) + " cal");
 		m.put("launchMass", Units.fmt(p.launchMass(), Dim.MASS));
+		putFlight(m, p);
+		return m;
+	}
+
+	/** A simulated point's flight: apogee, stability through the climb, rail exit, Mach and flutter margin. */
+	static void putFlight(Map<String, Object> m, Point p) {
 		if (p.simulated()) {
 			m.put("apogee", Units.fmt(p.apogee(), Dim.DISTANCE));
 			m.put("minAscentStability", Units.num(p.minStability()) + " cal");
@@ -451,7 +457,6 @@ public final class Optimizer {
 				m.put("finFlutterMargin", Units.num(p.flutterMargin()));
 			}
 		}
-		return m;
 	}
 
 	/** The best few evaluated points, best first. */

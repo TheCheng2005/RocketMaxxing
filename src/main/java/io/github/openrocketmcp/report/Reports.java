@@ -30,6 +30,7 @@ import io.github.openrocketmcp.or.Winds;
 import io.github.openrocketmcp.standards.Standards;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /**
  * Design-review report in the team's test-report style: inputs, results, rule checks, the two stability-vs-time
@@ -93,10 +94,7 @@ public final class Reports {
 			s.append(String.join(",", cells)).append('\n');
 		}
 		Path p = file.toAbsolutePath().normalize();
-		if (p.getParent() != null) {
-			Files.createDirectories(p.getParent());
-		}
-		Files.writeString(p, s.toString(), StandardCharsets.UTF_8);
+		TextFiles.write(p, s.toString());
 		return p;
 	}
 
@@ -261,12 +259,7 @@ public final class Reports {
 		md.append("| Rule set | ").append(std.rulesName()).append(" |\n");
 		md.append("| Team standards | ").append(std.source() == null ? "built-in defaults" : std.source().getFileName()).append(" |\n");
 		md.append("| Generated | ").append(LocalDate.now()).append(" by openrocket-mcp (OpenRocket " + Versions.openRocket() + ") |\n\n");
-		for (String p : Sims.problems(sim)) {
-			md.append("> **Not a sound flight:** ").append(p).append("\n");
-		}
-		if (!Sims.problems(sim).isEmpty()) {
-			md.append("\n");
-		}
+		problems(md, sim);
 
 		md.append("## 1. Requirement checks\n\n").append(checks.get("summary")).append("\n\n");
 		md.append(table((List<Map<String, Object>>) checks.get("checks"))).append('\n');
@@ -375,5 +368,14 @@ public final class Reports {
 		Files.writeString(report, md.toString(), StandardCharsets.UTF_8);
 		files.add(0, report);
 		return files;
+	}
+
+	/** "Not a sound flight" for each problem OpenRocket reported with the flight, before a report's first section. */
+	static void problems(StringBuilder md, Simulation sim) {
+		List<String> ps = Sims.problems(sim);
+		ps.forEach(p -> md.append("> **Not a sound flight:** ").append(p).append("\n"));
+		if (!ps.isEmpty()) {
+			md.append("\n");
+		}
 	}
 }

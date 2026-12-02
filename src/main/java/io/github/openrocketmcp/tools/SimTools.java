@@ -1,6 +1,5 @@
 package io.github.openrocketmcp.tools;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -32,6 +31,7 @@ import io.github.openrocketmcp.report.Png;
 import io.github.openrocketmcp.report.Reports;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /** Running simulations, flight data, sweeps and rule checks. */
 public final class SimTools {
@@ -259,10 +259,7 @@ public final class SimTools {
 					Map<String, Object> out = Sims.summarize(sim);
 					if (a.has("plotPath")) {
 						Path p = ctx.path(a.str("plotPath"));
-						if (p.getParent() != null) {
-							Files.createDirectories(p.getParent());
-						}
-						Files.writeString(p, Reports.profileSvg(sim));
+						TextFiles.write(p, Reports.profileSvg(sim));
 						out.put("plot", p.toString());
 						Png.attachFile(p, "Flight profile");
 					}

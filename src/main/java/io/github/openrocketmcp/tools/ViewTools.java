@@ -1,7 +1,6 @@
 package io.github.openrocketmcp.tools;
 
 import java.awt.image.BufferedImage;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -31,6 +30,7 @@ import io.github.openrocketmcp.report.Video;
 import io.github.openrocketmcp.report.View3d;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /** 3-D pictures of the rocket and animations of its simulated flight. */
 public final class ViewTools {
@@ -91,9 +91,7 @@ public final class ViewTools {
 		int width = Math.max(800, Math.min(4000, a.integer("width", 1600)));
 		String name = mode.name().toLowerCase(Locale.ROOT);
 		Path p = ctx.path(a.str("path", Geometry.safe(d.name()) + "-" + name + ".png")).toAbsolutePath();
-		if (p.getParent() != null) {
-			Files.createDirectories(p.getParent());
-		}
+		TextFiles.parents(p);
 		View3d.Result r = View3d.render(fc, Drawing.title(d.name(), fc), mode, Math.max(-180, Math.min(180, a.num("azimuth", 25))),
 				Math.max(-85, Math.min(85, a.num("elevation", 22))), width);
 		ImageIO.write(r.image(), "png", p.toFile());
@@ -130,9 +128,7 @@ public final class ViewTools {
 		if (!mp4Path && !fileName.endsWith(".gif")) {
 			throw new ToolException("path must end in .gif or .mp4 (the other files are written beside it).");
 		}
-		if (target.getParent() != null) {
-			Files.createDirectories(target.getParent());
-		}
+		TextFiles.parents(target);
 		String stem = target.getFileName().toString().replaceAll("(?i)\\.(gif|mp4)$", "");
 		Path gif = a.bool("gif", !mp4Path) ? target.resolveSibling(stem + ".gif") : null;
 		Path mp4 = mp4Path || a.bool("mp4", true) ? target.resolveSibling(stem + ".mp4") : null;
