@@ -70,6 +70,10 @@ is expected.
 
 ## Other Java libraries
 
+- **Gradle** itself: run `./gradlew installDist mcpb rocketmaxxing --warning-mode all` after raising it. What one major
+  version warns about, the next removes: Gradle 9 removed `mode = 0755` in copy specs, which kept the extension's
+  launcher runnable, so `build.gradle` uses `permissions { unix('rwxr-xr-x') }`. The tests alone do not build the
+  extension; the *extension* job in CI does.
 - **JCodec** (the MP4 made without ffmpeg): `report/Mp4Encoder.java` encodes groups of frames side by side.
   `FlightAnimationTest.parallelMp4IsTheSameFileAsTheSequentialOne` compares it byte for byte with JCodec's own
   sequential encoder; if a new JCodec changes its key-frame interval, set `Mp4Encoder.GROUP` to match.
