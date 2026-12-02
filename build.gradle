@@ -72,7 +72,7 @@ test {
     if (System.getProperty('openrocketmcp.threads')) systemProperty 'openrocketmcp.threads', System.getProperty('openrocketmcp.threads')
     testLogging {
         events 'failed'
-        exceptionFormat 'full'
+        exceptionFormat = 'full'
     }
 }
 
@@ -128,7 +128,7 @@ tasks.register('mcpb', Zip) {
     into('runtime') {
         from mcpbDir.map { it.dir('runtime') }
         // Keep the launcher executable after Claude Desktop unpacks the extension.
-        filesMatching(['bin/**', 'lib/jspawnhelper', 'lib/jexec']) { mode = 0755 }
+        filesMatching(['bin/**', 'lib/jspawnhelper', 'lib/jexec']) { permissions { unix('rwxr-xr-x') } }
     }
 }
 

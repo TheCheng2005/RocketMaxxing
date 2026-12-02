@@ -473,6 +473,32 @@ public final class AppTools {
 						throw new ToolException(p.getFileName() + " is not a RocketMaxxing settings file: it is not readable JSON.");
 					}
 				}));
+		add(s, new ToolDef("app_screenshot", "App: picture of the window",
+				"A PNG (base64) of the app's window as it is now, for a report; png null and why when it cannot be taken.",
+				Schema.object().build(), true, a -> Reports.screenshot()));
+		add(s, new ToolDef("app_report_files", "App: save what a report carries",
+				"Saves the report's pictures (taken ones as base64 PNG, or picture files) and, with designId, a zipped copy "
+						+ "of the design as it is now, in the Downloads folder (else the Desktop, else the designs folder), and "
+						+ "puts the first picture on the clipboard to paste into the GitHub issue.",
+				Schema.object()
+						.array("pictures", "Pictures: {name, base64} for one taken, {path} for a file.", Schema.object()
+								.str("name", "File name for a picture taken (without .png).", false)
+								.str("base64", "A picture taken: PNG bytes in base64.", false)
+								.str("path", "A picture file (.png, .jpg, .gif).", false).item(), false)
+						.str("designId", "Design to attach a copy of (optional).", false).build(),
+				false, a -> {
+					List<Reports.Picture> pics = new ArrayList<>();
+					if (a.has("pictures")) {
+						for (com.google.gson.JsonElement e : a.array("pictures")) {
+							JsonObject o = e.getAsJsonObject();
+							pics.add(new Reports.Picture(o.has("name") ? o.get("name").getAsString() : null,
+									o.has("base64") ? o.get("base64").getAsString() : null,
+									o.has("path") && !o.has("base64") ? ctx.path(o.get("path").getAsString()) : null));
+						}
+					}
+					Designs.Design d = a.has("designId") ? ctx.designs.get(a.str("designId")) : null;
+					return Reports.files(Downloads.folder(Path.of(System.getProperty("user.home")), ctx.workspace()), pics, d);
+				}));
 		add(s, new ToolDef("app_reveal", "App: show a file",
 				"Show a file the engine wrote, or its folder, in the system's file manager; open: true opens the file itself in "
 						+ "its own program (videos, pictures, documents only).",
@@ -556,6 +582,9 @@ public final class AppTools {
 		out.put("designs", open);
 		out.put("workspace", ctx.workspace().toAbsolutePath().toString());
 		out.put("system", Units.system() == UnitSystem.IMPERIAL ? "imperial" : "metric");
+		// For a report: the operating system and Java the app runs on.
+		out.put("computer", System.getProperty("os.name") + " " + System.getProperty("os.version") + " ("
+				+ System.getProperty("os.arch") + "), Java " + Runtime.version().feature());
 		Map<String, Object> dims = new LinkedHashMap<>();
 		for (Map.Entry<Dim, String[]> e : CHOICES.entrySet()) {
 			List<Map<String, Object>> units = new ArrayList<>();

@@ -192,6 +192,10 @@ export interface Session {
   dims: Record<string, any>;
   materials: Record<string, { name: string; density: number }[]>;
   creatable: string[];
+  /** The operating system and Java the engine runs on, e.g. "Mac OS X 15.2 (aarch64), Java 21". */
+  computer?: string;
+  /** "app" in the app's own window, "none" in a browser. */
+  window?: string;
   /** THIRD-PARTY-NOTICES.txt of the installed app (null when run from source without it). */
   notices?: string | null;
 }
