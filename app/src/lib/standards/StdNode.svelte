@@ -77,7 +77,7 @@
     {/if}
     <span class="who">
       {#if teamHas(p)}
-        <button class="tool" title="Back to the default ({shown(def[k]) || 'not set'})" onclick={() => set(p, null)}><RotateCcw size={13} /></button>
+        <button class="tool-sm" title="Back to the default ({shown(def[k]) || 'not set'})" onclick={() => set(p, null)}><RotateCcw size={13} /></button>
       {:else}<span class="muted">default</span>{/if}
     </span>
   </div>
@@ -106,7 +106,7 @@
             {/if}
             <td class="acts">
               {#if teamHas(p)}
-                <button class="tool" title={at(std.defaults, p) === undefined ? "Remove" : "Back to the default"} onclick={() => set(p, null)}>
+                <button class="tool-sm" title={at(std.defaults, p) === undefined ? "Remove" : "Back to the default"} onclick={() => set(p, null)}>
                   {#if at(std.defaults, p) === undefined}<Trash2 size={13} />{:else}<RotateCcw size={13} />{/if}
                 </button>
               {/if}
@@ -133,7 +133,7 @@
   <div class="block" data-std={p.join(".")}>
     <div class="title">
       {label(k)}{#if help(k)}<Tip label="About {label(k)}">{help(k)}</Tip>{/if}
-      {#if teamHas(p)}<button class="tool" title="Back to the defaults" onclick={() => set(p, null)}><RotateCcw size={13} /></button>{:else}<span class="muted small">default</span>{/if}
+      {#if teamHas(p)}<button class="tool-sm" title="Back to the defaults" onclick={() => set(p, null)}><RotateCcw size={13} /></button>{:else}<span class="muted small">default</span>{/if}
     </div>
     <div class="scroll">
       <table class="grid">
@@ -156,7 +156,7 @@
                   set(p, next);
                 }} /></td>
               {/each}
-              <td class="acts"><button class="tool" title="Remove" onclick={() => set(p, items.filter((_, j) => j !== i))}><Trash2 size={13} /></button></td>
+              <td class="acts"><button class="tool-sm" title="Remove" onclick={() => set(p, items.filter((_, j) => j !== i))}><Trash2 size={13} /></button></td>
             </tr>
           {/each}
         </tbody>
@@ -297,20 +297,6 @@
   }
   .acts {
     width: 1%;
-  }
-  .tool {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    border: 0;
-    background: transparent;
-    color: var(--ink-3);
-    border-radius: 3px;
-  }
-  .tool:hover {
-    background: var(--surface-3);
-    color: var(--ink);
   }
   .add {
     display: flex;

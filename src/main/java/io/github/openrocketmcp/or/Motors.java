@@ -442,9 +442,7 @@ public final class Motors {
 		byte[] bytes = xml.toString().getBytes(StandardCharsets.UTF_8);
 		if (rseFile != null && keep) {
 			Path p = rseFile.toAbsolutePath().normalize();
-			if (p.getParent() != null) {
-				Files.createDirectories(p.getParent());
-			}
+			TextFiles.parents(p);
 			Files.write(p, bytes);
 		}
 		return load(new ByteArrayInputStream(bytes), c.designation() + ".rse", keep).get(0);

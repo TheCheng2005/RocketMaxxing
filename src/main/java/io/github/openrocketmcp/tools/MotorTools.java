@@ -21,7 +21,6 @@ import info.openrocket.core.motor.MotorConfiguration;
 import info.openrocket.core.motor.ThrustCurveMotor;
 import info.openrocket.core.rocketcomponent.DeploymentConfiguration;
 import info.openrocket.core.rocketcomponent.FlightConfiguration;
-import info.openrocket.core.rocketcomponent.FlightConfigurationId;
 import info.openrocket.core.rocketcomponent.MotorMount;
 import info.openrocket.core.rocketcomponent.RecoveryDevice;
 import info.openrocket.core.rocketcomponent.Rocket;
@@ -361,11 +360,11 @@ public final class MotorTools {
 			f = new Motors.Filter(f.minDiameter(), f.maxDiameter(), mount.getLength() + maxOverhang, f.minClass(), f.maxClass(),
 					f.manufacturer(), f.designationContains(), f.type(), f.availableOnly());
 		}
+		// One of each motor (maker and designation), from its preferred thrust curve.
 		Map<String, ThrustCurveMotor> unique = new LinkedHashMap<>();
-		for (ThrustCurveMotor m : Motors.search(f)) {
-			unique.merge(m.getManufacturer().getSimpleName() + "|" + m.getDesignation().toUpperCase(Locale.ROOT), m,
-					(x, y) -> Motors.PREFERRED.compare(x, y) <= 0 ? x : y);
-		}
+		java.util.function.Consumer<ThrustCurveMotor> add = m -> unique.merge(m.getManufacturer().getSimpleName() + "|"
+				+ m.getDesignation().toUpperCase(Locale.ROOT), m, (x, y) -> Motors.PREFERRED.compare(x, y) <= 0 ? x : y);
+		Motors.search(f).forEach(add);
 		List<ThrustCurveMotor> candidates = new ArrayList<>(unique.values());
 		if (candidates.isEmpty() && !a.has("minDiameter")) {
 			// A mount wider than any motor (the airframe itself as the mount, a 110 mm tube): the largest motors that
@@ -374,12 +373,7 @@ public final class MotorTools {
 					f.manufacturer(), f.designationContains(), f.type(), f.availableOnly());
 			List<ThrustCurveMotor> fit = Motors.search(any);
 			double widest = fit.stream().mapToDouble(ThrustCurveMotor::getDiameter).max().orElse(Double.NaN);
-			for (ThrustCurveMotor m : fit) {
-				if (m.getDiameter() >= widest - 0.0005) {
-					unique.merge(m.getManufacturer().getSimpleName() + "|" + m.getDesignation().toUpperCase(Locale.ROOT), m,
-							(x, y) -> Motors.PREFERRED.compare(x, y) <= 0 ? x : y);
-				}
-			}
+			fit.stream().filter(m -> m.getDiameter() >= widest - 0.0005).forEach(add);
 			candidates = new ArrayList<>(unique.values());
 			if (!candidates.isEmpty()) {
 				res.put("motorDiameter", Units.fmt(widest, Dim.LENGTH) + ": no motor matches the " + Units.fmt(mount.getMotorMountDiameter(),

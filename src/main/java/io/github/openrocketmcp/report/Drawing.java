@@ -148,11 +148,8 @@ public final class Drawing {
 					double body = c.getParent() instanceof SymmetricComponent p ? p.getRadius(Math.max(0, a.x - p.toAbsolute(Coordinate.NUL)[0].x)) : 0;
 					out.add(new Part(x0 - len / 2 * (c instanceof RailButton ? 1 : 0), x1 - len / 2 * (c instanceof RailButton ? 1 : 0),
 							body, body + Math.max(len * 0.4, 0.004), "struct", null));
-				} else if ("tube".equals(cls)) {
-					// Tube walls (top and bottom) so what is inside stays visible.
-					out.add(new Part(x0, x1, a.y + rIn, a.y + rOut, "tube", null));
-					out.add(new Part(x0, x1, a.y - rOut, a.y - rIn, "tube", null));
 				} else if (c instanceof RingComponent) {
+					// Walls (top and bottom) so what is inside a tube stays visible.
 					out.add(new Part(x0, x1, a.y + rIn, a.y + rOut, cls, null));
 					out.add(new Part(x0, x1, a.y - rOut, a.y - rIn, cls, null));
 				} else {

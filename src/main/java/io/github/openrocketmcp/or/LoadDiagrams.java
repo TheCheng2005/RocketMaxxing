@@ -85,7 +85,7 @@ public final class LoadDiagrams {
 		double q = 0.5 * st.rho * st.v * st.v;
 		double s = in.referenceArea;
 		// Lifts at their centres of pressure
-		double totalLift = 0, liftMomentArm = 0;
+		double totalLift = 0;
 		double[] lift = new double[in.lifts.size()];
 		for (int i = 0; i < lift.length; i++) {
 			lift[i] = q * s * in.lifts.get(i).cnAlpha * in.alpha;

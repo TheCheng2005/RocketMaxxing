@@ -1,7 +1,6 @@
 package io.github.openrocketmcp.or;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -95,7 +94,7 @@ public final class MonteCarlo {
 	/** Multiplies every component's own mass by {@code f} (motors excluded; overridden subtrees scaled once). */
 	static void scaleMass(Rocket r, double f) {
 		for (RocketComponent c : r) {
-			if (overriddenByAncestor(c)) {
+			if (MassBudget.sectionOwner(c) != null) {
 				continue;
 			}
 			if (c.isMassOverridden()) {
@@ -108,15 +107,6 @@ public final class MonteCarlo {
 				}
 			}
 		}
-	}
-
-	private static boolean overriddenByAncestor(RocketComponent c) {
-		for (RocketComponent p = c.getParent(); p != null; p = p.getParent()) {
-			if (p.isMassOverridden() && p.isSubcomponentsOverriddenMass()) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	static void scaleChutes(Rocket r, Random rnd, double sd, List<Double> factors) {
@@ -224,9 +214,8 @@ public final class MonteCarlo {
 			okInputs.add(inputs.get(i));
 			okOutputs.add(new double[] { data.getMaxAltitude(), sw == null ? Double.NaN : sw.min(), maxLand });
 			railExit.add(data.getLaunchRodVelocity());
-			Sims.Window w = Sims.ascentStability(data.getBranch(0));
-			if (w != null && !Double.isNaN(w.min())) {
-				minStab.add(w.min());
+			if (sw != null && !Double.isNaN(sw.min())) {
+				minStab.add(sw.min());
 			}
 			for (FlightDataBranch b : data.getBranches()) {
 				if (b.getFirstEvent(FlightEvent.Type.GROUND_HIT) == null) {
@@ -300,10 +289,7 @@ public final class MonteCarlo {
 		if (plot != null && !landings.isEmpty()) {
 			try {
 				Path pp = plot.toAbsolutePath();
-				if (pp.getParent() != null) {
-					Files.createDirectories(pp.getParent());
-				}
-				Files.writeString(pp, landingSvg(landings, base.getRocket().getName() + ": " + okOutputs.size() + " simulated landings"));
+				TextFiles.write(pp, landingSvg(landings, base.getRocket().getName() + ": " + okOutputs.size() + " simulated landings"));
 				out.put("plot", pp.toString());
 				Png.attachFile(pp, "Landing map");
 			} catch (IOException ex) {
@@ -321,10 +307,7 @@ public final class MonteCarlo {
 			}
 			try {
 				Path kp = kml.toAbsolutePath();
-				if (kp.getParent() != null) {
-					Files.createDirectories(kp.getParent());
-				}
-				Files.writeString(kp, Kml.landings(base.getRocket().getName() + " landing zones", lat, lon,
+				TextFiles.write(kp, Kml.landings(base.getRocket().getName() + " landing zones", lat, lon,
 						landings, ellipses, okOutputs.size() + " simulated flights, wind " + Units.fmt(windMean, Dim.VELOCITY)
 								+ ". Ellipses hold about 86% of landings (2 sigma)."));
 				out.put("kml", kp + " (open in Google Earth; pad at " + String.format(Locale.ROOT, "%.5f, %.5f", lat, lon) + ")");

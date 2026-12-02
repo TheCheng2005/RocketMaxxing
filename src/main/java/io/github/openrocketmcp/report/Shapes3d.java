@@ -7,6 +7,11 @@ import java.util.Locale;
 import info.openrocket.core.rocketcomponent.MassComponent;
 import info.openrocket.core.rocketcomponent.RocketComponent;
 import info.openrocket.core.rocketcomponent.Streamer;
+import static io.github.openrocketmcp.report.Raster3d.add;
+import static io.github.openrocketmcp.report.Raster3d.cross;
+import static io.github.openrocketmcp.report.Raster3d.dot;
+import static io.github.openrocketmcp.report.Raster3d.scale;
+import static io.github.openrocketmcp.report.Raster3d.sub;
 
 /**
  * Recognisable shapes for the parts inside the rocket, in place of plain cylinders: a packed parachute, a rolled
@@ -439,26 +444,6 @@ final class Shapes3d {
 	private static double[] anyNormal(double[] t) {
 		double[] k = Math.abs(t[0]) < 0.9 ? new double[] { 1, 0, 0 } : new double[] { 0, 1, 0 };
 		return norm(cross(t, k));
-	}
-
-	private static double[] add(double[] a, double[] b) {
-		return new double[] { a[0] + b[0], a[1] + b[1], a[2] + b[2] };
-	}
-
-	private static double[] sub(double[] a, double[] b) {
-		return new double[] { a[0] - b[0], a[1] - b[1], a[2] - b[2] };
-	}
-
-	private static double[] scale(double[] a, double s) {
-		return new double[] { a[0] * s, a[1] * s, a[2] * s };
-	}
-
-	private static double dot(double[] a, double[] b) {
-		return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-	}
-
-	private static double[] cross(double[] a, double[] b) {
-		return new double[] { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] };
 	}
 
 	private static double[] norm(double[] a) {

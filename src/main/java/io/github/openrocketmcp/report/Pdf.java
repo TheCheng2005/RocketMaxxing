@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import io.github.openrocketmcp.or.TextFiles;
 
 /**
  * A small vector PDF writer for printed templates: pages of lines, curves and Helvetica text, drawn in millimetres
@@ -267,9 +268,7 @@ public final class Pdf {
 	}
 
 	public void write(Path file, String title) throws IOException {
-		if (file.getParent() != null) {
-			Files.createDirectories(file.getParent());
-		}
+		TextFiles.parents(file);
 		Files.write(file, bytes(title));
 	}
 

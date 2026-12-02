@@ -63,7 +63,7 @@
         <button class="title fold" onclick={() => toggle(id, initial)} aria-expanded={open}>
           {#if Icon}<span class="ico"><Icon size={15} /></span>{/if}
           {title}
-          <span class="chev" class:shut={!open}><ChevronDown size={14} /></span>
+          <span class="chevron" class:shut={!open}><ChevronDown size={14} /></span>
         </button>
       {/if}
       <div class="tools">
@@ -139,14 +139,6 @@
   }
   .fold:hover {
     color: var(--ink);
-  }
-  .chev {
-    display: flex;
-    color: var(--ink-3);
-    transition: transform 0.1s;
-  }
-  .chev.shut {
-    transform: rotate(-90deg);
   }
   .tools {
     display: flex;

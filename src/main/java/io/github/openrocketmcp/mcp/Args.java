@@ -1,12 +1,9 @@
 package io.github.openrocketmcp.mcp;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -20,7 +17,6 @@ import io.github.openrocketmcp.units.Units;
  * model can use to correct the call.
  */
 public final class Args {
-	private static final Gson GSON = new Gson();
 	private final JsonObject json;
 
 	public Args(JsonObject json) {
@@ -240,10 +236,5 @@ public final class Args {
 
 	public Iterable<String> keys() {
 		return json.keySet();
-	}
-
-	@SuppressWarnings("unchecked")
-	public Map<String, Object> toMap() {
-		return GSON.fromJson(json, LinkedHashMap.class);
 	}
 }

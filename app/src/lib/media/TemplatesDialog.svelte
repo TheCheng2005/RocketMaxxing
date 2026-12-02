@@ -50,7 +50,7 @@
   </div>
   <div class="row">
     <span class="lbl">Paper</span>
-    <div class="seg" role="group" aria-label="Paper size">
+    <div class="seg-tabs" role="group" aria-label="Paper size">
       {#each PAPERS as p (p)}<button class:on={paper === p} onclick={() => (paper = p)}>{p}</button>{/each}
     </div>
     <span class="grow"></span>
@@ -123,23 +123,6 @@
   }
   .grow {
     flex: 1;
-  }
-  .seg {
-    display: flex;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-  .seg button {
-    border: 0;
-    background: var(--surface);
-    padding: 6px 10px;
-    color: var(--ink-2);
-    font-size: calc(12.5px * var(--text));
-  }
-  .seg button.on {
-    background: var(--select);
-    color: #fff;
   }
   .done {
     display: flex;

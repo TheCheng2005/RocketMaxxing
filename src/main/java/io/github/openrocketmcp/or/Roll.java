@@ -62,12 +62,7 @@ public final class Roll {
 				mach = br.col(FlightDataType.TYPE_MACH_NUMBER), aoa = br.col(FlightDataType.TYPE_AOA);
 		double rail = Sims.eventTime(b, FlightEvent.Type.LAUNCHROD), apogee = Sims.eventTime(b, FlightEvent.Type.APOGEE);
 		double burnout = Sims.eventTime(b, FlightEvent.Type.BURNOUT);
-		List<Double> seps = new ArrayList<>();
-		for (FlightEvent e : b.getEvents()) {
-			if (e.getType() == FlightEvent.Type.STAGE_SEPARATION) {
-				seps.add(e.getTime());
-			}
-		}
+		List<Double> seps = Sims.separations(b);
 		FlightConfiguration full = sim.getRocket().getFlightConfiguration(sim.getFlightConfigurationId());
 		Map<String, Dynamics.Aero> cache = new HashMap<>();
 		Map<Integer, FlightConfiguration> stacks = new HashMap<>();

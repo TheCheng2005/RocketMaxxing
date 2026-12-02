@@ -97,12 +97,7 @@ public final class Dynamics {
 			return List.of();
 		}
 		FlightConfiguration full = sim.getRocket().getFlightConfiguration(sim.getFlightConfigurationId());
-		List<Double> separations = new ArrayList<>();
-		for (FlightEvent e : b.getEvents()) {
-			if (e.getType() == FlightEvent.Type.STAGE_SEPARATION) {
-				separations.add(e.getTime());
-			}
-		}
+		List<Double> separations = Sims.separations(b);
 		double[] t = br.time;
 		double[] mass = br.col(FlightDataType.TYPE_MOTOR_MASS);
 		double[] cg = br.col(FlightDataType.TYPE_CG_LOCATION);

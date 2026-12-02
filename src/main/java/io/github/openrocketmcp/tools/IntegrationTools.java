@@ -26,6 +26,7 @@ import io.github.openrocketmcp.or.Geometry;
 import io.github.openrocketmcp.report.Png;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /** Hand-offs to CFD, FEA and manufacturing tools, and the way back. */
 public final class IntegrationTools {
@@ -331,10 +332,7 @@ public final class IntegrationTools {
 			}
 			if (a.has("plotPath")) {
 				Path pp = ctx.path(a.str("plotPath"));
-				if (pp.getParent() != null) {
-					Files.createDirectories(pp.getParent());
-				}
-				Files.writeString(pp, FinFea.stressSvg(deck, metal ? r.vonMisesGrid() : r.principalGrid(), d.name() + ": " + fin.getName()
+				TextFiles.write(pp, FinFea.stressSvg(deck, metal ? r.vonMisesGrid() : r.principalGrid(), d.name() + ": " + fin.getName()
 						+ " under the design load", metal ? "von Mises" : "largest principal", Double.isNaN(strength) ? Double.NaN : strength / sf));
 				files.put("stressPlot", pp.toAbsolutePath().toString());
 				Png.attachFile(pp, "Fin stress under the design load");

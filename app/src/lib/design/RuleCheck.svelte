@@ -86,7 +86,7 @@
   {#if !c}
     <p class="muted pad">{autoCheck() ? "Waiting for the first check…" : "Click the refresh button to check the rules (automatic checking is off in Settings)."}</p>
   {:else if failed}
-    <div class="pad none">
+    <div class="pad empty-note">
       <div><b>Not checked.</b> {failed.text}</div>
       {#if failed.causes.length}
         <ul class="why">{#each failed.causes as cause}<li>{cause}</li>{/each}</ul>
@@ -150,21 +150,6 @@
   .pad {
     margin: 0;
     padding: 12px 14px;
-  }
-  .none {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    color: var(--ink-2);
-  }
-  .none .why {
-    margin: 0;
-    padding-left: 18px;
-    font-size: calc(12.5px * var(--text));
-  }
-  .none .acts {
-    display: flex;
-    gap: 6px;
   }
   .bar {
     position: sticky;

@@ -380,3 +380,90 @@ table.grid tbody tr.sel:hover td {
   font-weight: 600;
   color: var(--ink-3);
 }
+
+/* Shared by several panels and dialogs. */
+/* A section's fold arrow: down when open, turned when shut. */
+.chevron {
+  display: flex;
+  color: var(--ink-3);
+  transition: transform 0.1s;
+}
+.chevron.shut {
+  transform: rotate(-90deg);
+}
+
+/* The dimmed backdrop a dialog sits on. */
+.dialog-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 30%);
+  display: grid;
+  place-items: center;
+  z-index: 40;
+}
+
+/* Small icon buttons in a row of tools (22 px and 24 px). */
+.tool-sm {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  border-radius: 3px;
+}
+.tool-sm:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+.tool-md {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink-2);
+}
+.tool-md:hover {
+  background: var(--surface-3);
+}
+
+/* An empty list: why, and what to do about it. */
+.empty-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink-2);
+}
+.empty-note .why {
+  margin: 0;
+  padding-left: 18px;
+  font-size: calc(12.5px * var(--text));
+}
+.empty-note .acts {
+  display: flex;
+  gap: 6px;
+}
+
+/* A row of buttons choosing one option. */
+.seg-tabs {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.seg-tabs button {
+  border: 0;
+  background: var(--surface);
+  padding: 6px 10px;
+  color: var(--ink-2);
+  font-size: calc(12.5px * var(--text));
+}
+.seg-tabs button.on {
+  background: var(--select);
+  color: #fff;
+}

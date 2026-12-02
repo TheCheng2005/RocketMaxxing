@@ -38,6 +38,7 @@ import io.github.openrocketmcp.or.Designs;
 import io.github.openrocketmcp.or.ImportCheck;
 import io.github.openrocketmcp.or.Motors;
 import io.github.openrocketmcp.standards.Standards;
+import io.github.openrocketmcp.or.TextFiles;
 
 /**
  * A RocketMaxxing project (.rmx): one file with the design and what the app knows about it, for the team to keep or
@@ -116,9 +117,7 @@ public final class Projects {
 	 */
 	public static Map<String, Object> save(Context ctx, Designs.Design d, Path target, JsonObject extras) throws IOException {
 		Path p = target.toAbsolutePath().normalize();
-		if (p.getParent() != null) {
-			Files.createDirectories(p.getParent());
-		}
+		TextFiles.parents(p);
 		JsonObject manifest = new JsonObject();
 		manifest.addProperty("format", FORMAT);
 		manifest.addProperty("version", VERSION);

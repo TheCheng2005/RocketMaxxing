@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -35,6 +34,7 @@ import io.github.openrocketmcp.or.ProjectFacts;
 import io.github.openrocketmcp.or.Sims;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /**
  * The project side of the chief engineer's job: check what meeting notes and messages say against the design, and
@@ -237,20 +237,14 @@ public final class ProjectTools {
 		String digest = digest(snap, base, changes);
 		out.put("digest", digest);
 		if (mode.equals("record")) {
-			if (file.getParent() != null) {
-				Files.createDirectories(file.getParent());
-			}
-			Files.writeString(file, new Gson().toJson(snap) + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+			Files.writeString(TextFiles.parents(file), new Gson().toJson(snap) + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 			out.put("recorded", file.toString() + " (" + (past.size() + 1) + " record" + (past.isEmpty() ? "" : "s") + ")");
 		} else {
 			out.put("recorded", "no (preview)");
 		}
 		if (a.has("path")) {
 			Path p = ctx.path(a.str("path"));
-			if (p.getParent() != null) {
-				Files.createDirectories(p.getParent());
-			}
-			Files.writeString(p, digest, StandardCharsets.UTF_8);
+			TextFiles.write(p, digest);
 			out.put("digestFile", p.toString());
 		}
 		out.put("note", "Post the digest through the team's Slack or Notion connector if they want it there; numbers are from the "

@@ -429,9 +429,7 @@ public final class FlightLog {
 		}
 		if (svgPath != null) {
 			Path p = Path.of(svgPath).toAbsolutePath();
-			if (p.getParent() != null) {
-				Files.createDirectories(p.getParent());
-			}
+			TextFiles.parents(p);
 			boolean imperial = Units.system() == UnitSystem.IMPERIAL;
 			double k = imperial ? 1 / 0.3048 : 1;
 			Files.writeString(p, Svg.lines(title, "Time (s)",

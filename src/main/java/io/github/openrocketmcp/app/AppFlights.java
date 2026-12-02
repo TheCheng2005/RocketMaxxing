@@ -137,13 +137,13 @@ final class AppFlights {
 		for (Aero.Point p : pts) {
 			Map<String, Object> r = new LinkedHashMap<>();
 			r.put("mach", p.mach());
-			r.put("cdOpenRocket", finiteOrNull(p.cd()));
-			r.put("cpOpenRocket", finiteOrNull(p.cpX()));
+			r.put("cdOpenRocket", AppDesign.finite(p.cd()));
+			r.put("cpOpenRocket", AppDesign.finite(p.cpX()));
 			if (t != null && p.mach() <= t.mach()[t.mach().length - 1] + 1e-9) {
-				r.put("cdRasaeroPowerOff", finiteOrNull(t.cd(p.mach(), false)));
-				r.put("cdRasaeroPowerOn", finiteOrNull(t.cd(p.mach(), true)));
+				r.put("cdRasaeroPowerOff", AppDesign.finite(t.cd(p.mach(), false)));
+				r.put("cdRasaeroPowerOn", AppDesign.finite(t.cd(p.mach(), true)));
 				if (t.hasCp()) {
-					r.put("cpRasaero", finiteOrNull(t.cpAt(p.mach())));
+					r.put("cpRasaero", AppDesign.finite(t.cpAt(p.mach())));
 				}
 			}
 			rows.add(r);
@@ -153,19 +153,15 @@ final class AppFlights {
 		return out;
 	}
 
-	static Object finiteOrNull(double v) {
-		return Double.isFinite(v) ? v : null;
-	}
-
 	/** A flight's main numbers in SI, and its lowest ascent margin (with the table's CP when one is given). */
 	static Map<String, Object> flightNumbers(Simulation sim, AeroTable.Table cpFrom, double ref) {
 		FlightData f = sim.getSimulatedData();
 		Map<String, Object> m = new LinkedHashMap<>();
-		m.put("apogee", finiteOrNull(f.getMaxAltitude()));
-		m.put("maxVelocity", finiteOrNull(f.getMaxVelocity()));
-		m.put("maxMach", finiteOrNull(f.getMaxMachNumber()));
-		m.put("timeToApogee", finiteOrNull(f.getTimeToApogee()));
-		m.put("railExitVelocity", finiteOrNull(f.getLaunchRodVelocity()));
+		m.put("apogee", AppDesign.finite(f.getMaxAltitude()));
+		m.put("maxVelocity", AppDesign.finite(f.getMaxVelocity()));
+		m.put("maxMach", AppDesign.finite(f.getMaxMachNumber()));
+		m.put("timeToApogee", AppDesign.finite(f.getTimeToApogee()));
+		m.put("railExitVelocity", AppDesign.finite(f.getLaunchRodVelocity()));
 		if (cpFrom != null && cpFrom.hasCp()) {
 			AeroTable.Margin mg = AeroTable.minMargin(sim, cpFrom, ref);
 			if (mg != null) {

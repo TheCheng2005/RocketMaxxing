@@ -8,6 +8,12 @@ group = 'io.github.openrocketmcp'
 
 
 repositories {
+    // In CI, Google's copy of Maven Central first. Maven Central turns GitHub's shared runners away (403, or 429 too
+    // many requests) when many builds fetch at once, which is every job after a library version changes (the cache
+    // has only the old one). A library the copy does not have yet (404) still comes from Maven Central.
+    if (System.getenv('CI')) {
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+    }
     mavenCentral()
 }
 

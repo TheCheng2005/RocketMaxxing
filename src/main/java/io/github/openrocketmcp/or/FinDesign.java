@@ -162,16 +162,7 @@ public final class FinDesign {
 		}
 		m.put("launchMass", Units.fmt(p.launchMass(), Dim.MASS));
 		m.put("launchMargin", Units.num(p.launchMargin()) + " cal");
-		if (p.simulated()) {
-			m.put("apogee", Units.fmt(p.apogee(), Dim.DISTANCE));
-			m.put("minAscentStability", Units.num(p.minStability()) + " cal");
-			m.put("maxAscentStability", Units.num(p.maxStability()) + " cal");
-			m.put("railExitVelocity", Units.fmt(p.railExit(), Dim.VELOCITY));
-			m.put("maxMach", Units.num(p.maxMach()));
-			if (!Double.isNaN(p.flutterMargin())) {
-				m.put("finFlutterMargin", Units.num(p.flutterMargin()));
-			}
-		}
+		Optimizer.putFlight(m, p);
 		return m;
 	}
 

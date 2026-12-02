@@ -57,12 +57,7 @@ public final class Targets {
 		/** Steady descent rates under each device of the main branch, in deployment order. */
 		List<Sims.Deployment> deployments() {
 			if (deployments == null) {
-				deployments = new ArrayList<>();
-				for (Sims.Deployment d : Sims.deployments(sim)) {
-					if (d.branch().equals(main.getName())) {
-						deployments.add(d);
-					}
-				}
+				deployments = Sims.deployments(sim).stream().filter(d -> d.branch().equals(main.getName())).toList();
 			}
 			return deployments;
 		}
@@ -119,12 +114,7 @@ public final class Targets {
 			new Metric("flightTime", "Flight time", Dim.TIME, null, f -> f.data.getFlightTime()));
 
 	public static Metric metric(String id) {
-		for (Metric m : METRICS) {
-			if (m.id().equals(id)) {
-				return m;
-			}
-		}
-		return null;
+		return METRICS.stream().filter(m -> m.id().equals(id)).findFirst().orElse(null);
 	}
 
 	/** Why a number is missing from this flight, in words, or null when it is simply not reached. */

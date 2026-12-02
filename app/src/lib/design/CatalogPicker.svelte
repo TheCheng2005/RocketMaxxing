@@ -57,7 +57,7 @@
 
 <svelte:window onkeydown={(e) => e.key === "Escape" && close()} />
 
-<div class="scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
+<div class="dialog-scrim" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
   <div class="dlg" role="dialog" aria-label="Parts catalogue">
     <header>
       <h3>Parts catalogue{#if result}: {result.type.replace(/_/g, " ").toLowerCase()}{/if}</h3>
@@ -101,14 +101,6 @@
 </div>
 
 <style>
-  .scrim {
-    position: fixed;
-    inset: 0;
-    background: rgb(0 0 0 / 30%);
-    display: grid;
-    place-items: center;
-    z-index: 40;
-  }
   .dlg {
     width: min(920px, calc(100vw - 32px));
     height: min(640px, calc(100vh - 40px));

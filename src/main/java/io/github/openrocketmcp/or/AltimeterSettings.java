@@ -199,9 +199,7 @@ public final class AltimeterSettings {
 	@SuppressWarnings("unchecked")
 	private static Path writeCard(Path card, Simulation sim, Map<String, Object> out) throws IOException {
 		Path p = card.toAbsolutePath();
-		if (p.getParent() != null) {
-			Files.createDirectories(p.getParent());
-		}
+		TextFiles.parents(p);
 		StringBuilder b = new StringBuilder("# Altimeter settings: ").append(sim.getRocket().getName()).append("\n\n");
 		b.append("Simulation '").append(sim.getName()).append("'. ").append(((Map<String, Object>) out.get("flight")).get("apogee"))
 				.append(", max Mach ").append(((Map<String, Object>) out.get("flight")).get("maxMach")).append(".\n\n");

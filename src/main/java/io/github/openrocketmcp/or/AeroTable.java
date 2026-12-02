@@ -31,7 +31,6 @@ import info.openrocket.core.simulation.FlightEvent;
 import info.openrocket.core.simulation.SimulationStatus;
 import info.openrocket.core.simulation.listeners.AbstractSimulationListener;
 import io.github.openrocketmcp.mcp.ToolException;
-import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
 
 /**
@@ -640,9 +639,5 @@ public final class AeroTable {
 		return t.mach().length + " Mach points " + Units.num(t.mach()[0]) + "-" + Units.num(t.mach()[t.mach().length - 1])
 				+ (t.hasCp() ? ", with CP" : "") + (t.useDrag() ? ", drag applied to simulations" : ", drag not applied")
 				+ " (" + t.source() + ")";
-	}
-
-	static String fmtCp(double v) {
-		return Units.fmt(v, Dim.LENGTH);
 	}
 }

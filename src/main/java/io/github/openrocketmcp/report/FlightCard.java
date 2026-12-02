@@ -1,8 +1,6 @@
 package io.github.openrocketmcp.report;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -32,6 +30,7 @@ import io.github.openrocketmcp.or.Winds;
 import io.github.openrocketmcp.standards.Standards;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
+import io.github.openrocketmcp.or.TextFiles;
 
 /** A one-page launch-day flight card (Markdown) from the simulated flight in the day's conditions. */
 public final class FlightCard {
@@ -108,12 +107,7 @@ public final class FlightCard {
 			md.append("| Site / forecast | ").append(site).append(" |\n");
 		}
 		md.append("| Rule set | ").append(std.rulesName()).append(" |\n\n");
-		for (String p : Sims.problems(sim)) {
-			md.append("> **Not a sound flight:** ").append(p).append("\n");
-		}
-		if (!Sims.problems(sim).isEmpty()) {
-			md.append("\n");
-		}
+		Reports.problems(md, sim);
 
 		md.append("## Vehicle\n\n| | |\n|---|---|\n");
 		md.append("| Length / diameter | ").append(Units.fmt(st.length(), Dim.LENGTH)).append(" / ")
@@ -210,10 +204,7 @@ public final class FlightCard {
 				+ "| RSO | | |\n\nPredictions are OpenRocket simulations in the conditions above; they do not replace the RSO's review.\n");
 
 		Path p = file.toAbsolutePath();
-		if (p.getParent() != null) {
-			Files.createDirectories(p.getParent());
-		}
-		Files.writeString(p, md.toString(), StandardCharsets.UTF_8);
+		TextFiles.write(p, md.toString());
 		Map<String, Object> out = new LinkedHashMap<>();
 		out.put("file", p.toString());
 		out.put("apogee", flight.get("apogee"));

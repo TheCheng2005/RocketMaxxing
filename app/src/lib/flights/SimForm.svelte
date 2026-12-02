@@ -23,7 +23,7 @@
 
 {#snippet head(id: string, title: string, initial: boolean)}
   <button class="st" onclick={() => toggle("sim." + id, initial)} aria-expanded={isOpen("sim." + id, initial)}>
-    <span class="chev" class:shut={!isOpen("sim." + id, initial)}><ChevronDown size={14} /></span>
+    <span class="chevron" class:shut={!isOpen("sim." + id, initial)}><ChevronDown size={14} /></span>
     {title}
   </button>
 {/snippet}
@@ -135,14 +135,6 @@
   }
   .st:hover {
     background: var(--surface-2);
-  }
-  .chev {
-    display: flex;
-    color: var(--ink-3);
-    transition: transform 0.1s;
-  }
-  .chev.shut {
-    transform: rotate(-90deg);
   }
   .rows {
     display: flex;

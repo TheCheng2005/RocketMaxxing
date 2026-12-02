@@ -17,6 +17,19 @@ public final class TextFiles {
 	private TextFiles() {
 	}
 
+	/** Makes the folders {@code p} goes in, when they are not there yet; returns {@code p}. */
+	public static Path parents(Path p) throws IOException {
+		if (p.getParent() != null) {
+			Files.createDirectories(p.getParent());
+		}
+		return p;
+	}
+
+	/** Writes {@code text} (UTF-8) to {@code p}, making its folders first; returns {@code p}. */
+	public static Path write(Path p, String text) throws IOException {
+		return Files.writeString(parents(p), text);
+	}
+
 	public static String read(Path p) throws IOException {
 		return decode(Files.readAllBytes(p));
 	}

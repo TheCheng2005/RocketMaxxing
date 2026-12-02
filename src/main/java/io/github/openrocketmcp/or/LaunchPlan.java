@@ -610,10 +610,7 @@ public final class LaunchPlan {
 		out.put("landing", areas);
 		if (plot != null) {
 			try {
-				if (plot.getParent() != null) {
-					java.nio.file.Files.createDirectories(plot.getParent());
-				}
-				java.nio.file.Files.writeString(plot, io.github.openrocketmcp.report.Svg.landingMap(
+				TextFiles.write(plot, io.github.openrocketmcp.report.Svg.landingMap(
 						"Where it lands: " + first.get("landings") + " flights, " + e.model().label.split(" \\(")[0], unit, clouds,
 						"95% of landings"));
 				out.put("plot", plot.toAbsolutePath().toString());

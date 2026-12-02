@@ -302,12 +302,7 @@ public final class Loads {
 		FlightDataBranch b = sim.getSimulatedData().getBranch(0);
 		Branch br = Branch.of(b);
 		double apogee = Sims.eventTime(b, FlightEvent.Type.APOGEE);
-		List<Double> seps = new ArrayList<>();
-		for (FlightEvent e : b.getEvents()) {
-			if (e.getType() == FlightEvent.Type.STAGE_SEPARATION) {
-				seps.add(e.getTime());
-			}
-		}
+		List<Double> seps = Sims.separations(b);
 		double[] t = br.time, thrust = br.col(FlightDataType.TYPE_THRUST_FORCE), drag = br.col(FlightDataType.TYPE_DRAG_FORCE),
 				mass = br.col(FlightDataType.TYPE_MASS), mach = br.col(FlightDataType.TYPE_MACH_NUMBER),
 				rho = br.col(FlightDataType.TYPE_AIR_DENSITY), aoa = br.col(FlightDataType.TYPE_AOA);

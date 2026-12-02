@@ -1,7 +1,6 @@
 package io.github.openrocketmcp.or;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -17,7 +16,6 @@ import java.util.concurrent.TimeUnit;
 
 import info.openrocket.core.document.OpenRocketDocument;
 import info.openrocket.core.document.Simulation;
-import info.openrocket.core.file.GeneralRocketLoader;
 import info.openrocket.core.models.wind.WindModel;
 import info.openrocket.core.rocketcomponent.FlightConfiguration;
 import info.openrocket.core.rocketcomponent.MotorMount;
@@ -451,10 +449,7 @@ public final class Diff {
 		}
 		md.append("\n## Component changes\n\n").append(Reports.table(comps));
 		Path p = file.toAbsolutePath();
-		if (p.getParent() != null) {
-			Files.createDirectories(p.getParent());
-		}
-		Files.writeString(p, md.toString(), StandardCharsets.UTF_8);
+		TextFiles.write(p, md.toString());
 		return p;
 	}
 }
