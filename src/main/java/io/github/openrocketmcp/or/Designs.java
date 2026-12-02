@@ -119,7 +119,7 @@ public final class Designs {
 		} else {
 			// An import (RockSim): never written back over the original; save_design writes an .ork beside it.
 			doc.setSaved(false);
-			d = register(doc, null, "import:" + p.getFileName());
+			d = register(doc, null, "import:" + p.getFileName(), true);
 			d.importedFrom = p;
 		}
 		d.loadWarnings.addAll(warnings);
@@ -214,7 +214,7 @@ public final class Designs {
 		if (name != null && !name.isBlank()) {
 			doc.getRocket().setName(name);
 		}
-		return register(doc, null, "new");
+		return register(doc, null, "new", true);
 	}
 
 	/** Registers a design read some other way (a RocketMaxxing project), with the file it belongs to. */
@@ -223,8 +223,14 @@ public final class Designs {
 	}
 
 	private Design register(OpenRocketDocument doc, Path path, String origin) {
+		return register(doc, path, origin, false);
+	}
+
+	/** {@code renumber}: the design's parts got random IDs when it was made (new, or imported from RockSim or RASAero). */
+	private Design register(OpenRocketDocument doc, Path path, String origin, boolean renumber) {
 		boolean saved = doc.isSaved();
 		repeatable(doc);
+		PartIds.watch(doc.getRocket(), renumber);
 		doc.setSaved(saved);
 		String id = "d" + (++counter);
 		Design d = new Design(id, doc, path, origin);

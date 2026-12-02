@@ -47,6 +47,12 @@
       const label = (i === 0 ? "Today, " : i === 1 ? "Tomorrow, " : "") + d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
       out.push({ value, label });
     }
+    // A saved forecast for a day before today still plans that day.
+    const kept = chosen?.date;
+    if (kept && !out.some((d) => d.value === kept)) {
+      const d = new Date(`${kept}T12:00:00`);
+      out.unshift({ value: kept, label: d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + " (saved forecast)" });
+    }
     return out;
   });
 
@@ -66,6 +72,46 @@
       if (lon !== undefined && lon !== null && lon !== "" && !launch.longitude) launch.longitude = String(lon);
     }
     refreshSaved();
+    refreshForecasts();
+  }
+
+  // Forecasts kept on this computer (each one downloaded for a plan), to plan again without internet.
+  interface Fc {
+    path: string;
+    model: string;
+    modelLabel: string;
+    latitude: number;
+    longitude: number;
+    date: string;
+    downloaded: string;
+  }
+  let forecasts = $state<Fc[]>([]);
+  let chosen = $derived(forecasts.find((f) => f.path === launch.source));
+  async function refreshForecasts() {
+    const r = await call<{ forecasts: Fc[] }>("app_forecasts", {}).catch(() => null);
+    forecasts = r?.forecasts ?? [];
+  }
+  function fcLabel(f: Fc): string {
+    const when = new Date(f.downloaded).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    return `${f.model === "gfs" ? "NOAA GEFS" : "ECMWF"} · ${f.latitude.toFixed(3)}, ${f.longitude.toFixed(3)} · ${f.date || "next days"} · downloaded ${when}`;
+  }
+  async function pickSource(v: string) {
+    if (v === "__file") {
+      const r = await call<{ path: string | null }>("app_choose_file", { mode: "open", types: "json" }).catch(() => null);
+      launch.source = r?.path ?? launch.source;
+      return;
+    }
+    launch.source = v;
+    const f = forecasts.find((x) => x.path === v);
+    if (f) {
+      // A saved forecast sets its own model and day; its site goes in the boxes if they are empty.
+      launch.model = f.model;
+      if (f.date) launch.day = f.date;
+      if (!launch.latitude || !launch.longitude) {
+        launch.latitude = String(f.latitude);
+        launch.longitude = String(f.longitude);
+      }
+    }
   }
 
   async function refreshSaved() {
@@ -124,8 +170,10 @@
         mapData: true,
       };
       if (launch.simulation !== "") args.simulation = launch.simulation;
+      if (launch.source) args.ensembleJson = launch.source;
       if (launch.radius !== "") args.radius = launch.radius;
       launch.plan = await callWithProgress<Plan>("launch_planner", args, (p) => (progress = p));
+      refreshForecasts(); // the one just downloaded is kept
       launch.from = "";
     } catch (e) {
       error = e instanceof ToolError ? e.message : String(e);
@@ -203,8 +251,20 @@
               {#each Array.from({ length: 24 }, (_, h) => String(h)) as h (h)}<option value={h}>{h.padStart(2, "0")}:00</option>{/each}
             </select>
           </label>
+          <label class="wide" title="A forecast downloaded once is kept on this computer: choose it to plan without internet, or when Open-Meteo's daily limit is used up">Forecast source
+            <select class="select" value={launch.source} onchange={(e) => pickSource((e.target as HTMLSelectElement).value)}>
+              <option value="">Download now (needs internet)</option>
+              {#if forecasts.length}
+                <optgroup label="Saved on this computer">
+                  {#each forecasts as f (f.path)}<option value={f.path}>{fcLabel(f)}</option>{/each}
+                </optgroup>
+              {/if}
+              {#if launch.source && !forecasts.some((f) => f.path === launch.source)}<option value={launch.source}>File: {launch.source.split(/[\\/]/).pop()}</option>{/if}
+              <option value="__file">Open a forecast file (Open-Meteo JSON)…</option>
+            </select>
+          </label>
           <label class="wide">Forecast
-            <select class="select" bind:value={launch.model}>
+            <select class="select" bind:value={launch.model} disabled={!!chosen}>
               <option value="ecmwf">ECMWF ensemble: 51 forecasts, winds at every height, 15 days</option>
               <option value="gfs">NOAA GEFS ensemble: 31 forecasts, 10 days</option>
             </select>
@@ -252,6 +312,7 @@
               {#if a.beyondRadius}<div class="warn">{a.beyondRadius}</div>{/if}
             </div>
           {/each}
+          {#if p.forecastSource && !p.forecastSource.startsWith("Downloaded")}<p class="{p.forecastSource.startsWith('Open-Meteo') ? 'warn' : 'muted small'}">{p.forecastSource}</p>{/if}
           {#if p.mostRuns}<p class="muted small">{p.runs} flights: the landing area had settled, so the rest of the {p.mostRuns} were not needed.</p>{/if}
           {#if p.failedRuns > 0}<p class="warn">{p.failedRuns} of {p.runs} flights did not complete.</p>{/if}
         {/if}

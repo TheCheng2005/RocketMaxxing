@@ -114,6 +114,16 @@ public final class Motors {
 			String manufacturer, String designationContains, String type, boolean availableOnly) {
 	}
 
+	/**
+	 * Which of several thrust-curve files for the same motor to use: one in production, then the most detailed curve,
+	 * then by digest. OpenRocket loads its motor files in parallel, so the database's own order changes from one start
+	 * to the next; picking by this rule instead makes a motor named the same way the same curve every time.
+	 */
+	public static final java.util.Comparator<ThrustCurveMotor> PREFERRED = java.util.Comparator
+			.comparing((ThrustCurveMotor m) -> !m.isAvailable())
+			.thenComparing(m -> -m.getTimePoints().length)
+			.thenComparing(m -> m.getDigest() == null ? "" : m.getDigest());
+
 	public static List<ThrustCurveMotor> search(Filter f) {
 		ThrustCurveMotorSetDatabase db = OrRuntime.motors();
 		List<ThrustCurveMotor> out = new ArrayList<>();
@@ -152,7 +162,10 @@ public final class Motors {
 				out.add(m);
 			}
 		}
-		out.sort((a, b) -> Double.compare(a.getTotalImpulseEstimate(), b.getTotalImpulseEstimate()));
+		// By impulse, then maker and designation, then the preferred file: the same order on every start.
+		out.sort(java.util.Comparator.comparingDouble(ThrustCurveMotor::getTotalImpulseEstimate)
+				.thenComparing(m -> m.getManufacturer().getSimpleName() + "|" + m.getDesignation())
+				.thenComparing(PREFERRED));
 		return out;
 	}
 
@@ -213,13 +226,8 @@ public final class Motors {
 			}
 			throw new ToolException("'" + ref + "' is ambiguous; pass the exact designation, manufacturer or a digest:" + sb);
 		}
-		// The same motor is often listed from several thrust-curve sources; prefer one in production.
-		for (ThrustCurveMotor m : matches) {
-			if (m.isAvailable()) {
-				return m;
-			}
-		}
-		return matches.get(0);
+		// The same motor is often listed from several thrust-curve sources: the preferred one, the same on every start.
+		return matches.stream().min(PREFERRED).orElseThrow();
 	}
 
 	/**

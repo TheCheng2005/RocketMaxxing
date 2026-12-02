@@ -364,6 +364,23 @@ public final class AppTools {
 		add(s, new ToolDef("app_import_motor", "App: import a motor file",
 				"Load a .eng, .rse or zipped motor file into the motor list and keep a copy in the designs folder's motors/.",
 				Schema.object().str("path", "Motor file.", true).build(), true, a -> AppMotors.importMotor(ctx, a.str("path"))));
+		add(s, new ToolDef("app_forecasts", "App: saved forecasts",
+				"The ensemble forecasts kept on disk (each one downloaded for a launch plan), newest first: to plan without internet.",
+				Schema.object().build(), true, a -> {
+					List<Map<String, Object>> list = new ArrayList<>();
+					for (io.github.openrocketmcp.or.LaunchPlan.Saved f : io.github.openrocketmcp.or.LaunchPlan.saved()) {
+						Map<String, Object> m = new LinkedHashMap<>();
+						m.put("path", f.file().toString());
+						m.put("model", f.model().name().toLowerCase(java.util.Locale.ROOT));
+						m.put("modelLabel", f.model().label);
+						m.put("latitude", f.latitude());
+						m.put("longitude", f.longitude());
+						m.put("date", f.date());
+						m.put("downloaded", f.downloaded().toString());
+						list.add(m);
+					}
+					return Map.of("forecasts", list);
+				}));
 		add(s, new ToolDef("app_motor_curve", "App: thrust curve", "One motor's thrust curve, in SI.",
 				Schema.object().str("digest", "Motor digest.", true).build(), true, a -> {
 					ThrustCurveMotor m = Motors.find(a.str("digest"), null);

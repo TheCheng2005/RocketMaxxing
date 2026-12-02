@@ -178,7 +178,7 @@ final class AppMotors {
 			d.doc.setSaved(false);
 			return Map.of("removed", fc.getName(), "selected", r.getSelectedConfiguration().getId().toString());
 		}
-		FlightConfigurationId id = new FlightConfigurationId();
+		FlightConfigurationId id = io.github.openrocketmcp.or.PartIds.newConfigId(r);
 		FlightConfiguration copy = fc.copy(id);
 		r.setFlightConfiguration(id, copy);
 		for (RocketComponent c : r) {
