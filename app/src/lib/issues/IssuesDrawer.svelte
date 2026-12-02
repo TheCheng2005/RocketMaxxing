@@ -4,11 +4,10 @@
   import { label } from "../analysis/text";
   import type { IssueKind } from "../api";
   import { issues, KINDS, ORDER, reportText, type Logged } from "./issues.svelte";
+  import { openReport } from "../report/report.svelte";
 
   // Every problem in one place, by whose it is: the request (input), the flight (physics), a result to treat with
   // care (output), the computer or RocketMaxxing (system). Bugs in RocketMaxxing come with a report to send.
-
-  const REPO_ISSUES = "https://github.com/TheCheng2005/RocketMaxxing/issues/new";
 
   let only = $state<IssueKind | null>(null);
   let copied = $state(0);
@@ -43,12 +42,6 @@
     a.download = `rocketmaxxing-error-${l.id ?? l.n}.txt`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-
-  function issueLink(l: Logged): string {
-    const body = reportText(l, app.session);
-    const title = `Error ${l.id ? l.id + " " : ""}in ${l.tool ?? l.where}: ${l.text.slice(0, 80)}`;
-    return `${REPO_ISSUES}?title=${encodeURIComponent(title)}&body=${encodeURIComponent("```\n" + body.slice(0, 5000) + "\n```")}`;
   }
 </script>
 
@@ -111,7 +104,7 @@
           <div class="acts">
             <button class="btn" onclick={() => copy(l)}><Copy size={13} /> {copied === l.n ? "Copied" : "Copy report"}</button>
             <button class="btn" onclick={() => save(l)}><Download size={13} /> Save report</button>
-            <a class="btn" href={issueLink(l)} target="_blank" rel="noopener noreferrer">Report on GitHub</a>
+            <button class="btn" onclick={() => openReport(l)}>Report on GitHub…</button>
           </div>
         {/if}
       </div>

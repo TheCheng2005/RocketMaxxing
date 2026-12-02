@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FilePlus2, FolderOpen, Save, Undo2, Redo2, Settings as Gear, TriangleAlert, Search, Bot, CircleHelp, ChevronDown } from "@lucide/svelte";
+  import { FilePlus2, FolderOpen, Save, Undo2, Redo2, Settings as Gear, TriangleAlert, Search, Bot, CircleHelp, ChevronDown, MessageSquareWarning } from "@lucide/svelte";
   import { app, newDesign, openDialog, save, undo, redo, selectConfig, projectOffers } from "./state.svelte";
   import Settings from "./Settings.svelte";
   import RocketLoader from "./RocketLoader.svelte";
@@ -9,6 +9,7 @@
   import { ui } from "./search/ui.svelte";
 
   import { openMenu } from "./menu/menu.svelte";
+  import { openReport } from "./report/report.svelte";
 
   /** Save as, and copies in the other programs' formats, under the arrow beside Save. */
   function saveMenu(e: MouseEvent) {
@@ -104,6 +105,7 @@
   >
     <TriangleAlert size={16} />{#if fresh || watch}<span class="count">{fresh || watch}</span>{/if}
   </button>
+  <button class="btn ghost icon" onclick={() => openReport()} title="Report a problem, a result that looks wrong, or an idea (on GitHub)" aria-label="Report"><MessageSquareWarning size={17} /></button>
   <button class="btn ghost icon" onclick={() => (ui.guide = "start")} title="Guide: how to use RocketMaxxing" aria-label="Guide"><CircleHelp size={17} /></button>
   <button class="btn ghost icon" onclick={() => (ui.settings = "")} title="Settings: units, theme, assistant"><Gear size={17} /></button>
 </header>

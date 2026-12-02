@@ -76,7 +76,7 @@ step: [Install](docs/ROCKETMAXXING.md#install).
 | Use the engine from Claude or Codex instead (MCP server) | [RocketMaxxing for AI assistants](docs/MCP.md) |
 | Know how a number is worked out, and its limits | [Technical reference](docs/REFERENCE.md) |
 | See what changed in each version | [Releases](https://github.com/TheCheng2005/RocketMaxxing/releases) |
-| Report a wrong number or a bug, or ask for something | [Issues](https://github.com/TheCheng2005/RocketMaxxing/issues/new/choose) |
+| Report a wrong number or a bug, or ask for something | The app's report button (top right), or [Issues](https://github.com/TheCheng2005/RocketMaxxing/issues/new/choose) |
 | Build it from source or contribute | [Running from source](docs/ROCKETMAXXING.md#running-from-source) · [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 Every number is an engineering estimate from OpenRocket and standard calculations. It does **not** replace ground

@@ -7,6 +7,7 @@ import { GUIDES } from "../analysis/guides";
 import { analysis } from "../analysis/store.svelte";
 import { PART_GROUPS } from "../design/parts";
 import { openIssues } from "../issues/issues.svelte";
+import { openReport } from "../report/report.svelte";
 import { prefs, resetLayout, resetTours, SCHEMES, setScheme, setTheme } from "../prefs.svelte";
 import { assistant, who } from "../assistant/assistant.svelte";
 import { keys, MAC } from "../keys";
@@ -148,6 +149,7 @@ export function entries(): Entry[] {
     { kind: "action", title: "Undo", sub: "Undo the last edit", shortcut: keys("Z"), off: open && app.design?.canUndo ? undefined : "Nothing to undo", run: undo },
     { kind: "action", title: "Redo", sub: "Redo the edit undone", shortcut: MAC ? keys("Z", true) : keys("Y"), off: open && app.design?.canRedo ? undefined : "Nothing to redo", run: redo },
     { kind: "action", title: "Guide", sub: "How to use RocketMaxxing: getting started, the pages, which analysis", keys: "help how to instructions tutorial manual start", run: () => (ui.guide = "start") },
+    { kind: "action", title: "Report a problem or an idea", sub: "To the people who make RocketMaxxing, on GitHub: a bug, a result that looks wrong, or a request, with a screenshot", keys: "report bug feedback issue github wrong result idea request suggestion feature problem screenshot contact", run: () => openReport() },
     { kind: "action", title: "Design page tour", sub: "A guided tour of the Design page, step by step", keys: "help tour walkthrough introduction how to onboarding", off: noDesign, run: () => designTour() },
     { kind: "action", title: "Which analysis do I need?", sub: "Guide: the analyses by the question they answer", keys: "help guide choose analysis question", run: () => (ui.guide = "analyses") },
     { kind: "action", title: "What are the team standards?", sub: "Guide: what each section holds and which analyses use it", keys: "help guide standards explain", run: () => (ui.guide = "standards") },

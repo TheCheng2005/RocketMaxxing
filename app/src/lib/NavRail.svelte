@@ -7,6 +7,7 @@
   import { openMenu } from "./menu/menu.svelte";
   import { designTour } from "./tour/tours";
   import { keys } from "./keys";
+  import { openReport } from "./report/report.svelte";
 
   // Help, at the foot of the rail: the Guide's parts, the tour and the shortcuts, one click away.
   function help(e: MouseEvent) {
@@ -22,6 +23,7 @@
       "-",
       { label: "Search for anything", shortcut: keys("K"), run: () => (ui.search = true) },
       "-",
+      { label: "Report a problem or an idea…", run: () => openReport() },
       { label: "Check for updates…", off: updates.checking && "Checking", run: () => checkNow() },
       {
         label: `About RocketMaxxing ${app.session?.version ?? ""}: licences`,

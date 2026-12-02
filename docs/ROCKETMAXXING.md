@@ -428,11 +428,21 @@ nothing to check yet (no motor chosen), the panel says why and offers the way th
 The warning sign at the top right opens the Problems list: what to watch in the current design's flight, then
 every error since the app started, newest first, with where it happened. It is red when there are errors you haven't
 looked at, amber when the flight has something to watch. A bug in RocketMaxxing (in the engine or in the window)
-comes with an error ID and a report: Copy report, Save report, or Report on GitHub, which opens a new issue with the
-report filled in for you to read and send. The report has the versions, what was asked and where it failed, but not
-the design. The engine's log has the same error ID next to the full trace.
+comes with an error ID and a report: Copy report, Save report, or Report on GitHub, which opens the report dialog
+below with that error in it. The report has the versions, what was asked and where it failed; the design goes only if
+you tick it. The engine's log has the same error ID next to the full trace.
 
 ![Problems](rocketmaxxing/problems.png)
+
+**Reporting a problem or an idea.** The speech-bubble button at the top right (also Help > Report a problem or an
+idea, or search "report") sends a report to the people who make RocketMaxxing, as a GitHub issue. Choose what it is
+(something broke, a result looks wrong, an idea or request), give it a title and answer the form's questions, then
+choose what goes with it: a screenshot of the window (taken as the dialog opens; remove it, or add photos, plots or
+other pictures), the version and computer, recent errors from the Problems list, and a zipped copy of the design as it
+is now. **What GitHub gets** shows the text before it goes. **Continue on GitHub** opens GitHub's form filled in, in
+your browser (a free GitHub account is needed to send it). A link cannot carry files, so the pictures and the design are
+saved to your Downloads folder to drag in, and the first picture is on the clipboard to paste. Reports are public:
+leave out anything private.
 
 ![Analysis: rule check](rocketmaxxing/analysis.png)
 
