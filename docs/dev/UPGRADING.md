@@ -66,6 +66,8 @@ is expected.
 - **Svelte**, **Vite**, **TypeScript**: `npm run check` (types) and `npm run build` in `app/`, then
   `python3 scripts/test_rocketmaxxing.py`. TypeScript is held below 7 in `.github/dependabot.yml` until
   `svelte-check` lists 7 in its peer range (`npm view svelte-check peerDependencies`); then remove that rule.
+  TypeScript 6 checks that every import resolves, the CSS ones too: `app/tsconfig.json` takes Vite's client types
+  (`vite/client`) for them.
 - **uPlot** (plots) and **@lucide/svelte** (icons): look at the Flights page's plot and the icons in the rail.
 
 ## Other Java libraries
