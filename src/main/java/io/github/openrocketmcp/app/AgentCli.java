@@ -162,7 +162,22 @@ final class AgentCli {
 	// ------------------------------------------------------------------------------------------- running a turn
 
 	/** One turn's settings: the tool, its model ("" for its own default), the session to continue, where the tools are. */
-	record Turn(Kind kind, String model, String resume, String mcpUrl, String token, Path cwd, String system, String prompt) {
+	/** A picture sent with a message: its type (image/png, image/jpeg, image/gif, image/webp) and bytes in base64. */
+	record Image(String mediaType, String data) {
+		String extension() {
+			return mediaType.substring(mediaType.indexOf('/') + 1).replace("jpeg", "jpg");
+		}
+	}
+
+	record Turn(Kind kind, String model, String resume, String mcpUrl, String token, Path cwd, String system, String prompt,
+			List<Image> images) {
+		Turn(Kind kind, String model, String resume, String mcpUrl, String token, Path cwd, String system, String prompt) {
+			this(kind, model, resume, mcpUrl, token, cwd, system, prompt, List.of());
+		}
+	}
+
+	/** One turn's tokens, and its cost as the tool reports it (Claude Code; null when it does not). */
+	record Usage(long input, long output, long cacheRead, long cacheWrite, Double cost, String model) {
 	}
 
 	/** What a turn reports back: Claude's (or Codex's) words, a tool call and its result, a note, an error, the session. */
@@ -174,9 +189,18 @@ final class AgentCli {
 		void note(String text, boolean error);
 
 		void session(String id);
+
+		/** What the turn used, when the tool says (at the end of the turn). */
+		default void usage(Usage u) {
+		}
 	}
 
 	static List<String> arguments(Turn t) {
+		return arguments(t, List.of());
+	}
+
+	/** The command line for one turn; {@code imageFiles} are the turn's pictures written out, for Codex. */
+	static List<String> arguments(Turn t, List<Path> imageFiles) {
 		List<String> a = new ArrayList<>();
 		if (t.kind == Kind.CLAUDE_CODE) {
 			String mcp = "{\"mcpServers\":{\"" + SERVER + "\":{\"type\":\"http\",\"url\":\"" + t.mcpUrl
@@ -190,6 +214,9 @@ final class AgentCli {
 			if (t.resume != null) {
 				a.addAll(List.of("--resume", t.resume));
 			}
+			if (!t.images.isEmpty()) {
+				a.addAll(List.of("--input-format", "stream-json")); // the message, with its pictures, as one JSON line
+			}
 		} else {
 			a.addAll(List.of("exec", "--json", "--skip-git-repo-check", "--sandbox", "read-only", "-C", t.cwd.toString(),
 					"-c", "mcp_servers." + SERVER + ".url=\"" + t.mcpUrl + "\"",
@@ -197,6 +224,9 @@ final class AgentCli {
 					"-c", "mcp_servers." + SERVER + ".tool_timeout_sec=900"));
 			if (!t.model.isBlank()) {
 				a.addAll(List.of("-m", t.model));
+			}
+			for (Path img : imageFiles) {
+				a.addAll(List.of("--image", img.toString()));
 			}
 			if (t.resume != null) {
 				a.addAll(List.of("resume", t.resume));
@@ -209,7 +239,7 @@ final class AgentCli {
 	/** Starts the tool on one turn; the returned process ends when the turn does. */
 	static Process start(Turn t, Path exe) throws IOException {
 		List<String> cmd = new ArrayList<>(command(exe));
-		cmd.addAll(arguments(t));
+		cmd.addAll(arguments(t, t.kind == Kind.CODEX ? writeImages(t.images) : List.of()));
 		ProcessBuilder pb = new ProcessBuilder(cmd).directory(t.cwd.toFile());
 		env(pb, exe, t.token);
 		Process p = pb.start();
@@ -217,9 +247,53 @@ final class AgentCli {
 			String prompt = t.kind == Kind.CODEX && t.resume == null
 					? "<instructions>\n" + t.system + "\n</instructions>\n\n" + t.prompt // Codex has no system-prompt option
 					: t.prompt;
-			in.write(prompt.getBytes(StandardCharsets.UTF_8));
+			in.write((t.kind == Kind.CLAUDE_CODE && !t.images.isEmpty() ? userLine(prompt, t.images) : prompt)
+					.getBytes(StandardCharsets.UTF_8));
 		}
 		return p;
+	}
+
+	/** Claude Code's stream-json input: one user message, the pictures first and then the words. */
+	static String userLine(String text, List<Image> images) {
+		JsonArray content = new JsonArray();
+		for (Image i : images) {
+			JsonObject src = new JsonObject();
+			src.addProperty("type", "base64");
+			src.addProperty("media_type", i.mediaType());
+			src.addProperty("data", i.data());
+			JsonObject b = new JsonObject();
+			b.addProperty("type", "image");
+			b.add("source", src);
+			content.add(b);
+		}
+		JsonObject tb = new JsonObject();
+		tb.addProperty("type", "text");
+		tb.addProperty("text", text);
+		content.add(tb);
+		JsonObject msg = new JsonObject();
+		msg.addProperty("role", "user");
+		msg.add("content", content);
+		JsonObject line = new JsonObject();
+		line.addProperty("type", "user");
+		line.add("message", msg);
+		return line + "\n";
+	}
+
+	/** Codex takes pictures as files: written to a private temporary folder, removed when the app exits. */
+	static List<Path> writeImages(List<Image> images) throws IOException {
+		if (images.isEmpty()) {
+			return List.of();
+		}
+		Path dir = Files.createTempDirectory("rocketmaxxing-images-");
+		dir.toFile().deleteOnExit();
+		List<Path> out = new ArrayList<>();
+		for (int i = 0; i < images.size(); i++) {
+			Path f = dir.resolve("picture-" + (i + 1) + "." + images.get(i).extension());
+			Files.write(f, java.util.Base64.getDecoder().decode(images.get(i).data()));
+			f.toFile().deleteOnExit();
+			out.add(f);
+		}
+		return out;
 	}
 
 	/** Reads the tool's JSON lines until it ends, passing what happened to the sink; returns the last error text, if any. */
@@ -320,6 +394,13 @@ final class AgentCli {
 			} else if (type.equals("result")) {
 				done = true;
 				sink.session(str(o, "session_id"));
+				if (o.has("usage") && o.get("usage").isJsonObject() && o.getAsJsonObject("usage").has("input_tokens")) {
+					JsonObject u = o.getAsJsonObject("usage");
+					String model = o.has("modelUsage") && o.get("modelUsage").isJsonObject()
+							? String.join(", ", o.getAsJsonObject("modelUsage").keySet()) : "";
+					sink.usage(new Usage(num(u, "input_tokens"), num(u, "output_tokens"), num(u, "cache_read_input_tokens"),
+							num(u, "cache_creation_input_tokens"), o.has("total_cost_usd") ? o.get("total_cost_usd").getAsDouble() : null, model));
+				}
 				boolean failed = o.has("is_error") && o.get("is_error").getAsBoolean() || str(o, "subtype").startsWith("error");
 				if (failed) {
 					String why = str(o, "result");
@@ -351,7 +432,15 @@ final class AgentCli {
 			String type = str(o, "type");
 			switch (type) {
 				case "thread.started" -> sink.session(str(o, "thread_id"));
-				case "turn.completed" -> done = true;
+				case "turn.completed" -> {
+					done = true;
+					if (o.has("usage") && o.get("usage").isJsonObject() && o.getAsJsonObject("usage").has("input_tokens")) {
+						// Codex counts cached input inside input_tokens.
+						JsonObject u = o.getAsJsonObject("usage");
+						long cached = num(u, "cached_input_tokens");
+						sink.usage(new Usage(Math.max(0, num(u, "input_tokens") - cached), num(u, "output_tokens"), cached, 0, null, ""));
+					}
+				}
 				case "turn.failed" -> {
 					done = true;
 					JsonObject e = o.has("error") && o.get("error").isJsonObject() ? o.getAsJsonObject("error") : new JsonObject();
@@ -452,6 +541,11 @@ final class AgentCli {
 			}
 		}
 		return b.toString();
+	}
+
+	private static long num(JsonObject o, String k) {
+		JsonElement e = o.get(k);
+		return e == null || e.isJsonNull() || !e.isJsonPrimitive() ? 0 : e.getAsLong();
 	}
 
 	private static String str(JsonObject o, String k) {

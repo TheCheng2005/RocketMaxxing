@@ -201,9 +201,13 @@ public final class AppTools {
 		add(s, new ToolDef("app_assistant_send", "App: message the assistant",
 				"Send a message; Claude works in the background with the engine's tools (poll for what it does).",
 				Schema.object().str("text", "The message.", true).str("designId", DESIGN, false)
-						.str("page", "What the page the team is on shows, in a line or two (sent with the message).", false).build(), true, a -> {
+						.str("page", "What the page the team is on shows, in a line or two (sent with the message).", false)
+						.array("images", "Pictures sent with the message (PNG, JPEG, GIF or WebP, up to 5 MB each).", Schema.object()
+								.str("mediaType", "image/png, image/jpeg, image/gif or image/webp.", false)
+								.str("data", "The picture's bytes in base64.", false)
+								.str("path", "A picture file instead of data.", false).item(), false).build(), true, a -> {
 					Designs.Design d = a.has("designId") ? ctx.designs.get(a.str("designId")) : null;
-					assistant.send(a.str("text"), Assistant.context(d, a.str("page", null)));
+					assistant.send(a.str("text"), Assistant.context(d, a.str("page", null)), images(ctx, a));
 					return Map.of("sent", true);
 				}));
 		add(s, new ToolDef("app_assistant_poll", "App: what the assistant did",
@@ -614,6 +618,33 @@ public final class AppTools {
 		List<Map<String, Object>> out = new ArrayList<>();
 		for (Material m : db) {
 			out.add(Map.of("name", m.getName(), "density", m.getDensity()));
+		}
+		return out;
+	}
+
+	/** The pictures sent with a message: given as data, or as a file the team chose. */
+	static List<AgentCli.Image> images(Context ctx, io.github.openrocketmcp.mcp.Args a) throws IOException {
+		if (!a.has("images")) {
+			return List.of();
+		}
+		List<AgentCli.Image> out = new ArrayList<>();
+		for (com.google.gson.JsonElement e : a.array("images")) {
+			JsonObject o = e.getAsJsonObject();
+			if (o.has("data")) {
+				out.add(new AgentCli.Image(o.has("mediaType") ? o.get("mediaType").getAsString() : "image/png", o.get("data").getAsString()));
+				continue;
+			}
+			Path p = ctx.path(o.get("path").getAsString()).toAbsolutePath().normalize();
+			String n = p.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+			String type = n.endsWith(".png") ? "image/png" : n.matches(".*\\.jpe?g$") ? "image/jpeg" : n.endsWith(".gif") ? "image/gif"
+					: n.endsWith(".webp") ? "image/webp" : null;
+			if (type == null || !Files.isRegularFile(p)) {
+				throw new ToolException("A picture is a .png, .jpg, .gif or .webp file: " + p.getFileName());
+			}
+			if (Files.size(p) > Assistant.MAX_IMAGE_BYTES) {
+				throw new ToolException(p.getFileName() + " is over 5 MB: send a smaller picture.");
+			}
+			out.add(new AgentCli.Image(type, java.util.Base64.getEncoder().encodeToString(Files.readAllBytes(p))));
 		}
 		return out;
 	}

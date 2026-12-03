@@ -490,6 +490,40 @@ With an API key, the model can be Claude Opus 5.5 (the default), or Claude Sonne
 the key is kept in `~/.rocketmaxxing/assistant.json` (readable only by you on macOS and Linux), never in the designs
 folder.
 
+**The conversation**, laid out like Claude Code: what you asked after a `>`, the assistant's words after a dot, each tool
+it used on one line with the start of its result under it (click it for the whole call, with any picture it made),
+and after each answer a line of what it used. With an API key the answer appears as it is written, under a line of what
+it is doing ("Running Rule check… 12 s · esc to stop").
+
+**The box** takes:
+
+- **Slash commands.** Type `/` for the menu (the arrow keys and Enter, or Tab to complete):
+
+  | Command | What it does |
+  |---|---|
+  | `/help` | The commands and keys |
+  | `/clear` (`/new`) | A new conversation |
+  | `/model [name]` | Show or change the model: `opus`, `sonnet` or `haiku` (with Claude Code also `default`; with Codex any model name) |
+  | `/usage` (`/cost`) | What this conversation has used |
+  | `/stop` | Stop the answer |
+  | `/image` | Attach a picture |
+  | `/export` | Save the conversation as Markdown in Downloads |
+  | `/setup` | How it connects |
+  | `/review` | A design review: what fails, and what to fix first |
+  | `/rules` | Run the rule check and fix what fails |
+
+- **Pictures:** paste one (a screenshot, a sketch, a photo of the build), drop it on the panel, or use the paperclip;
+  up to ten per message, PNG, JPEG, GIF or WebP. One over 5 MB is made smaller before it goes. They go with the message
+  whichever way the assistant is connected.
+- **Keys:** Enter sends, Shift+Enter starts a new line, Esc stops the answer, and the up arrow brings back what you sent.
+
+**Usage.** The line under the box shows the model and what the conversation has used; `/usage` shows it in full:
+tokens in (new, and read from or written to the prompt cache), tokens out, and how full the context is. With an API key
+it is priced at Anthropic's published prices for the model that answered (Opus 5.5 $4 in and $20 out per million
+tokens, Sonnet 5.5 $2 and $10, Haiku 5.5 $0.10 and $0.50); it is an estimate, and the Anthropic Console has the bill.
+Through Claude Code the cost it reports is at API prices and your plan covers it; Codex reports tokens only. A plan's
+own limits are in the tool itself: `/usage` in `claude`, `/status` in `codex`.
+
 Each message goes with a few lines on what you are looking at: the open design, the page, and on the Targets page the
 targets with their margins and what the rule check fails. The assistant can answer a question about those numbers
 without simulating again, and it sets targets with the same tool the page uses, so they land in the same file.
