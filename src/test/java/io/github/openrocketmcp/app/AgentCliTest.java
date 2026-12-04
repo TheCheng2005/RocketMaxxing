@@ -39,6 +39,12 @@ class AgentCliTest {
 		public void session(String id) {
 			session = id;
 		}
+
+		@Override
+		public void usage(AgentCli.Usage u) {
+			lines.add("usage " + u.input() + " in, " + u.output() + " out, " + u.cacheRead() + " read, " + u.cacheWrite() + " written, $"
+					+ u.cost() + " " + u.model());
+		}
 	}
 
 	static void feed(AgentCli.Parser p, String... lines) {
@@ -123,5 +129,39 @@ class AgentCliTest {
 		assertTrue(c.contains("mcp_servers.rocketmaxxing.bearer_token_env_var=\"ROCKETMAXXING_MCP_TOKEN\""), c.toString());
 		assertFalse(c.contains("-m"), "Codex's own default model");
 		assertEquals(List.of("resume", "th-1", "-"), c.subList(c.size() - 3, c.size()));
+	}
+
+	@Test
+	void usageAndPictures() throws Exception {
+		Log log = new Log();
+		feed(new AgentCli.ClaudeParser(log), "{\"type\":\"result\",\"subtype\":\"success\",\"session_id\":\"s-1\",\"total_cost_usd\":0.0421,"
+				+ "\"usage\":{\"input_tokens\":12,\"output_tokens\":340,\"cache_read_input_tokens\":15000,\"cache_creation_input_tokens\":800},"
+				+ "\"modelUsage\":{\"claude-opus-5-5\":{}}}");
+		assertEquals(List.of("usage 12 in, 340 out, 15000 read, 800 written, $0.0421 claude-opus-5-5"), log.lines);
+		Log cx = new Log();
+		feed(new AgentCli.CodexParser(cx), "{\"type\":\"turn.completed\",\"usage\":{\"input_tokens\":9000,\"cached_input_tokens\":8000,\"output_tokens\":120}}");
+		assertEquals(List.of("usage 1000 in, 120 out, 8000 read, 0 written, $null "), cx.lines, "Codex counts cached input inside input");
+
+		// Pictures: Claude Code takes the message as stream-json with the pictures in it; Codex takes them as files.
+		List<AgentCli.Image> pics = List.of(new AgentCli.Image("image/png", "iVBORw0K"), new AgentCli.Image("image/jpeg", "/9j/4AAQ"));
+		AgentCli.Turn claude = new AgentCli.Turn(AgentCli.Kind.CLAUDE_CODE, "", null, "http://127.0.0.1:5/mcp", "t", Path.of("ws"), "sys", "what is this?", pics);
+		List<String> a = AgentCli.arguments(claude);
+		assertEquals("stream-json", a.get(a.indexOf("--input-format") + 1));
+		JsonObject line = JsonParser.parseString(AgentCli.userLine("what is this?", pics)).getAsJsonObject();
+		assertEquals("user", line.get("type").getAsString());
+		var content = line.getAsJsonObject("message").getAsJsonArray("content");
+		assertEquals("image", content.get(0).getAsJsonObject().get("type").getAsString());
+		assertEquals("image/jpeg", content.get(1).getAsJsonObject().getAsJsonObject("source").get("media_type").getAsString());
+		assertEquals("what is this?", content.get(2).getAsJsonObject().get("text").getAsString());
+		assertFalse(AgentCli.arguments(new AgentCli.Turn(AgentCli.Kind.CLAUDE_CODE, "", null, "u", "t", Path.of("ws"), "s", "p"))
+				.contains("--input-format"), "plain text without pictures, as before");
+
+		AgentCli.Turn codex = new AgentCli.Turn(AgentCli.Kind.CODEX, "", "th-1", "u", "t", Path.of("ws"), "s", "p", pics);
+		List<Path> files = AgentCli.writeImages(pics);
+		assertEquals(List.of("png", "jpg"), files.stream().map(f -> f.toString().replaceAll(".*\\.", "")).toList());
+		assertEquals(java.util.Base64.getDecoder().decode("iVBORw0K").length, java.nio.file.Files.size(files.get(0)));
+		List<String> c = AgentCli.arguments(codex, files);
+		assertEquals(files.get(1).toString(), c.get(c.lastIndexOf("--image") + 1));
+		assertTrue(c.indexOf("--image") < c.indexOf("resume"), "an exec option, before resume");
 	}
 }

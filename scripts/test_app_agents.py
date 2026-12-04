@@ -185,6 +185,11 @@ class App:
                     return round(f["value"], 4)
 
 
+def answer(events):
+    """The last thing said in a turn (a line of what the turn used may follow it)."""
+    return [e for e in events if e["kind"] != "usage"][-1]
+
+
 def check_turn(events, name, length):
     kinds = [e["kind"] for e in events]
     tools = [e for e in events if e["kind"] == "tool"]
@@ -192,7 +197,12 @@ def check_turn(events, name, length):
     assert [t["tool"] for t in tools] == ["design_status", "edit_components"], f"{name}: {events}"
     assert all(t["ok"] for t in tools), f"{name}: {tools}"
     assert not tools[0]["changed"] and tools[1]["changed"], f"{name}: only the edit changes the design: {tools}"
-    assert kinds[-1] == "claude" and length in events[-1]["text"], f"{name}: {events}"
+    # The answer is the last thing said; after it, a line of what the turn used (when the tool reports it).
+    said = answer(events)
+    assert said["kind"] == "claude" and length in said["text"], f"{name}: {events}"
+    used = [e["usage"] for e in events if e["kind"] == "usage"]
+    if name == "Claude Code":
+        assert kinds[-1] == "usage" and used[-1]["output"] > 0 and used[-1]["plan"], f"{name}: what it used: {events}"
 
 
 def main():
@@ -231,14 +241,14 @@ env_key = "STANDIN_KEY"
         check_turn(app.ask("Make the nose cone 500 mm long", design), "Claude Code", "500 mm")
         assert app.nose_length(design) == 0.5, app.nose_length(design)
         again = app.ask("Is it still 500 mm?", design)
-        assert again[-1]["kind"] == "claude" and "Still" in again[-1]["text"], again
+        assert answer(again)["kind"] == "claude" and "Still" in answer(again)["text"], again
         assert len(Claude.requests[-1]["messages"]) > 2, "the second message continues the same Claude Code session"
 
         app.call("app_assistant_settings", {"provider": "codex"})
         check_turn(app.ask("Make the nose cone 450 mm long", design), "Codex", "450 mm")
         assert app.nose_length(design) == 0.45, app.nose_length(design)
         again = app.ask("Is it still 450 mm?", design)
-        assert again[-1]["kind"] == "claude" and "Still" in again[-1]["text"], again
+        assert answer(again)["kind"] == "claude" and "Still" in answer(again)["text"], again
         assert len(Codex.requests[-1]["input"]) > len(Codex.requests[0]["input"]), "the second message continues the Codex thread"
 
         # Edits from either tool are ordinary undo steps.

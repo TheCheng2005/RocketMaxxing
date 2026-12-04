@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.anthropic.client.AnthropicClient;
+import com.anthropic.core.http.StreamResponse;
+import com.anthropic.helpers.BetaMessageAccumulator;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
 import com.anthropic.core.ObjectMappers;
@@ -20,14 +22,17 @@ import com.anthropic.models.beta.messages.BetaBase64ImageSource;
 import com.anthropic.models.beta.messages.BetaCacheControlEphemeral;
 import com.anthropic.models.beta.messages.BetaContentBlock;
 import com.anthropic.models.beta.messages.BetaContentBlockParam;
+import com.anthropic.models.beta.messages.BetaImageBlockParam;
 import com.anthropic.models.beta.messages.BetaMessage;
 import com.anthropic.models.beta.messages.BetaMessageParam;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
+import com.anthropic.models.beta.messages.BetaRawMessageStreamEvent;
 import com.anthropic.models.beta.messages.BetaStopReason;
 import com.anthropic.models.beta.messages.BetaTextBlockParam;
 import com.anthropic.models.beta.messages.BetaTool;
 import com.anthropic.models.beta.messages.BetaToolResultBlockParam;
 import com.anthropic.models.beta.messages.BetaToolUseBlock;
+import com.anthropic.models.beta.messages.BetaUsage;
 import com.anthropic.models.beta.messages.MessageCreateParams;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -79,7 +84,17 @@ final class Assistant {
 	private String endpointUrl, endpointToken;
 	private String lastState;
 
+	/** Pictures sent with one message: how many, and how large each may be (the API's own limit). */
+	static final int MAX_IMAGES = 10;
+	static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
+
 	private final List<BetaMessageParam> history = new ArrayList<>();
+	/** The answer as it is being written (the API connection streams it), and what the assistant is doing now. */
+	private final StringBuilder partial = new StringBuilder();
+	private String status = "";
+	private long turnStarted;
+	/** This turn's tokens so far, and the conversation's. */
+	private final Tally turnUse = new Tally(), totalUse = new Tally();
 	private final List<Map<String, Object>> events = new ArrayList<>();
 	private volatile boolean running;
 	private volatile boolean stopAsked;
@@ -227,6 +242,13 @@ final class Assistant {
 		out.put("running", running);
 		out.put("events", new ArrayList<>(events.subList(Math.max(0, Math.min(from, events.size())), events.size())));
 		out.put("next", events.size());
+		if (running) {
+			out.put("partial", partial.toString());
+			out.put("status", status);
+			out.put("elapsedMs", System.currentTimeMillis() - turnStarted);
+			out.put("turn", turnUse.map());
+		}
+		out.put("usage", totalUse.map());
 		return out;
 	}
 
@@ -237,6 +259,7 @@ final class Assistant {
 		history.clear();
 		events.clear();
 		session = null;
+		totalUse.clear();
 	}
 
 	void stop() {
@@ -255,8 +278,15 @@ final class Assistant {
 		};
 	}
 
-	/** Starts one turn: the team's message with what the app is showing, then Claude and the tools until it answers. */
 	synchronized void send(String text, String context) {
+		send(text, context, List.of());
+	}
+
+	/**
+	 * Starts one turn: the team's message (with any pictures) and what the app is showing, then Claude and the tools
+	 * until it answers.
+	 */
+	synchronized void send(String text, String context, List<AgentCli.Image> images) {
 		if (!enabled) {
 			throw new ToolException("The assistant is off. Turn it on in Settings.");
 		}
@@ -266,36 +296,78 @@ final class Assistant {
 		if (running) {
 			throw new ToolException("Still working on the last message.");
 		}
-		if (text == null || text.isBlank()) {
+		if ((text == null || text.isBlank()) && images.isEmpty()) {
 			throw new ToolException("Type a message first.");
 		}
+		check(images);
+		text = text == null || text.isBlank() ? "(the picture)" : text;
+		Map<String, Object> shown = images.isEmpty() ? null
+				: Map.of("images", images.stream().map(i -> "data:" + i.mediaType() + ";base64," + i.data()).toList());
 		AgentCli.Kind kind = AgentCli.Kind.of(provider);
 		if (kind != null) {
 			Path exe = AgentCli.find(kind);
 			if (exe == null) {
 				throw ToolException.system(kind.label + " is not installed on this computer (see Settings > Assistant).");
 			}
-			event("you", text, null);
-			running = true;
-			stopAsked = false;
+			event("you", text, shown);
+			begin();
 			String[] ep = endpoint();
 			String model = kind == AgentCli.Kind.CLAUDE_CODE ? claudeCodeModel : codexModel;
 			AgentCli.Turn turn = new AgentCli.Turn(kind, model, session, ep[0], ep[1], workspace(), system(),
-					(context == null ? "" : "[" + context + "]\n\n") + text);
+					(context == null ? "" : "[" + context + "]\n\n") + text, List.copyOf(images));
 			Thread t = new Thread(() -> runCli(turn, exe), "assistant");
 			t.setDaemon(true);
 			t.start();
 			return;
 		}
-		event("you", text, null);
+		event("you", text, shown);
 		turnStart = history.size();
-		history.add(BetaMessageParam.ofUser((context == null ? "" : "[" + context + "]\n\n") + text));
-		running = true;
-		stopAsked = false;
+		String words = (context == null ? "" : "[" + context + "]\n\n") + text;
+		if (images.isEmpty()) {
+			history.add(BetaMessageParam.ofUser(words));
+		} else {
+			List<BetaContentBlockParam> content = new ArrayList<>();
+			for (AgentCli.Image i : images) {
+				content.add(BetaContentBlockParam.ofImage(BetaImageBlockParam.builder().source(BetaBase64ImageSource.builder()
+						.data(i.data()).mediaType(BetaBase64ImageSource.MediaType.of(i.mediaType())).build()).build()));
+			}
+			content.add(BetaContentBlockParam.ofText(words));
+			history.add(BetaMessageParam.ofUserOfContentBlockParams(content));
+		}
+		begin();
 		String k = key(), m = model;
 		Thread t = new Thread(() -> run(k, m), "assistant");
 		t.setDaemon(true);
 		t.start();
+	}
+
+	/** A new turn: nothing written yet, nothing used yet, the clock started. */
+	private void begin() {
+		running = true;
+		stopAsked = false;
+		partial.setLength(0);
+		status = "Thinking";
+		turnStarted = System.currentTimeMillis();
+		turnUse.clear();
+	}
+
+	/** Pictures the API takes: PNG, JPEG, GIF or WebP, up to 5 MB each and ten per message. */
+	static void check(List<AgentCli.Image> images) {
+		if (images.size() > MAX_IMAGES) {
+			throw new ToolException("Up to " + MAX_IMAGES + " pictures in one message.");
+		}
+		for (AgentCli.Image i : images) {
+			if (!List.of("image/png", "image/jpeg", "image/gif", "image/webp").contains(i.mediaType())) {
+				throw new ToolException("Pictures are PNG, JPEG, GIF or WebP (not " + i.mediaType() + ").");
+			}
+			if (i.data().length() / 4L * 3 > MAX_IMAGE_BYTES) {
+				throw new ToolException("A picture is over 5 MB: send a smaller one (a screenshot of the part that matters).");
+			}
+		}
+	}
+
+	private synchronized void status(String s) {
+		status = s;
 	}
 
 	private void run(String key, String model) {
@@ -306,7 +378,12 @@ final class Assistant {
 					event("note", "Stopped.", null);
 					return;
 				}
-				BetaMessage reply = client.beta().messages().create(request(model));
+				BetaMessage reply = stream(client, model);
+				if (reply == null) {
+					event("note", "Stopped.", null);
+					return;
+				}
+				use(reply);
 				synchronized (this) {
 					history.add(reply.toParam()); // unchanged, thinking blocks included
 				}
@@ -318,6 +395,9 @@ final class Assistant {
 						}
 					});
 					b.toolUse().ifPresent(calls::add);
+				}
+				synchronized (this) {
+					partial.setLength(0); // now in the conversation as the answer's own events
 				}
 				BetaStopReason why = reply.stopReason().orElse(BetaStopReason.END_TURN);
 				if (why.equals(BetaStopReason.REFUSAL)) {
@@ -352,8 +432,78 @@ final class Assistant {
 			event("error", "The assistant stopped: " + e.getMessage(), null);
 			rollBack();
 		} finally {
-			running = false;
+			finish();
 		}
+	}
+
+	/**
+	 * One request, streamed: the answer shows as it is written. Returns the whole reply, or null when the team stopped it
+	 * part way (the part written is dropped, as a stopped answer is in Claude Code).
+	 */
+	private BetaMessage stream(AnthropicClient client, String model) {
+		BetaMessageAccumulator acc = BetaMessageAccumulator.create();
+		java.util.Optional<BetaMessage> started = java.util.Optional.empty();
+		status("Thinking");
+		try (StreamResponse<BetaRawMessageStreamEvent> s = client.beta().messages().createStreaming(request(model))) {
+			java.util.Iterator<BetaRawMessageStreamEvent> it = s.stream().iterator();
+			while (it.hasNext()) {
+				if (stopAsked) {
+					synchronized (this) {
+						partial.setLength(0);
+					}
+					// A stopped request is still billed for its prompt (and what it wrote, which the stream has not
+					// counted yet): its prompt goes in the usage.
+					started.ifPresent(m -> use(m));
+					return null;
+				}
+				BetaRawMessageStreamEvent e = acc.accumulate(it.next());
+				if (started.isEmpty()) {
+					started = e.messageStart().map(x -> x.message());
+				}
+				e.contentBlockStart().ifPresent(b -> {
+					if (b.contentBlock().isToolUse()) {
+						ToolDef def = server.tools().get(b.contentBlock().asToolUse().name());
+						status("Preparing " + (def == null ? b.contentBlock().asToolUse().name() : def.title()));
+					} else if (b.contentBlock().isText()) {
+						synchronized (this) {
+							if (partial.length() > 0) {
+								partial.append("\n\n");
+							}
+						}
+						status("Writing");
+					}
+				});
+				e.contentBlockDelta().flatMap(d -> d.delta().text()).ifPresent(t -> {
+					synchronized (this) {
+						partial.append(t.text());
+					}
+				});
+			}
+		}
+		return acc.message();
+	}
+
+	/** Adds a reply's tokens to the turn's and the conversation's. */
+	private synchronized void use(BetaMessage reply) {
+		BetaUsage u = reply.usage();
+		long in = u.inputTokens(), read = u.cacheReadInputTokens().orElse(0L), write = u.cacheCreationInputTokens().orElse(0L);
+		String m = reply.model().asString();
+		Double cost = Pricing.cost(m, in, u.outputTokens(), read, write);
+		turnUse.add(in, u.outputTokens(), read, write, cost, m);
+		totalUse.add(in, u.outputTokens(), read, write, cost, m);
+		turnUse.context = totalUse.context = in + read + write;
+	}
+
+	/** The turn is over: what it used goes in the conversation as one line, like Claude Code's cost line. */
+	private synchronized void finish() {
+		if (turnUse.requests > 0) {
+			Map<String, Object> u = turnUse.map();
+			u.put("durationMs", System.currentTimeMillis() - turnStarted);
+			event("usage", null, Map.of("usage", u));
+		}
+		partial.setLength(0);
+		status = "";
+		running = false;
 	}
 
 	/** One turn of Claude Code or Codex: the tool runs headless against the app's endpoint and reports as it goes. */
@@ -385,6 +535,16 @@ final class Assistant {
 						}
 					}
 				}
+
+				@Override
+				public void usage(AgentCli.Usage u) {
+					synchronized (Assistant.this) {
+						// Claude Code reports a cost even on a plan, worked out at API prices; Codex reports none.
+						turnUse.add(u.input(), u.output(), u.cacheRead(), u.cacheWrite(), u.cost(), u.model());
+						totalUse.add(u.input(), u.output(), u.cacheRead(), u.cacheWrite(), u.cost(), u.model());
+						turnUse.plan = totalUse.plan = true;
+					}
+				}
 			});
 			if (stopAsked) {
 				event("note", "Stopped.", null);
@@ -395,7 +555,7 @@ final class Assistant {
 			event("error", "Could not run " + turn.kind().label + ": " + e.getMessage(), null);
 		} finally {
 			process = null;
-			running = false;
+			finish();
 		}
 	}
 
@@ -453,7 +613,7 @@ final class Assistant {
 	private synchronized MessageCreateParams request(String model) {
 		MessageCreateParams.Builder b = MessageCreateParams.builder()
 				.model(model)
-				.maxTokens(16000L)
+				.maxTokens(64000L)
 				.systemOfBetaTextBlockParams(List.of(BetaTextBlockParam.builder().text(system())
 						.cacheControl(BetaCacheControlEphemeral.builder().build()).build()))
 				.outputConfig(BetaOutputConfig.builder().effort(BetaOutputConfig.Effort.MEDIUM).build())
@@ -541,6 +701,8 @@ final class Assistant {
 		params.add("arguments", JsonParser.parseString(input));
 		req.add("params", params);
 		String before = state();
+		ToolDef running = server.tools().get(call.name());
+		status("Running " + (running == null ? call.name() : running.title()));
 		JsonObject res;
 		try {
 			res = io.github.openrocketmcp.tools.Journal.as(label(provider), () -> server.handleLine(req.toString()));
@@ -661,5 +823,56 @@ final class Assistant {
 		}
 		String p = page.replaceAll("\\s+", " ").trim();
 		return design + "\n" + (p.length() > PAGE_LIMIT ? p.substring(0, PAGE_LIMIT) + "..." : p);
+	}
+
+	/** Tokens used, added up over a turn or a conversation, with the cost when every part of it has a price. */
+	static final class Tally {
+		int requests;
+		long input, output, cacheRead, cacheWrite;
+		/** The tokens the last request read (input, cache reads and writes): how full the context is. */
+		long context;
+		double cost;
+		boolean costUnknown;
+		/** Through Claude Code: a cost worked out at API prices that the plan covers. */
+		boolean plan;
+		final java.util.Set<String> models = new java.util.LinkedHashSet<>();
+
+		void add(long in, long out, long read, long write, Double c, String model) {
+			requests++;
+			input += in;
+			output += out;
+			cacheRead += read;
+			cacheWrite += write;
+			if (c == null) {
+				costUnknown = true;
+			} else {
+				cost += c;
+			}
+			if (model != null && !model.isBlank()) {
+				models.add(model);
+			}
+		}
+
+		void clear() {
+			requests = 0;
+			input = output = cacheRead = cacheWrite = context = 0;
+			cost = 0;
+			costUnknown = plan = false;
+			models.clear();
+		}
+
+		Map<String, Object> map() {
+			Map<String, Object> m = new LinkedHashMap<>();
+			m.put("requests", requests);
+			m.put("input", input);
+			m.put("output", output);
+			m.put("cacheRead", cacheRead);
+			m.put("cacheWrite", cacheWrite);
+			m.put("context", context);
+			m.put("cost", costUnknown || requests == 0 ? null : Math.round(cost * 1e6) / 1e6);
+			m.put("plan", plan);
+			m.put("models", List.copyOf(models));
+			return m;
+		}
 	}
 }

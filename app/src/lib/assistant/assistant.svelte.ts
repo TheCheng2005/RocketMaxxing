@@ -20,8 +20,25 @@ export interface AssistantSettings {
   settingsFile: string;
 }
 
+/** Tokens used (a turn's, or the conversation's), with the cost when every part of it has a price. */
+export interface Usage {
+  requests: number;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  /** The last request's whole prompt: how full the context is. */
+  context: number;
+  cost: number | null;
+  /** Through Claude Code on a Claude plan: the cost is at API prices, and the plan covers it. */
+  plan: boolean;
+  models: string[];
+  durationMs?: number;
+}
+
 export interface AssistantEvent {
-  kind: "you" | "claude" | "tool" | "error" | "note";
+  /** "local": a line the drawer adds itself (a slash command's answer); never sent. */
+  kind: "you" | "claude" | "tool" | "error" | "note" | "usage" | "local";
   text?: string;
   tool?: string;
   title?: string;
@@ -32,6 +49,18 @@ export interface AssistantEvent {
   standards?: boolean;
   result?: string;
   images?: string[];
+  /** A "usage" event's counts: what the turn that just ended used. */
+  usage?: Usage;
+}
+
+/** A picture to send: its bytes (pasted or dropped), or a file chosen on disk. */
+export interface Picture {
+  name: string;
+  mediaType?: string;
+  data?: string;
+  path?: string;
+  /** For the thumbnail. */
+  src?: string;
 }
 
 /** Claude Code or Codex on this computer, from their own status commands. */
@@ -71,6 +100,15 @@ export const assistant = $state({
   open: false,
   events: [] as AssistantEvent[],
   running: false,
+  /** The answer as it is being written, what it is doing, and for how long (while running). */
+  partial: "",
+  status: "",
+  elapsedMs: 0,
+  turn: null as Usage | null,
+  /** The whole conversation's usage. */
+  usage: null as Usage | null,
+  /** Messages sent in this session, oldest first (the up arrow in the box brings them back). */
+  sent: [] as string[],
 });
 
 let next = 0;
@@ -126,13 +164,20 @@ export async function configure(change: {
 }
 
 /** Sends a message with what the page shows; opens the drawer first when asked from a page (a target's menu, say). */
-export async function send(text: string, open = false) {
+export async function send(text: string, open = false, pictures: Picture[] = []) {
   if (open) assistant.open = true;
   const ok = await run(async () => {
     const page = pageContext();
-    await call("app_assistant_send", { text, ...(app.design ? { designId: app.design.designId } : {}), ...(page ? { page } : {}) });
+    const images = pictures.map((p) => (p.data ? { mediaType: p.mediaType, data: p.data } : { path: p.path }));
+    await call("app_assistant_send", {
+      text,
+      ...(app.design ? { designId: app.design.designId } : {}),
+      ...(page ? { page } : {}),
+      ...(images.length ? { images } : {}),
+    });
     return true;
   });
+  if (ok && text.trim() && assistant.sent[assistant.sent.length - 1] !== text) assistant.sent.push(text);
   if (ok) {
     assistant.running = true;
     poll();
@@ -147,6 +192,7 @@ export async function reset() {
   await run(async () => {
     await call("app_assistant_reset");
     assistant.events = [];
+    assistant.usage = null;
     next = 0;
   });
 }
@@ -164,9 +210,15 @@ async function pollOnce() {
 async function poll() {
   clearTimeout(timer);
   try {
-    const r = await call<{ events: AssistantEvent[]; running: boolean; next: number }>("app_assistant_poll", { from: next });
+    const r = await call<{ events: AssistantEvent[]; running: boolean; next: number; partial?: string; status?: string;
+      elapsedMs?: number; turn?: Usage; usage?: Usage }>("app_assistant_poll", { from: next });
     next = r.next;
     assistant.events.push(...r.events);
+    assistant.partial = r.partial ?? "";
+    assistant.status = r.status ?? "";
+    assistant.elapsedMs = r.elapsedMs ?? 0;
+    assistant.turn = r.turn ?? null;
+    if (r.usage) assistant.usage = r.usage;
     const changed = r.events.some((e) => e.changed);
     const standards = r.events.some((e) => e.standards);
     assistant.running = r.running;
@@ -179,5 +231,21 @@ async function poll() {
   } catch {
     assistant.running = false;
   }
-  if (assistant.running) timer = setTimeout(poll, 700);
+  // Often while an answer is being written, so it reads as it comes.
+  if (assistant.running) timer = setTimeout(poll, assistant.partial ? 250 : 500);
+}
+
+/** A line the drawer adds to the conversation itself (a slash command's answer); never sent to the assistant. */
+export function local(text: string) {
+  assistant.events.push({ kind: "local", text });
+}
+
+/** A token count as Claude Code shows it: 950, 12.3k, 1.2M. */
+export function tokens(n: number): string {
+  return n < 1000 ? String(n) : n < 1e6 ? `${(n / 1000).toFixed(n < 10000 ? 1 : 0)}k` : `${(n / 1e6).toFixed(1)}M`;
+}
+
+export function dollars(c: number | null | undefined): string {
+  if (c === null || c === undefined) return "";
+  return c < 0.01 ? `$${c.toFixed(4)}` : `$${c.toFixed(c < 1 ? 3 : 2)}`;
 }
