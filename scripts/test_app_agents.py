@@ -192,7 +192,12 @@ def check_turn(events, name, length):
     assert [t["tool"] for t in tools] == ["design_status", "edit_components"], f"{name}: {events}"
     assert all(t["ok"] for t in tools), f"{name}: {tools}"
     assert not tools[0]["changed"] and tools[1]["changed"], f"{name}: only the edit changes the design: {tools}"
-    assert kinds[-1] == "claude" and length in events[-1]["text"], f"{name}: {events}"
+    # The answer is the last thing said; after it, a line of what the turn used (when the tool reports it).
+    said = [e for e in events if e["kind"] != "usage"]
+    assert said[-1]["kind"] == "claude" and length in said[-1]["text"], f"{name}: {events}"
+    used = [e["usage"] for e in events if e["kind"] == "usage"]
+    if name == "Claude Code":
+        assert kinds[-1] == "usage" and used[-1]["output"] > 0 and used[-1]["plan"], f"{name}: what it used: {events}"
 
 
 def main():
