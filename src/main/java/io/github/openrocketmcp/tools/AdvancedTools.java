@@ -18,7 +18,7 @@ import io.github.openrocketmcp.standards.Standards;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
 
-/** Hybrid / liquid / tribrid program checks from the Launch Canada 2027 edicts. */
+/** Hybrid / liquid / tribrid program checks from the Launch Canada DTEG 2026 Supplement (section 4). */
 public final class AdvancedTools {
 	private AdvancedTools() {
 	}
@@ -29,8 +29,9 @@ public final class AdvancedTools {
 	}
 
 	public static void register(McpServer s, Context ctx) {
-		s.tool(new ToolDef("pressure_vessel", "Pressure vessel margins (LC 2027)",
-				"Check a tank, COPV or combustion chamber against the LC 2027 edicts: MEOP = relief valve set pressure; proof "
+		s.tool(new ToolDef("pressure_vessel", "Pressure vessel margins (Launch Canada)",
+				"Check a tank, COPV or combustion chamber against the DTEG 2026 Supplement 4.2: relief valve set at or below "
+						+ "MEOP and at most 0.6666 x proof; nominal operating pressure typically 70-90% of MEOP; proof "
 						+ ">= 1.5 x MEOP; metal burst >= 2 x MEOP x weld knockdown (>= 1.2, fully penetrated welds only); COPVs and "
 						+ "combustion chambers burst >= 4 x MEOP. Give burstPressure, or outerDiameter + wallThickness + "
 						+ "ultimateStrength (minimum literature value for the alloy and temper) for a thin-wall Barlow estimate.",
@@ -43,7 +44,8 @@ public final class AdvancedTools {
 						.bool("copv", "Composite-overwrapped vessel or combustion chamber (4 x MEOP rule).", false)
 						.bool("welded", "Fully penetrated welds on the pressure boundary.", false)
 						.num("weldKnockdown", "Weld knockdown factor (>= 1.2; justify type, material, joint, quality, source).", false)
-						.qty("proofPressure", "Planned proof (hydrostatic) test pressure.", false).build(),
+						.qty("proofPressure", "Planned proof (hydrostatic) test pressure.", false)
+						.qty("nominalPressure", "Nominal operating pressure (should be 70-90% of MEOP).", false).build(),
 				true, a -> {
 					Standards std = ctx.standards();
 					double meop = a.qty("meop", Dim.PRESSURE);
@@ -79,9 +81,22 @@ public final class AdvancedTools {
 						if (proof >= burst * 0.9) {
 							out.put("proofWarning", "proof pressure is within 10% of burst");
 						}
+						double relief = rule(std, "pressureVessels.reliefMaxFractionOfProof", 0.6666);
+						relief = Math.abs(relief - 2.0 / 3) < 1e-3 ? 2.0 / 3 : relief; // the rule's 0.6666 is 2/3 (proof = 1.5 x MEOP)
+						out.put("maxReliefSetPressure", Units.fmt(Math.min(meop, relief * proof), Dim.PRESSURE) + " (<= MEOP and <= "
+								+ Units.num(relief) + " x proof)");
+					}
+					if (a.has("nominalPressure")) {
+						double nom = a.qty("nominalPressure", Dim.PRESSURE);
+						double lo = rule(std, "pressureVessels.nominalFractionOfMeopMin", 0.7), hi = rule(std, "pressureVessels.nominalFractionOfMeopMax", 0.9);
+						double f = nom / meop;
+						out.put("nominalCheck", Units.num(100 * f) + "% of MEOP: " + (f > 1 ? "FAIL: above MEOP"
+								: f > hi ? "WARN: too close to MEOP, the relief valve may vent" : f < lo ? "low (typical is " + Units.num(100 * lo)
+										+ "-" + Units.num(100 * hi) + "%)" : "PASS"));
 					}
 					List<String> notes = new ArrayList<>();
-					notes.add("Use the minimum literature strength for the alloy and temper at the weakest point (edict).");
+					notes.add("Use the minimum specified strength for the alloy, temper or heat-affected zone at the weakest point "
+							+ "(Supplement 4.2.1).");
 					if (welded) {
 						notes.add("Report the weld knockdown factor with weld type, material, joint type, weld quality and source.");
 					}
@@ -90,12 +105,16 @@ public final class AdvancedTools {
 								+ "COTS tanks need no proof test if operated below 1/4 of burst.");
 					}
 					notes.add("Below 4 x MEOP, pressurize and depressurize remotely only (DTEG R2.2.32).");
+					notes.add("Test order (Supplement 4.3.2): hydrotest every tank and valve, 20 valve actuations at MEOP, pressurized "
+							+ "manual abort test, then cold flow and hot fire; a second hydrotest after the first hot fire is recommended.");
+					out.put("ref", std.ruleRef("pressureVessels"));
 					out.put("notes", notes);
 					return out;
 				}));
 
-		s.tool(new ToolDef("advanced_probation", "Advanced probation level and AASI (LC 2027)",
-				"Probation level for hybrid / liquid / tribrid entries from the total volume of gaseous and liquid pressurants and "
+		s.tool(new ToolDef("advanced_probation", "Advanced probation level and AASI (Launch Canada)",
+				"Advanced (APL) or static (SPL) probationary level for hybrid / liquid / tribrid entries (DTEG 2026 Supplement "
+						+ "4.5, 6.1; APL-1 / SPL-1 in 2027, APL-2/3 proposed for 2028) from the total volume of gaseous and liquid pressurants and "
 						+ "propellants (GLPP: ullage, pressurant, oxidizer, fuel; not solid fuel), the static-fire Isp needed to come to "
 						+ "competition, and the Altitude Adjusted Specific Impulse AASI = min(1, actual/target altitude) x static-fire "
 						+ "Isp with whether it clears the level.",
@@ -108,13 +127,15 @@ public final class AdvancedTools {
 						.qty("actualAltitude", "Altitude actually reached.", false)
 						.qty("predictedAltitude", "Predicted altitude (overshoot check).", false)
 						.bool("stagedOrCluster", "Two-stage or clustered vehicle (impulse caps apply).", false)
-						.qty("vehicleTotalImpulse", "Total impulse of all motors (two-stage / cluster cap).", false).build(),
+						.qty("vehicleTotalImpulse", "Total impulse of all motors (two-stage / cluster cap).", false)
+						.bool("staticTest", "Static / tech development entry (SPL levels, no flight).", false).build(),
 				true, a -> {
 					Standards std = ctx.standards();
 					JsonArray levels = std.rules().has("probationLevels") ? std.rules().getAsJsonArray("probationLevels") : null;
 					if (levels == null) {
 						throw new ToolException("The active rule set has no probation levels (use launch-canada-2027).");
 					}
+					boolean stat = a.bool("staticTest", false);
 					double v = a.positive("glppVolume", Dim.VOLUME);
 					JsonObject level = null;
 					for (JsonElement e : levels) {
@@ -136,16 +157,28 @@ public final class AdvancedTools {
 					double minIsp = Units.toSi(level.get("minStaticFireIsp").getAsString(), Dim.TIME);
 					Map<String, Object> out = new LinkedHashMap<>();
 					out.put("glppVolume", Units.fmt(v, Dim.VOLUME) + " (" + Units.num(v * 1000) + " L)");
-					out.put("probationLevel", level.get("level").getAsString() + " (" + level.get("glppMin").getAsString()
-							+ (level.has("glppMax") ? " - " + level.get("glppMax").getAsString() : "+") + " GLPP)");
+					String name = level.get("level").getAsString();
+					out.put("probationLevel", (stat ? name.replace("APL", "SPL") : name) + " (" + level.get("glppMin").getAsString()
+							+ (level.has("glppMax") ? " - " + level.get("glppMax").getAsString() : "+") + " GLPP"
+							+ (level.has("status") ? "; " + level.get("status").getAsString() : "") + ")");
+					List<String> notes = new ArrayList<>();
 					if (v < Units.toSi("2 L", Dim.VOLUME)) {
-						out.put("note", "Below 2 L GLPP; the edicts' levels start at 2 L (2 L is the recommended first entry).");
+						notes.add("Below 2 L GLPP is allowed, but only a successful " + (stat ? "test fire" : "flight")
+								+ " with a 2-8 L tank removes the level-1 limit (2 L is the recommended first entry).");
+					}
+					if (!name.endsWith("-1")) {
+						notes.add("Only level 1 applies in 2027: above 8 L, submit prior evidence (static-fire logs with impulse and "
+								+ "propellant/pressurant masses" + (stat ? "" : ", verified flight altitude records") + ") by the first "
+								+ "Range Safety Report; the 2027 interim static-fire Isp minimums by volume still apply.");
+					}
+					if (!stat && name.endsWith("-1") && a.bool("stagedOrCluster", false)) {
+						notes.add("No mixed-propulsion two-stage vehicles while on APL-1.");
 					}
 					out.put("minStaticFireIspToCompete", Units.num(minIsp) + " s");
 					if (!Double.isNaN(isp)) {
 						out.put("staticFireIsp", Units.num(isp) + " s -> " + (isp >= minIsp ? "meets" : "BELOW") + " the requirement to come to competition");
 					}
-					if (level.has("stagedOrClusterMaxImpulse") && a.bool("stagedOrCluster", false)) {
+					if (!stat && level.has("stagedOrClusterMaxImpulse") && a.bool("stagedOrCluster", false)) {
 						double cap = Units.toSi(level.get("stagedOrClusterMaxImpulse").getAsString(), Dim.IMPULSE);
 						out.put("stagedOrClusterImpulseCap", Units.fmt(cap, Dim.IMPULSE));
 						if (a.has("vehicleTotalImpulse")) {
@@ -159,14 +192,20 @@ public final class AdvancedTools {
 						out.put("aasi", Units.num(aasi) + " s = min(1, " + Units.num(act / tgt) + ") x " + Units.num(isp) + " s");
 						if (level.has("aasiToAdvance")) {
 							double need = Units.toSi(level.get("aasiToAdvance").getAsString(), Dim.TIME);
-							boolean over50 = act > 0.5 * tgt;
-							boolean overshoot = a.has("predictedAltitude") && act > 1.25 * a.qty("predictedAltitude", Dim.DISTANCE);
-							out.put("clearsLevel", aasi > need && over50 && !overshoot ? "yes (with a successful recovery)"
-									: "no: needs AASI > " + Units.num(need) + " s, altitude > 50% of target"
-											+ (a.has("predictedAltitude") ? " and <= 25% over prediction" : "") + ", and recovery");
+							// Supplement 4.5: a successful flight and recovery reaching 50-125% of the predicted altitude.
+							double pred = a.has("predictedAltitude") ? a.qty("predictedAltitude", Dim.DISTANCE) : tgt;
+							boolean inRange = act >= 0.5 * pred && act <= 1.25 * pred;
+							out.put("clearsLevel", aasi > need && inRange ? "yes (with a successful recovery)"
+									: "no: needs AASI > " + Units.num(need) + " s, an altitude between 50% and 125% of the "
+											+ (a.has("predictedAltitude") ? "predicted" : "target (give predictedAltitude)")
+											+ " altitude, and a successful recovery");
 						}
 					}
-					out.put("ref", "LC 2027 Edicts: Advanced Probationary Levels");
+					if (!notes.isEmpty()) {
+						out.put("notes", notes);
+					}
+					out.put("ref", std.rules().has("probationLevelsRef") ? std.rules().get("probationLevelsRef").getAsString()
+							: "Launch Canada probationary levels");
 					return out;
 				}));
 	}

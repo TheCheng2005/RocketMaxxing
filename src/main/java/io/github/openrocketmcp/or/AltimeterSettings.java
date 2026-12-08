@@ -16,6 +16,7 @@ import info.openrocket.core.rocketcomponent.FlightConfigurationId;
 import info.openrocket.core.rocketcomponent.RecoveryDevice;
 import info.openrocket.core.rocketcomponent.RingComponent;
 import info.openrocket.core.rocketcomponent.RocketComponent;
+import info.openrocket.core.rocketcomponent.SymmetricComponent;
 import info.openrocket.core.simulation.FlightDataBranch;
 import info.openrocket.core.simulation.FlightDataType;
 import info.openrocket.core.simulation.FlightEvent;
@@ -36,7 +37,7 @@ public final class AltimeterSettings {
 	public record Options(double backupDelay, double backupMainOffset, double baroMach, double lockoutMargin) {
 	}
 
-	public static Map<String, Object> sheet(Simulation sim, Options o, double bayVolume, String bayName, Path card)
+	public static Map<String, Object> sheet(Simulation sim, Options o, double bayVolume, RocketComponent bay, Path card)
 			throws IOException {
 		FlightConfigurationId fcid = sim.getFlightConfigurationId();
 		FlightDataBranch main = sim.getSimulatedData().getBranch(0);
@@ -156,7 +157,8 @@ public final class AltimeterSettings {
 				+ "if you can (one firmware bug cannot take out both)");
 		out.put("altimeters", alt);
 		if (bayVolume > 0) {
-			out.put("staticPorts", Avionics.staticPorts(bayVolume) + (bayName == null ? "" : " (" + bayName + ")"));
+			out.put("staticPorts", Avionics.staticPorts(bayVolume, bay == null ? Double.NaN : airframeDiameter(bay),
+					bay == null ? Double.NaN : bay.getLength()) + (bay == null ? "" : " (" + bay.getName() + ")"));
 		} else {
 			out.put("staticPorts", "no avionics bay found: pass bay (the coupler) or bayVolume to size the ports");
 		}
@@ -182,6 +184,16 @@ public final class AltimeterSettings {
 			if (alt[i - 1] >= h && alt[i] < h) {
 				double f = (alt[i - 1] - h) / (alt[i - 1] - alt[i]);
 				return br.time[i - 1] + f * (br.time[i] - br.time[i - 1]);
+			}
+		}
+		return Double.NaN;
+	}
+
+	/** Outside diameter of the airframe around the bay: the tube a coupler sits in, or the bay itself. */
+	static double airframeDiameter(RocketComponent bay) {
+		for (RocketComponent c = bay; c != null; c = c.getParent()) {
+			if (c instanceof SymmetricComponent sc) {
+				return 2 * Math.max(sc.getForeRadius(), sc.getAftRadius());
 			}
 		}
 		return Double.NaN;

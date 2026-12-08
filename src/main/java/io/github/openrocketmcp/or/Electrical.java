@@ -14,6 +14,7 @@ import info.openrocket.core.simulation.FlightDataBranch;
 import info.openrocket.core.simulation.FlightDataType;
 import info.openrocket.core.simulation.FlightEvent;
 import io.github.openrocketmcp.mcp.ToolException;
+import io.github.openrocketmcp.standards.Standards;
 import io.github.openrocketmcp.units.Dim;
 import io.github.openrocketmcp.units.Units;
 
@@ -45,6 +46,38 @@ public final class Electrical {
 		double total() {
 			return pad + flight + recovery;
 		}
+	}
+
+	/**
+	 * Battery limits from the rule set (Launch Canada, DTEG 2026 Supplement 1.2.6): energy per battery and per vehicle
+	 * (W·h), and installed capacity at most {@code maxRatio} x the energy needed. NaN = no limit.
+	 */
+	public record Limits(double maxBatteryWh, double maxVehicleWh, double maxRatio, String ref) {
+		public static final Limits NONE = new Limits(Double.NaN, Double.NaN, Double.NaN, "");
+
+		public static Limits of(Standards std) {
+			return new Limits(std.rule("batteries.maxEnergyPerBatteryWh", Dim.DIMENSIONLESS),
+					std.rule("batteries.maxEnergyPerVehicleWh", Dim.DIMENSIONLESS), std.rule("batteries.maxCapacityToRequired", Dim.DIMENSIONLESS),
+					std.ruleRef("batteries"));
+		}
+	}
+
+	/** Rated energy of a circuit's battery, W·h. */
+	public static double energyWh(Circuit c) {
+		return c.voltage() * c.capacity();
+	}
+
+	/** All the batteries' energy against the per-vehicle limit; null without a limit. */
+	public static Map<String, Object> vehicleEnergy(List<Circuit> circuits, Limits lim) {
+		if (Double.isNaN(lim.maxVehicleWh())) {
+			return null;
+		}
+		double wh = circuits.stream().mapToDouble(Electrical::energyWh).sum();
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put("total", Units.num(wh) + " Wh in " + circuits.size() + " batteries");
+		m.put("limit", "<= " + Units.num(lim.maxVehicleWh()) + " Wh per vehicle (" + lim.ref() + ")");
+		m.put("status", wh <= lim.maxVehicleWh() + 1e-9 ? "PASS" : "FAIL");
+		return m;
 	}
 
 	public static List<Circuit> circuits(JsonArray arr) {
@@ -102,6 +135,11 @@ public final class Electrical {
 	 * channel fires against the brownout voltage.
 	 */
 	public static List<Map<String, Object>> power(List<Circuit> circuits, Pyro pyro, Durations d, double derating) {
+		return power(circuits, pyro, d, derating, Limits.NONE);
+	}
+
+	/** As above, also against the rule set's battery energy limits. */
+	public static List<Map<String, Object>> power(List<Circuit> circuits, Pyro pyro, Durations d, double derating, Limits lim) {
 		List<Map<String, Object>> out = new ArrayList<>();
 		for (Circuit c : circuits) {
 			Map<String, Object> m = new LinkedHashMap<>();
@@ -120,6 +158,17 @@ public final class Electrical {
 			} else if (needed > 0.7 * usable) {
 				status = "WARN";
 				issues.add("less than 30% to spare: a delay on the pad or a long search uses it up");
+			}
+			double wh = energyWh(c);
+			m.put("energy", Units.num(wh) + " Wh (" + Units.num(c.voltage()) + " V x " + Units.num(c.capacity() * 1000) + " mAh)");
+			if (wh > lim.maxBatteryWh() + 1e-9) {
+				status = "FAIL";
+				issues.add("above the " + Units.num(lim.maxBatteryWh()) + " Wh per battery limit (" + lim.ref() + ")");
+			}
+			if (needed > 0 && c.capacity() > lim.maxRatio() * needed * (1 + 1e-9)) {
+				status = "FAIL";
+				issues.add("installed capacity is " + Units.num(c.capacity() / needed) + " x what it needs; at most "
+						+ Units.num(lim.maxRatio()) + " x (" + lim.ref() + "): a smaller battery, not one sized for the whole launch window");
 			}
 			if (c.pyroChannels() > 0) {
 				double r = c.internalResistance() + pyro.matchResistance() + pyro.wiringResistance();

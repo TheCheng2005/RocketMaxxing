@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import info.openrocket.core.document.Simulation;
+import info.openrocket.core.rocketcomponent.RocketComponent;
+import info.openrocket.core.rocketcomponent.SymmetricComponent;
 import io.github.openrocketmcp.standards.Standards;
 
 /** Altimeter settings from the flight: backups, Mach lockout, static ports and the card. */
@@ -24,7 +26,8 @@ class AltimeterSettingsTest {
 		Designs.Design d = new Designs().open(Path.of("docs/examples/maple-10k.ork"));
 		Simulation sim = Sims.prepare(d, null, null, Sims.Overrides.none(), Standards.defaults(), false);
 		Sims.run(sim);
-		Map<String, Object> out = AltimeterSettings.sheet(sim, OPTS, 0.002, "bay", tmp.resolve("card.md"));
+		RocketComponent bay = ElectronicsSummary.bay(d.doc.getRocket());
+		Map<String, Object> out = AltimeterSettings.sheet(sim, OPTS, 0.002, bay, tmp.resolve("card.md"));
 		String lock = ((Map<String, Object>) out.get("lockout")).get("machLockout").toString();
 		SensorSim.Trace tr = SensorSim.trace(sim, null, 200, 0, 0);
 		double expected = Math.ceil(SensorSim.baroWindow(tr, 0.7)[1] + 1);
@@ -35,7 +38,11 @@ class AltimeterSettingsTest {
 		assertTrue(main.containsKey("simulated"), "matched to its simulated opening");
 		Map<String, Object> drogue = ch.stream().filter(c -> c.get("device").equals("Drogue")).findFirst().orElseThrow();
 		assertEquals("apogee + 1 s", drogue.get("backup"));
-		assertTrue(out.get("staticPorts").toString().startsWith("bay volume 122 in3"), out.get("staticPorts").toString());
+		String ports = out.get("staticPorts").toString();
+		assertTrue(ports.startsWith("bay volume 122 in3"), ports);
+		// DTEG 2026 Supplement 1.2.2: d >= D sqrt(L) 0.0016 / sqrt(n), inches
+		double dIn = 2 * ((SymmetricComponent) bay.getParent()).getForeRadius() / 0.0254, lIn = bay.getLength() / 0.0254;
+		assertTrue(ports.contains(String.format(java.util.Locale.ROOT, "%.3f in for 4", dIn * Math.sqrt(lIn) * 0.0016 / 2)), ports);
 		String card = Files.readString(tmp.resolve("card.md"));
 		assertTrue(card.contains("| Drogue | apogee | apogee + 1 s |") && card.contains("Mach lockout"), card);
 	}

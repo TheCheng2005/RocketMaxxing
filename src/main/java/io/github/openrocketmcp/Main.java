@@ -106,7 +106,7 @@ public final class Main {
 			  there are rule failures to fix first or when the user is in a hurry; never the same one twice. When someone
 			  is new or asks what you can do, call capabilities and introduce the few features that fit their project.
 			- Team standards (safety factors, pin ratings, launch site) and the competition rule set (default Launch Canada
-			  2027: DTEG R4 + 2027 edicts) drive checks; see get_standards. Ask the team to set launchSite.altitudeMsl.
+			  2027: DTEG R4 + DTEG 2026 Supplement + 2027 edicts) drive checks; see get_standards. Ask the team to set launchSite.altitudeMsl.
 			- generate_report writes a design-review package (Markdown, stability plots, CSV).
 			- Edits are in memory until save_design. Propose design changes and confirm before saving over the team's file.
 			- Numbers are estimates (OpenRocket Barrowman aerodynamics, ideal-gas BP, Knacke opening loads). Say which values are

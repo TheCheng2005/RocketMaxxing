@@ -178,7 +178,7 @@ Connectors are mass components marked as recovery hardware, so they count in the
 
 <sub>Tools Claude uses: `check_requirements`</sub>
 
-> **No failures; 5 warning(s).** Every check cites its rule, and there is a checklist of 15 things to verify by hand (electronics, radio, structures, operations).
+> **No failures; 5 warning(s).** Every check cites its rule, and there is a checklist of 25 things to verify by hand (electronics, radio, structures, operations).
 
 |  | Check | Value | Rule |
 |---|---|---|---|
@@ -189,11 +189,11 @@ Connectors are mass components marked as recovery hardware, so they count in the
 | WARN | Maximum Mach number | 1.156 |  |
 | PASS | Simulated launch angle | 6 deg | R10.1.1 |
 | PASS | Rail departure velocity | 41.48 m/s (136.1 ft/s) | R10.2.1 |
-| PASS | Thrust-to-weight at liftoff (avg thrust / liftoff weight) | 10.64 | R10.2.2, R3.1.2, R3.1.3; 2027 Edicts (Advanced Specific) |
+| PASS | Thrust-to-weight at liftoff (avg thrust / liftoff weight) | 10.64 | R10.2.2, R3.1.2, R3.1.3; DTEG 2026 Supplement 4.1 (hybrid/liquid/tribrid: 8 in 2027, 10 in 2028, two-stage 10) |
 | PASS | Ascent stability (minimum, rail exit to apogee while airspeed > 100 ft/s) | 3.636 cal at t=0.345 s, Mach 0.1227; angle of attack 3.1 deg there (wind / rail exit): OpenRocket's CP moves forward at high angle of attack. Zero-AoA margin: 4.123 cal | R10.3.1, R10.4.1 |
 | PASS | Ascent stability in 8.333 m/s (27.34 ft/s) wind (minimum, rail exit to apogee while airspeed > 100 ft/s) | 2.525 cal at t=0.345 s, Mach 0.1275; angle of attack 12.26 deg there (wind / rail exit): OpenRocket's CP moves forward at high angle of attack. Zero-AoA margin: 4.124 cal | R10.3.1, R10.4.1 |
 | PASS | Fin flutter margin (Fins, Carbon fiber) | 2.483 at 931.3 m (3055 ft), 389.1 m/s (1276 ft/s) | Team standard |
-| PASS | Length-to-diameter ratio | 21.89 | 2027 Edicts, Stability: L:D Ratio |
+| PASS | Length-to-diameter ratio | 21.89 | DTEG 2026 Supplement 1.1.1 |
 
 ### 14. "Simulate the flight and plot it."
 
@@ -354,7 +354,7 @@ Paint and primer,90,estimated,no,Upper airframe
 
 <sub>Tools Claude uses: `design_status`</sub>
 
-> **In progress: 2 thing(s) to set up, 6 warning(s).** Launch Canada 2027: DTEG Revision 4 + LC 2027 DTEG and R&R Edicts (to become DTEG R5): No failures; 5 warning(s).
+> **In progress: 2 thing(s) to set up, 6 warning(s).** Launch Canada 2027: DTEG Revision 4 + DTEG 2026 Supplement (Rev 2, 5 Dec 2026) + LC 2027 Edicts: No failures; 5 warning(s).
 
 | Area | Status | Finding |
 |---|---|---|
@@ -620,11 +620,11 @@ The ±16 g part comes within 5% of clipping at motor start, so a hotter motor or
 
 | Circuit | Needs | Usable | Runs for |  |
 |---|---|---|---|---|
-| Primary altimeter (9 V alkaline) | 48.53 mAh (12 mA for 4.044 h) | 440 mAh usable (550 mAh x 0.8) | 36.67 h on the pad and after | PASS |
-| Backup altimeter (2S LiPo 300 mAh) | 48.53 mAh (12 mA for 4.044 h) | 240 mAh usable (300 mAh x 0.8) | 20 h on the pad and after | PASS |
+| Primary altimeter (2S LiPo 130 mAh) | 48.53 mAh (12 mA for 4.044 h) | 104 mAh usable (130 mAh x 0.8) | 8.667 h on the pad and after | PASS |
+| Backup altimeter (2S LiPo 120 mAh) | 48.53 mAh (12 mA for 4.044 h) | 96 mAh usable (120 mAh x 0.8) | 8 h on the pad and after | PASS |
 | GPS tracker (1S LiPo 500 mAh) | 363.9 mAh (90 mA for 4.044 h) | 400 mAh usable (500 mAh x 0.8) | 4.444 h on the pad and after | WARN |
 
-E-match: 2.5 A through each e-match (1.6 ohm match, 1.7 ohm battery, 0.3 ohm wiring); the battery holds 4.75 V (from 9 V) while firing.
+E-match: 3.364 A through each e-match (1.6 ohm match, 0.3 ohm battery, 0.3 ohm wiring); the battery holds 6.391 V (from 7.4 V) while firing.
 
 > Link: 915 MHz, 20 dBm, antennas 2.15 / 2.15 dBi, receiver -123 dBm, losses 3 dB: 144.3 dB to spend on the path.
 

@@ -53,6 +53,40 @@ class ElectricalTest {
 	}
 
 	@Test
+	void launchCanadaBatteryLimits() {
+		// DTEG 2026 Supplement 1.2.6: <= 10 Wh per battery, <= 25 Wh per vehicle, capacity <= 3 x needed.
+		Electrical.Limits lim = Electrical.Limits.of(Standards.defaults());
+		assertEquals(10, lim.maxBatteryWh());
+		Electrical.Durations d = new Electrical.Durations(7200, 100, 7100); // 4 h: 12 mA needs 48 mAh
+		Electrical.Circuit small = new Electrical.Circuit("2S 130", "", 7.4, 0.13, 0.3, 0.012, 2, 4);
+		Electrical.Circuit nineVolt = new Electrical.Circuit("9 V", "", 9, 0.55, 1.7, 0.012, 2, 4);
+		Electrical.Circuit big = new Electrical.Circuit("3S 2200", "", 11.1, 2.2, 0.02, 1.0, 0, Double.NaN);
+		List<Map<String, Object>> rows = Electrical.power(List.of(small, nineVolt, big), PYRO, d, 0.8, lim);
+		assertEquals("PASS", rows.get(0).get("status"), rows.get(0).toString());
+		assertTrue(rows.get(0).get("energy").toString().startsWith("0.962 Wh"), rows.get(0).toString());
+		assertEquals("FAIL", rows.get(1).get("status"));
+		assertTrue(rows.get(1).get("issues").toString().contains("11.46 x what it needs"), rows.get(1).toString());
+		assertEquals("FAIL", rows.get(2).get("status"));
+		assertTrue(rows.get(2).get("issues").toString().contains("10 Wh per battery"), rows.get(2).toString());
+		Map<String, Object> total = Electrical.vehicleEnergy(List.of(big, big), lim);
+		assertEquals("FAIL", total.get("status"), "48.8 Wh > 25 Wh");
+		assertEquals(null, Electrical.vehicleEnergy(List.of(big), Electrical.Limits.NONE));
+		assertEquals("PASS", Electrical.power(List.of(nineVolt), PYRO, d, 0.8).get(0).get("status"), "no limits without the rule set");
+	}
+
+	@Test
+	void theTeamDefaultsMeetTheLaunchCanadaLimits() {
+		Standards std = Standards.defaults();
+		var circuits = ElectronicsSummary.circuits(std);
+		var d = new Electrical.Durations(7200, 160, 7200);
+		for (Map<String, Object> row : Electrical.power(circuits, ElectronicsSummary.pyro(std, Double.NaN, Double.NaN), d,
+				ElectronicsSummary.derating(std), Electrical.Limits.of(std))) {
+			assertTrue(!"FAIL".equals(row.get("status")), row.toString());
+		}
+		assertEquals("PASS", Electrical.vehicleEnergy(circuits, Electrical.Limits.of(std)).get("status"));
+	}
+
+	@Test
 	void theTeamDefaultsParse() {
 		var pw = Standards.defaults().data().getAsJsonObject("electronics").getAsJsonObject("power");
 		assertEquals(3, Electrical.circuits(pw.getAsJsonArray("circuits")).size());

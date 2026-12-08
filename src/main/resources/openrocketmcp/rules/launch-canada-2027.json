@@ -1,7 +1,7 @@
 {
   "id": "launch-canada-2027",
-  "name": "Launch Canada 2027: DTEG Revision 4 + LC 2027 DTEG and R&R Edicts (to become DTEG R5)",
-  "note": "Thresholds from DTEG R4 and the LC 2027 edicts. Edicts take precedence where they differ; final R5 wording may change but the rules and intent will not (edicts preamble). Always verify against the current official documents.",
+  "name": "Launch Canada 2027: DTEG Revision 4 + DTEG 2026 Supplement (Rev 2, 5 Dec 2026) + LC 2027 Edicts",
+  "note": "Thresholds from DTEG R4, the DTEG 2026 Supplement (Revision 2, 5 December 2026) and the LC 2027 edicts. The supplement is used with DTEG R4 until the revised guide is published and takes precedence where they differ. Always verify against the current official documents.",
   "launchAngleFromVertical": {
     "nominal": "6 deg",
     "tolerance": "1 deg",
@@ -27,7 +27,7 @@
     "recommendedBasic": 12,
     "stagedBoosterMin": 10,
     "stagedSustainerMin": 5,
-    "ref": "R10.2.2, R3.1.2, R3.1.3; 2027 Edicts (Advanced Specific)",
+    "ref": "R10.2.2, R3.1.2, R3.1.3; DTEG 2026 Supplement 4.1 (hybrid/liquid/tribrid: 8 in 2027, 10 in 2028, two-stage 10)",
     "advancedMinByYear": {
       "2027": 8,
       "2028": 10
@@ -88,24 +88,24 @@
   "lengthToDiameter": {
     "max": 45,
     "recommendedMax": 25,
-    "ref": "2027 Edicts, Stability: L:D Ratio"
+    "ref": "DTEG 2026 Supplement 1.1.1"
   },
   "dampingRatio": {
     "min": 0.03,
     "max": 0.5,
     "recommendedMin": 0.05,
     "recommendedMax": 0.3,
-    "ref": "2027 Edicts, Stability: Damping ratio"
+    "ref": "DTEG 2026 Supplement 1.1.2"
   },
   "staticMarginPercentLength": {
     "min": 10,
     "window": "rail exit to twice the burn duration of each stage",
-    "ref": "2027 Edicts, Stability: Static Margin (10% of body length)"
+    "ref": "DTEG 2026 Supplement 1.1.3"
   },
   "railButtons": {
     "metalProhibited": true,
     "recommendedMaterial": "Delrin",
-    "ref": "2027 Edicts, Structures"
+    "ref": "DTEG 2026 Supplement 1.3.3"
   },
   "avionicsMachConcentric": {
     "value": 0.7,
@@ -113,46 +113,54 @@
   },
   "srad": {
     "minStaticFireIsp": "100 s",
-    "ref": "2027 Edicts, Advanced Probationary Levels"
+    "ref": "DTEG 2026 Supplement 4.5.1, 4.5.2"
   },
   "popTests": {
-    "ref": "2027 Edicts, Operations: Assembly Dress Rehearsal"
+    "ref": "DTEG 2026 Supplement 1.4.2, 1.4.3"
   },
   "pressureVessels": {
     "proofFactor": 1.5,
     "burstFactor": 2.0,
     "minWeldKnockdown": 1.2,
     "copvBurstFactor": 4.0,
-    "ref": "2027 Edicts, Advanced Specific: Pressure Vessels"
+    "ref": "DTEG 2026 Supplement 4.2",
+    "reliefMaxFractionOfProof": 0.6666,
+    "nominalFractionOfMeopMin": 0.7,
+    "nominalFractionOfMeopMax": 0.9,
+    "copvCotsNoProofBelowBurstFraction": 0.25
   },
   "probationLevels": [
     {
-      "level": "PL1",
+      "level": "APL-1",
       "glppMin": "2 L",
       "glppMax": "8 L",
       "stagedOrClusterMaxImpulse": "15000 Ns",
       "minStaticFireIsp": "100 s",
-      "aasiToAdvance": "100 s"
+      "aasiToAdvance": "100 s",
+      "status": "2027"
     },
     {
-      "level": "PL2",
+      "level": "APL-2",
       "glppMin": "8 L",
       "glppMax": "20 L",
       "stagedOrClusterMaxImpulse": "40000 Ns",
       "minStaticFireIsp": "100 s",
-      "aasiToAdvance": "145 s"
+      "aasiToAdvance": "145 s",
+      "status": "proposed for 2028"
     },
     {
-      "level": "PL3",
+      "level": "APL-3",
       "glppMin": "20 L",
       "glppMax": "32 L",
       "minStaticFireIsp": "145 s",
-      "aasiToAdvance": "170 s"
+      "aasiToAdvance": "170 s",
+      "status": "proposed for 2028"
     },
     {
       "level": "Cleared",
       "glppMin": "32 L",
-      "minStaticFireIsp": "170 s"
+      "minStaticFireIsp": "170 s",
+      "status": "2028 (2027: 170 s interim minimum above 32 L)"
     }
   ],
   "fillToFire": {
@@ -169,23 +177,77 @@
       "maxAbort": "15 min",
       "recommendedAbort": "8 min"
     },
-    "ref": "2027 Edicts, Fill to Fire Times"
+    "ref": "DTEG 2026 Supplement 4.4, 6.2.2"
+  },
+  "staticPorts": {
+    "minPorts": 3,
+    "holeCoefficient": 0.0016,
+    "formula": "each hole diameter (in) >= airframe diameter (in) x sqrt(bay length, in) x 0.0016 / sqrt(ports)",
+    "ref": "DTEG 2026 Supplement 1.2.2"
+  },
+  "rfTransparentAvionics": {
+    "ref": "DTEG 2026 Supplement 1.2.1"
+  },
+  "batteries": {
+    "maxEnergyPerBatteryWh": 10,
+    "maxEnergyPerVehicleWh": 25,
+    "maxCapacityToRequired": 3,
+    "armedDuration": "2 h",
+    "ref": "DTEG 2026 Supplement 1.2.6"
+  },
+  "recoveryProbation": {
+    "levels": [
+      {
+        "level": "RPL-1",
+        "plannedApogeeAbove": "6100 m",
+        "priorFlightMin": "1524 m",
+        "priorFlightMax": "6100 m",
+        "status": "2027"
+      },
+      {
+        "level": "RPL-2",
+        "plannedApogeeAbove": "12200 m",
+        "priorFlightMin": "6100 m",
+        "priorFlightMax": "12200 m",
+        "status": "after the comment period"
+      },
+      {
+        "level": "RPL-3",
+        "plannedApogeeAbove": "15240 m",
+        "priorFlightMin": "12200 m",
+        "priorFlightMax": "15240 m",
+        "status": "after the comment period"
+      }
+    ],
+    "proof": "full CSV altitude data of a fully nominal recovery, by the first Range Safety Report",
+    "ref": "DTEG 2026 Supplement 3"
   },
   "manualChecks": [
     "Altimeter bays of any stage above Mach 0.7: concentric bay with concentric air sampling holes; crescent bays only in RF-transparent material.",
-    "No more than one altimeter per circuit; no custom circuitry/software to arm a COTS altimeter; SRAD PCBs with COTS altimeters only to simplify one board's wiring.",
-    "Hardware shunts on sustainer ignition circuits.",
-    "Physical switch for all electronics; wireless switches in series with a physical switch reachable (ladder rules: 3 points of contact, secured shoes).",
-    "Lithium batteries: vinyl or shrink wrap for fire/puncture protection, padded cells, never zip-tied to a plank.",
-    "Individual power supply for each deployment altimeter and each GPS/RF beacon; plan on-rail/external charging.",
-    "Radax joints mechanically pinned AND chemically bonded.",
-    "Recessed nozzles clear a 45 degree expansion fan without touching the airframe.",
+    "Any avionics bay relying on RF (power-on, actuation, telemetry, state) in RF-transparent material: fiberglass, Kevlar or phenolic; no carbon fiber or metal (Supplement 1.2.1).",
+    "Static ports: at least 3 symmetric, deburred, unobstructed ports sized by Supplement 1.2.2.",
+    "One flight computer or altimeter per circuit; its own power supply; GPS trackers / RF beacons each on their own battery and switch; video and other telemetry never on a flight computer's circuit (Supplement 1.2.3).",
+    "Every flight computer and telemetry system: a physical switch that removes all power from it and from its Active Power Switch; magnetic reed switches are not physical switches (Supplement 1.2.4.1).",
+    "A magnetic power switch alone only if default OFF, holds ON through a brief power loss, meets shock/vibration, deterministic state, location marked (Supplement 1.2.4.2).",
+    "Active Power Switches (Wi-Fi, Bluetooth, RF, Hall-effect) downstream of the physical switch, default OFF, switch only: deployment and air-start ignition stay on COTS flight computers (Supplement 1.2.4.3-1.2.4.4).",
+    "SRAD / kit Active Power Switches ground tested like SRAD flight computers (power-up, reset, brown-out, loss of link, shock, vibration); power-circuit diagram per flight computer and telemetry system in the RSR (Supplement 1.2.4.6).",
+    "Hardware shunts on all sustainer motor ignition circuits (Supplement 1.2.5).",
+    "Batteries: <= 10 Wh each, <= 25 Wh per vehicle; installed capacity <= 3 x the energy for the armed duration (2 h) plus flight and recovery; power budget per battery in the RSR (Supplement 1.2.6.1-1.2.6.2).",
+    "Batteries rigidly fixed to the structure (cable ties and tape alone are not rigid); charging leads removed before the pad is cleared unless a breakaway umbilical; chemistry-correct balance charger (Supplement 1.2.6.3-1.2.6.4).",
+    "RSR battery list: manufacturer/part, chemistry, cells, capacity, rated and weighted energy, BMS limits, fuse rating and location, mounting, charging connector (Supplement 1.2.6.5).",
+    "Horizontal on the rail: a physical switch may power an Active Power Switch only; flight computers stay off until the rail is vertical (Supplement 1.2.7).",
+    "Metal-to-composite airframe joints pinned (bolts) AND bonded (epoxy) unless designed to be removable (Supplement 1.3.1).",
+    "Recessed nozzles clear a 45 degree expansion fan; the exhaust never impinges on the airframe (Supplement 1.3.2).",
     "3D-printed parts: holes modelled in CAD (no drilling into infill / heat-set inserts in infill); multiple walls, gyroid/cubic infill.",
-    "Rail buttons machined from Delrin (POM); no metal rail buttons.",
-    "Assembly dress rehearsal with the finished rocket: pop test every separating bay (drogue, main, every stage); yank test for single-bay dual deploy.",
+    "Rail buttons / guides from Delrin, POM or PTFE; no metal (Supplement 1.3.3).",
+    "Assembly Dress Rehearsal (required for Advanced): assemble from the transport state and integrate recovery; ground tests in flight condition (same weights, tolerances, shear pins) for every separating bay and stage, yank test for single-bay dual deploy, documented (Supplement 1.4).",
     "Radio: at most 2 allocations per stage across 220/440/915 MHz; one 220 MHz beacon per stage (25 kHz); one 440 MHz per stage (125 kHz); 915 MHz: one per project, or up to 2 Featherweight Swift / BRB900L per stage; 2.4/5.8 GHz narrow (10 MHz) directional links.",
-    "SRAD engines: two full-duration tests bounding the operating pressure; hydrotest -> 20 valve actuations at MEOP -> abort test -> cold flow -> hot fire.",
-    "Clusters: demonstrate simultaneous ignition.",
-    "Operations: rocket on the rail before yellow flag; red flag 10 min before salvo; >25 min past salvo start = timeout."
-  ]
+    "SRAD engines: two full-duration hot fires (bounding the operating pressure, or near the same pressure and then fly at it); hydrotest every tank and valve -> 20 valve actuations at MEOP -> pressurized manual abort test -> cold flow -> hot fire; second hydrotest after the first hot fire recommended; flight abort valve test in the WDR (Supplement 4.3).",
+    "Clusters: demonstrate simultaneous ignition, including igniter firing; hybrid/liquid/tribrid clusters on at least a partial fill (Supplement 4.3.3).",
+    "Recovery probation: proof of the team's RPL (full CSV altitude data) by the first Range Safety Report (Supplement 3).",
+    "APL-1 (2027): 2-8 L GLPP, 15 kN-s cap for two-stage and clusters, static-fire Isp >= 100 s; no mixed-propulsion two-stage while on APL-1 (Supplement 4.5.1).",
+    "Final RSR on the finished rocket (Advanced: nothing left to drill or assemble; ADR and WDR done; engine testing done; flight dynamics with real masses and thrust curves); a memo for anything not done (Supplement 2.3).",
+    "Operations: on the rail before Yellow Flag (1 h before salvo, 50 min); Red Flag 10 min before salvo with at most 5 arming personnel; vote halves at T-0, T+10, T+20, T+25 min; hard timeout > 25 min (Supplement 5.1)."
+  ],
+  "probationLevelsRef": "DTEG 2026 Supplement 4.5, 6.1"
 }
