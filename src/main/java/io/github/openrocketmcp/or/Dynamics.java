@@ -20,7 +20,7 @@ import info.openrocket.core.util.Coordinate;
 
 /**
  * Dynamic stability: the pitch damping ratio of the vehicle along the simulated ascent, and the static margin as a
- * percentage of body length (both Launch Canada 2027 edicts).
+ * percentage of body length (both DTEG 2026 Supplement 1.1).
  *
  * <p>Damping ratio (Barrowman; Apogee Components "Peak of Flight" 193-197):
  * <pre>

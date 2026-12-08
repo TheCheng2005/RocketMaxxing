@@ -11,6 +11,7 @@ import java.util.Map;
 import com.google.gson.JsonPrimitive;
 import org.junit.jupiter.api.Test;
 
+import info.openrocket.core.material.Material;
 import info.openrocket.core.rocketcomponent.AxialStage;
 import info.openrocket.core.rocketcomponent.BodyTube;
 import info.openrocket.core.rocketcomponent.InnerTube;
@@ -23,6 +24,7 @@ import info.openrocket.core.rocketcomponent.TubeCoupler;
 import info.openrocket.core.rocketcomponent.position.AxialMethod;
 import info.openrocket.core.util.Coordinate;
 import io.github.openrocketmcp.mcp.ToolException;
+import io.github.openrocketmcp.standards.Standards;
 
 /** add_avionics_bay: a dual-deploy bay laid out by the rules, as typed OpenRocket parts. */
 class AvionicsTest {
@@ -131,20 +133,33 @@ class AvionicsTest {
 		var rocket = d.doc.getRocket();
 		var fc = rocket.getSelectedConfiguration();
 		Requirements.Report before = new Requirements.Report();
-		Requirements.electronics(before, fc);
+		Requirements.electronics(before, fc, Standards.defaults());
 		assertEquals("INFO", before.items.get(0).get("status"), "nothing modelled yet");
 		Avionics.add(d, Components.find(rocket, "Upper airframe", BodyTube.class, "tube"),
 				Components.find(rocket, "Lower airframe", BodyTube.class, "tube"), spec(1 * IN));
 		Requirements.Report after = new Requirements.Report();
-		Requirements.electronics(after, rocket.getSelectedConfiguration());
+		Requirements.electronics(after, rocket.getSelectedConfiguration(), Standards.defaults());
 		assertTrue(after.items.stream().allMatch(i -> "PASS".equals(i.get("status"))), after.items.toString());
 		// Take a battery away: one device without its own supply.
 		MassComponent b = typed(rocket, MassComponentType.BATTERY).get(0);
 		b.getParent().removeChild(b);
 		Requirements.Report short1 = new Requirements.Report();
-		Requirements.electronics(short1, rocket.getSelectedConfiguration());
+		Requirements.electronics(short1, rocket.getSelectedConfiguration(), Standards.defaults());
 		assertTrue(short1.items.stream().anyMatch(i -> "WARN".equals(i.get("status"))
 				&& i.get("item").toString().contains("power supply")), short1.items.toString());
+		// A carbon-fiber airframe around the bay blocks RF (DTEG 2026 Supplement 1.2.1).
+		BodyTube upper = Components.find(rocket, "Upper airframe", BodyTube.class, "tube");
+		upper.setMaterial(Material.newMaterial(Material.Type.BULK, "Carbon fiber", 1780, false));
+		for (RocketComponent c : rocket) {
+			if (c instanceof TubeCoupler tc) {
+				tc.setMaterial(upper.getMaterial());
+			}
+		}
+		Requirements.Report carbon = new Requirements.Report();
+		Requirements.electronics(carbon, rocket.getSelectedConfiguration(), Standards.defaults());
+		assertTrue(carbon.items.stream().anyMatch(i -> "WARN".equals(i.get("status"))
+				&& i.get("item").toString().startsWith("RF-transparent avionics bay")
+				&& i.get("value").toString().contains("Carbon fiber")), carbon.items.toString());
 	}
 
 	@Test

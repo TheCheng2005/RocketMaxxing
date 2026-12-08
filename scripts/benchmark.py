@@ -293,8 +293,8 @@ def scenario_custom_engine(s, tmp):
 
 
 def scenario_liquid_program(s):
-    """'Is our N2O tank OK at 800 psi, and which probation level are we in?' (LC 2027 edicts)"""
-    sc = "liquid program (2027 edicts)"
+    """'Is our N2O tank OK at 800 psi, and which probation level are we in?' (DTEG 2026 Supplement 4)"""
+    sc = "liquid program (DTEG 2026 Supplement)"
     pv = s.call("pressure_vessel", {"meop": "800 psi", "outerDiameter": "6 in", "wallThickness": "0.125 in",
                                     "ultimateStrength": "290 MPa", "welded": True, "weldKnockdown": 1.3,
                                     "proofPressure": "1200 psi"})
@@ -306,7 +306,7 @@ def scenario_liquid_program(s):
     check(sc, "COPV needs 4 x MEOP (2800 < 3000 psi fails)", copv["burstCheck"] == "FAIL", copv["requiredBurst"])
     pl = s.call("advanced_probation", {"glppVolume": "6 L", "totalImpulse": "9000 Ns", "propellantMass": "7 kg",
                                        "targetAltitude": "10000 ft", "actualAltitude": "7000 ft"})
-    check(sc, "6 L GLPP is probation level 1", pl["probationLevel"].startswith("PL1"), pl["probationLevel"])
+    check(sc, "6 L GLPP is probation level 1", pl["probationLevel"].startswith("APL-1"), pl["probationLevel"])
     check(sc, "AASI = min(1, 7000/10000) x Isp", abs(num(pl["aasi"]) - 0.7 * 9000 / (7 * 9.80665)) < 0.2, pl["aasi"])
 
 

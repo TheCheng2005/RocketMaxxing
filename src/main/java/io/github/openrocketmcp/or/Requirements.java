@@ -10,18 +10,22 @@ import java.util.Map;
 import java.util.Set;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import info.openrocket.core.document.Simulation;
+import info.openrocket.core.material.Material;
 import info.openrocket.core.motor.Motor;
 import info.openrocket.core.motor.MotorConfiguration;
 import info.openrocket.core.motor.ThrustCurveMotor;
 import info.openrocket.core.rocketcomponent.AxialStage;
+import info.openrocket.core.rocketcomponent.ExternalComponent;
 import info.openrocket.core.rocketcomponent.FlightConfiguration;
 import info.openrocket.core.rocketcomponent.MassComponent;
 import info.openrocket.core.rocketcomponent.MotorMount;
 import info.openrocket.core.rocketcomponent.RailButton;
 import info.openrocket.core.rocketcomponent.RecoveryDevice;
 import info.openrocket.core.rocketcomponent.RocketComponent;
+import info.openrocket.core.rocketcomponent.StructuralComponent;
 import info.openrocket.core.simulation.FlightData;
 import info.openrocket.core.simulation.FlightDataBranch;
 import info.openrocket.core.simulation.FlightDataType;
@@ -332,7 +336,7 @@ public final class Requirements {
 		}
 	}
 
-	/** Checks from the Launch Canada 2027 edicts (present only in rule sets that define them). */
+	/** Checks from the DTEG 2026 Supplement and 2027 edicts (present only in rule sets that define them). */
 	static void edicts(Report r, Simulation sim, FlightConfiguration fc, Standards std) {
 		double ldMax = std.rule("lengthToDiameter.max", Dim.DIMENSIONLESS);
 		if (!Double.isNaN(ldMax)) {
@@ -393,9 +397,7 @@ public final class Requirements {
 		if (std.rules().has("railButtons")) {
 			for (RocketComponent c : fc.getRocket()) {
 				if (c instanceof RailButton rb && fc.isComponentActive(c)) {
-					String mat = rb.getMaterial().getName().toLowerCase(Locale.ROOT);
-					boolean metal = mat.contains("aluminum") || mat.contains("aluminium") || mat.contains("steel")
-							|| mat.contains("brass") || mat.contains("titanium") || mat.contains("copper");
+					boolean metal = metal(rb.getMaterial().getName());
 					r.add(Report.part(c), metal ? Status.FAIL : Status.PASS, "Rail button material (" + where(c) + ")",
 							"no metal rail buttons; machine them from Delrin (POM)", rb.getMaterial().getName(), std.ruleRef("railButtons"));
 				}
@@ -407,7 +409,8 @@ public final class Requirements {
 					"above Mach " + Units.num(machAv) + ": concentric altimeter bay with concentric air sampling holes; crescent "
 							+ "bays only in RF-transparent material", "verify in CAD", std.ruleRef("avionicsMachConcentric"));
 		}
-		electronics(r, fc);
+		electronics(r, fc, std);
+		recoveryProbation(r, std, sim.getSimulatedData().getMaxAltitude());
 		double ispMin = std.rule("srad.minStaticFireIsp", Dim.TIME);
 		if (!Double.isNaN(ispMin)) {
 			for (MotorConfiguration mc : fc.getActiveMotors()) {
@@ -511,14 +514,14 @@ public final class Requirements {
 		}
 	}
 
-	/** First deployment of each branch more than 3 s after apogee: the vehicle is falling fast when it opens. */
 	/**
 	 * Electronics modelled as typed OpenRocket parts (altimeter, flight computer, tracker, battery): what the design
 	 * carries, and whether every deployment altimeter and tracker can have its own battery (Launch Canada: individual
 	 * power supply for each deployment altimeter and each GPS / RF beacon).
 	 */
-	static void electronics(Report r, FlightConfiguration fc) {
+	static void electronics(Report r, FlightConfiguration fc, Standards std) {
 		int alt = 0, trk = 0, bat = 0;
+		boolean rf = std.rules().has("rfTransparentAvionics");
 		for (RocketComponent c : fc.getAllActiveComponents()) {
 			if (c instanceof MassComponent m) {
 				switch (m.getMassComponentType()) {
@@ -527,6 +530,15 @@ public final class Requirements {
 					case BATTERY -> bat++;
 					default -> {
 					}
+				}
+				boolean tracker = m.getMassComponentType() == MassComponent.MassComponentType.TRACKER;
+				String shield = rf && (tracker || m.getMassComponentType() == MassComponent.MassComponentType.ALTIMETER
+						|| m.getMassComponentType() == MassComponent.MassComponentType.FLIGHTCOMPUTER) ? shield(c) : null;
+				if (shield != null) {
+					r.add(Report.part(c), tracker ? Status.FAIL : Status.WARN, "RF-transparent avionics bay (" + c.getName() + ")",
+							"a bay relying on RF (power-on, actuation, telemetry, state) in fiberglass, Kevlar or phenolic; no carbon "
+									+ "fiber or metal" + (tracker ? "" : " (applies if this one uses RF)"),
+							"inside " + shield, std.ruleRef("rfTransparentAvionics"));
 				}
 			}
 		}
@@ -537,12 +549,61 @@ public final class Requirements {
 		}
 		String have = alt + " altimeter(s) / flight computer(s), " + trk + " tracker(s), " + bat + " battery(ies)";
 		r.add("page:design", alt >= 2 ? Status.PASS : Status.WARN, "Redundant deployment electronics",
-				"two independent altimeters (each on its own circuit)", have, "2027 Edicts, Electronics");
+				"two independent altimeters (each on its own circuit)", have, "DTEG 2026 Supplement 1.2.3");
 		r.add("page:design", bat >= alt + trk ? Status.PASS : Status.WARN, "Individual power supply per altimeter and tracker",
 				"one battery for each deployment altimeter and each GPS / RF beacon", bat + " batteries for " + (alt + trk)
-						+ " devices", "2027 Edicts, Electronics");
+						+ " devices", "DTEG 2026 Supplement 1.2.3");
 	}
 
+	/** Carbon fiber or metal: blocks radio, and metal rail buttons damage or bind on the rail. */
+	static boolean metal(String material) {
+		String m = material.toLowerCase(Locale.ROOT);
+		return m.contains("aluminum") || m.contains("aluminium") || m.contains("steel") || m.contains("brass")
+				|| m.contains("titanium") || m.contains("copper");
+	}
+
+	/** The first carbon-fiber or metal part around {@code part}, out to the airframe skin; null when RF can get out. */
+	static String shield(RocketComponent part) {
+		for (RocketComponent c = part.getParent(); c != null; c = c.getParent()) {
+			Material m = c instanceof StructuralComponent s ? s.getMaterial() : c instanceof ExternalComponent e ? e.getMaterial() : null;
+			if (m != null && (metal(m.getName()) || m.getName().toLowerCase(Locale.ROOT).matches(".*(carbon|graphite).*"))) {
+				return c.getName() + " (" + m.getName() + ")";
+			}
+			if (c instanceof ExternalComponent) {
+				return null; // the airframe skin around the device decides
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Recovery probationary level the planned apogee needs (DTEG 2026 Supplement 3): above 6,100 m a fully nominal
+	 * recovery on a prior flight between 1,524 and 6,100 m (RPL-1), and so on.
+	 */
+	static void recoveryProbation(Report r, Standards std, double apogee) {
+		if (!std.rules().has("recoveryProbation") || !(apogee > 0)) {
+			return;
+		}
+		JsonObject need = null;
+		for (JsonElement e : std.rules().getAsJsonObject("recoveryProbation").getAsJsonArray("levels")) {
+			JsonObject l = e.getAsJsonObject();
+			if (apogee > Units.toSi(l.get("plannedApogeeAbove").getAsString(), Dim.DISTANCE)) {
+				need = l;
+			}
+		}
+		if (need == null) {
+			return;
+		}
+		String lo = Units.fmt(Units.toSi(need.get("priorFlightMin").getAsString(), Dim.DISTANCE), Dim.DISTANCE);
+		String hi = Units.fmt(Units.toSi(need.get("priorFlightMax").getAsString(), Dim.DISTANCE), Dim.DISTANCE);
+		r.add("page:flights", Status.INFO, "Recovery probationary level " + need.get("level").getAsString()
+				+ " (" + need.get("status").getAsString() + ")",
+				"a fully nominal recovery on a prior flight with apogee between " + lo + " and " + hi + "; full CSV altitude data by "
+						+ "the first Range Safety Report; overshooting that range does not count",
+				"apogee " + Units.fmt(apogee, Dim.DISTANCE), std.ruleRef("recoveryProbation"));
+	}
+
+	/** First deployment of each branch more than 3 s after apogee: the vehicle is falling fast when it opens. */
 	public static List<String> lateFirstDeployments(Simulation sim) {
 		List<String> out = new ArrayList<>();
 		Set<String> seen = new HashSet<>();

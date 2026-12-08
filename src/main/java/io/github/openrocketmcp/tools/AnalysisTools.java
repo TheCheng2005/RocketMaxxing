@@ -61,7 +61,7 @@ public final class AnalysisTools {
 						.qty("targetApogee", "Target apogee for target_apogee.", false)
 						.num("targetStability", "Target launch margin (cal) for target_stability.", false)
 						.bool("meetRules", "Derive stability limits from the rule set: floor = max(minimum calibers, % of body "
-								+ "length x L:D) (LC 2027: 10% BL), ceiling = over-stability; rail exit from the rules; fin flutter "
+								+ "length x L:D) (Launch Canada: 10% BL), ceiling = over-stability; rail exit from the rules; fin flutter "
 								+ "margin from the team standards (structures.flutterMinMargin).", false)
 						.num("minStability", "Minimum simulated ascent stability, cal (e.g. 1.5).", false)
 						.num("maxStability", "Maximum simulated ascent stability, cal.", false)

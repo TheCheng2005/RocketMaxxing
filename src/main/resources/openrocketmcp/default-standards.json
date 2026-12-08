@@ -364,20 +364,20 @@
       "circuits": [
         {
           "name": "Primary altimeter",
-          "battery": "9 V alkaline",
-          "voltage": 9,
-          "capacityMah": 550,
-          "internalResistance": 1.7,
+          "battery": "2S LiPo 130 mAh",
+          "voltage": 7.4,
+          "capacityMah": 130,
+          "internalResistance": 0.3,
           "currentMa": 12,
           "pyroChannels": 2,
           "brownoutVoltage": 4.0
         },
         {
           "name": "Backup altimeter",
-          "battery": "2S LiPo 300 mAh",
+          "battery": "2S LiPo 120 mAh",
           "voltage": 7.4,
-          "capacityMah": 300,
-          "internalResistance": 0.15,
+          "capacityMah": 120,
+          "internalResistance": 0.3,
           "currentMa": 12,
           "pyroChannels": 2,
           "brownoutVoltage": 4.0
@@ -401,7 +401,7 @@
         "wiringResistance": 0.3,
         "currentMargin": 2
       },
-      "notes": "Typical parts and datasheet-style values: replace with yours (current = average draw of everything on that battery; brownoutVoltage = the lowest supply the electronics keep running at). padWait and recoveryTime are team choices: check your competition's rule for time on the pad. Derating covers cold, age and a partly charged battery."
+      "notes": "Typical parts and datasheet-style values: replace with yours (current = average draw of everything on that battery; brownoutVoltage = the lowest supply the electronics keep running at). padWait and recoveryTime are team choices: check your competition's rule for time on the pad (Launch Canada plans on a 2 h armed duration and caps installed capacity at 3 x what the circuit needs, so do not size for a whole launch window). Derating covers cold, age and a partly charged battery."
     },
     "radio": {
       "frequencyMhz": 915,

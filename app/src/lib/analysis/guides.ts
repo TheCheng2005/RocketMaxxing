@@ -37,8 +37,8 @@ export const GUIDES: Record<string, Guide> = {
     example: "If the notes say \"apogee ~10,000 ft\" with tolerance 5 % and the design flies to 9,120 ft: MISMATCH by -880 ft (-8.8 %). Either the notes or the design is out of date.",
   },
   advanced_probation: {
-    needs: ["For hybrid, liquid or tribrid entries: the GLPP volume (*). For the full check, static-fire Isp (or total impulse and propellant mass) and the target, actual and predicted altitudes."],
-    gives: ["The Launch Canada advanced probation level, the static-fire Isp needed, and AASI = min(1, actual ÷ target altitude) × Isp with whether it clears the level."],
+    needs: ["For hybrid, liquid or tribrid entries: the GLPP volume (*). For the full check, static-fire Isp (or total impulse and propellant mass) and the target, actual and predicted altitudes. Tick static test for a static / tech development entry."],
+    gives: ["The Launch Canada probationary level (APL-1 or SPL-1 in 2027; levels 2 and 3 proposed for 2028, DTEG 2026 Supplement 4.5 and 6.1), the static-fire Isp needed, and AASI = min(1, actual ÷ target altitude) × Isp with whether it clears the level (it also needs a flight between 50 % and 125 % of the predicted altitude)."],
     example: "Isp 180 s, target 3,048 m, reached 2,850 m: AASI = 0.935 × 180 = 168 s.",
   },
   aero_analysis: {
@@ -181,8 +181,8 @@ export const GUIDES: Record<string, Guide> = {
     not: "The design is not changed. Densities are OpenRocket's; moduli and strengths are the team standards'.",
   },
   pressure_vessel: {
-    needs: ["MEOP (*): the relief valve's set pressure. Then either the design burst pressure, or outer diameter + wall thickness + ultimate strength for an estimate."],
-    gives: ["Proof pressure needed (≥ 1.5 × MEOP), burst margin (metal ≥ 2 × MEOP × weld knockdown; COPVs and chambers ≥ 4 × MEOP) per the Launch Canada 2027 edicts."],
+    needs: ["MEOP (*): the relief valve's set pressure. Then either the design burst pressure, or outer diameter + wall thickness + ultimate strength for an estimate. Optional: the proof and nominal operating pressures."],
+    gives: ["Proof pressure needed (≥ 1.5 × MEOP), burst margin (metal ≥ 2 × MEOP × weld knockdown; COPVs and chambers ≥ 4 × MEOP), the highest relief valve setting (≤ MEOP and ≤ 0.6666 × proof) and whether the nominal pressure sits at 70–90 % of MEOP, per the DTEG 2026 Supplement 4.2."],
     how: "Thin-wall Barlow estimate: burst = 2 × strength × wall ÷ outer diameter.",
     example: "6 in × 1/8 in 6061-T6 (42 ksi): burst = 2 × 42,000 × 0.125 ÷ 6 = 1,750 psi. At 800 psi MEOP the metal rule needs 1,600 psi: passes without welds.",
   },

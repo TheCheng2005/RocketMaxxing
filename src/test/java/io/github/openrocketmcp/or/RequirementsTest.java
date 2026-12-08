@@ -84,4 +84,19 @@ class RequirementsTest {
 		Standards none = Standards.defaults().patched(JsonParser.parseString("{\"ruleset\":\"none\"}").getAsJsonObject());
 		assertEquals(0, Requirements.stabilityFloor(none, fc)[0], 0);
 	}
+
+	@Test
+	void recoveryProbationLevelFollowsThePlannedApogee() {
+		// DTEG 2026 Supplement 3: above 6,100 m a prior nominal recovery between 1,524 and 6,100 m (RPL-1).
+		Requirements.Report low = new Requirements.Report();
+		Requirements.recoveryProbation(low, Standards.defaults(), 3000);
+		assertTrue(low.items.isEmpty(), low.items.toString());
+		Requirements.Report high = new Requirements.Report();
+		Requirements.recoveryProbation(high, Standards.defaults(), 9000);
+		assertEquals(1, high.items.size());
+		assertTrue(high.items.get(0).get("item").toString().contains("RPL-1 (2027)"), high.items.toString());
+		Requirements.Report higher = new Requirements.Report();
+		Requirements.recoveryProbation(higher, Standards.defaults(), 13000);
+		assertTrue(higher.items.get(0).get("item").toString().contains("RPL-2"), higher.items.toString());
+	}
 }

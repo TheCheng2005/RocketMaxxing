@@ -232,16 +232,14 @@ public final class AvionicsTools {
 					Simulation sim = SimTools.runSelected(ctx, a);
 					AltimeterSettings.Options o = ElectronicsSummary.altimeter(ctx.standards());
 					double volume = a.has("bayVolume") ? a.positive("bayVolume", Dim.VOLUME) : 0;
-					String bayName = null;
+					RocketComponent bay = null;
 					if (volume == 0) {
-						RocketComponent bay = a.has("bay") ? Components.find(d.doc.getRocket(), a.str("bay"))
-								: ElectronicsSummary.bay(d.doc.getRocket());
+						bay = a.has("bay") ? Components.find(d.doc.getRocket(), a.str("bay")) : ElectronicsSummary.bay(d.doc.getRocket());
 						if (bay != null) {
 							volume = AltimeterSettings.bayVolume(bay);
-							bayName = bay.getName();
 						}
 					}
-					return AltimeterSettings.sheet(sim, o, volume, bayName, a.has("path") ? ctx.path(a.str("path")) : null);
+					return AltimeterSettings.sheet(sim, o, volume, bay, a.has("path") ? ctx.path(a.str("path")) : null);
 				}));
 	}
 
@@ -258,7 +256,9 @@ public final class AvionicsTools {
 						+ "the pad, the simulated flight and the search after landing, against the battery's usable capacity "
 						+ "(rated x derating). Firing: the current each e-match gets through the battery's internal resistance "
 						+ "against its all-fire current x margin, and the voltage while a charge fires against the electronics' "
-						+ "brownout voltage (a sagging 9 V battery can reset an altimeter mid-flight). Circuits, e-match and "
+						+ "brownout voltage (a sagging 9 V battery can reset an altimeter mid-flight). With Launch Canada rules: "
+						+ "<= 10 Wh per battery, <= 25 Wh per vehicle, and installed capacity <= 3 x the energy needed for the "
+						+ "armed duration (2 h) plus flight and recovery (DTEG 2026 Supplement 1.2.6). Circuits, e-match and "
 						+ "times come from electronics.power in the team standards unless given.",
 				SimTools.overrides(SimTools.simSelect(Schema.object()))
 						.array("circuits", "Battery circuits instead of the team's.", circuit, false)
@@ -283,11 +283,16 @@ public final class AvionicsTools {
 					}
 					Simulation sim = SimTools.runSelected(ctx, a);
 					Electrical.Durations d = ElectronicsSummary.durations(std, sim, pad, after);
-					List<Map<String, Object>> rows = Electrical.power(circuits, pyro, d, derating);
+					Electrical.Limits lim = Electrical.Limits.of(std);
+					List<Map<String, Object>> rows = Electrical.power(circuits, pyro, d, derating, lim);
 					Map<String, Object> out = new LinkedHashMap<>();
 					out.put("time", Electrical.hours(d.pad()) + " on the pad + " + Electrical.hours(d.flight()) + " flight + "
 							+ Electrical.hours(d.recovery()) + " until found");
 					out.put("circuits", rows);
+					Map<String, Object> energy = Electrical.vehicleEnergy(circuits, lim);
+					if (energy != null) {
+						out.put("vehicleBatteryEnergy", energy);
+					}
 					out.put("ematch", Units.num(pyro.matchResistance()) + " ohm, all-fire " + Units.num(pyro.allFireCurrent())
 							+ " A, wanted " + Units.num(pyro.margin()) + " x that");
 					out.put("notes", List.of("Measure each circuit's draw with the electronics armed (beeping and transmitting): "

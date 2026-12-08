@@ -602,13 +602,20 @@ The project side of a chief engineer's job. Reading notes and posting updates go
 ### Rules and standards
 
 - `check_requirements` checks two rule sets and adds a checklist of what to verify by hand.
-  - **LC 2027 edicts:**
+  - **DTEG 2026 Supplement (Revision 2, 5 December 2026) and the 2027 edicts:**
     - L:D ≤ 45 (25 recommended);
     - damping ratio 0.03–0.5 (0.05–0.3 recommended);
     - static margin ≥ 10% of body length up to 2× the burn time;
     - no metal rail buttons;
+    - avionics bays that rely on radio in fiberglass, Kevlar or phenolic, not carbon fiber or metal (a tracker inside
+      carbon fiber or metal fails; an altimeter warns);
+    - the recovery probationary level the apogee needs (above 6,100 m: a prior nominal recovery between 1,524 and
+      6,100 m, RPL-1);
     - SRAD Isp ≥ 100 s;
     - dress-rehearsal pop tests.
+    - Elsewhere: `power_budget` checks batteries against ≤ 10 Wh each, ≤ 25 Wh per vehicle and installed capacity
+      ≤ 3× what the circuit needs; `altimeter_settings` and `add_avionics_bay` give the minimum static port size
+      (at least 3 ports, each ≥ D·√L·0.0016/√n in).
   - **DTEG R4:**
     - launch angle;
     - rail exit ≥ 100 ft/s;
@@ -634,10 +641,13 @@ The project side of a chief engineer's job. Reading notes and posting updates go
   `check_requirements` is the competition's rules.
 - `get_standards`, `update_standards`, `load_standards`, `set_units`: the team standards and units.
 
-### LC 2027 advanced programmes
+### Launch Canada advanced programmes (DTEG 2026 Supplement 4)
 
-- `pressure_vessel`: proof ≥ 1.5·MEOP, burst ≥ 2·MEOP·weld knockdown, COPV ≥ 4·MEOP, and a Barlow estimate.
-- `advanced_probation`: the probation level from the GLPP volume, the static-fire Isp requirement, and AASI.
+- `pressure_vessel`: proof ≥ 1.5·MEOP, burst ≥ 2·MEOP·weld knockdown, COPV ≥ 4·MEOP, relief valve ≤ MEOP and
+  ≤ 0.6666·proof, nominal pressure 70–90% of MEOP, and a Barlow estimate.
+- `advanced_probation`: the probationary level from the GLPP volume (APL-1 or, with `staticTest`, SPL-1 in 2027;
+  levels 2 and 3 proposed for 2028), the static-fire Isp requirement, and AASI, which clears the level only with a
+  flight between 50% and 125% of the predicted altitude.
 
 ### Common to all tools
 

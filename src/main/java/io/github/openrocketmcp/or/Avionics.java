@@ -268,7 +268,7 @@ public final class Avionics {
 		out.put("charges", "main primary + backup on the forward bulkhead, drogue primary + backup on the aft bulkhead");
 		out.put("bayMass", Units.fmt(bayMass, Dim.MASS));
 		out.put("layout", layout);
-		out.put("staticPorts", staticPorts(Math.PI * rc * rc * usable));
+		out.put("staticPorts", staticPorts(Math.PI * rc * rc * usable, 2 * upper.getOuterRadius(), lc));
 		if (!packed.isEmpty()) {
 			out.put("recoveryPacked", packed);
 		}
@@ -285,15 +285,28 @@ public final class Avionics {
 
 	/**
 	 * Static ports for a bay of {@code volume} m3. Rule of thumb from altimeter manuals: one 1/4 in port per 100 in3 of
-	 * bay volume, split over 4 ports around the band (concentric sampling cancels crosswind pressure).
+	 * bay volume, split over 4 ports around the band (concentric sampling cancels crosswind pressure). With the airframe
+	 * diameter and bay length (m, NaN when unknown), also the Launch Canada minimum (DTEG 2026 Supplement 1.2.2): at
+	 * least 3 symmetric ports, each d >= D x sqrt(L) x 0.0016 / sqrt(n) in inches.
 	 */
-	public static String staticPorts(double volume) {
+	public static String staticPorts(double volume, double airframeDiameter, double bayLength) {
 		double volIn3 = volume / Math.pow(IN, 3);
 		double areaIn2 = volIn3 / 100 * Math.PI * 0.125 * 0.125;
 		double d4 = 2 * Math.sqrt(areaIn2 / 4 / Math.PI);
-		return String.format(Locale.ROOT, "bay volume %.0f in3: 4 ports of %.3f in (%.1f mm) evenly around the switch band "
+		String s = String.format(Locale.ROOT, "bay volume %.0f in3: 4 ports of %.3f in (%.1f mm) evenly around the switch band "
 				+ "(same area as %.1f x 1/4 in); follow your altimeter's manual, and keep ports clear of the switches and away "
 				+ "from shoulders", volIn3, d4, d4 * 25.4, volIn3 / 100);
+		if (airframeDiameter > 0 && bayLength > 0) {
+			s += String.format(Locale.ROOT, "; Launch Canada minimum (DTEG 2026 Supplement 1.2.2): at least 3 symmetric, deburred, "
+					+ "unobstructed ports, each >= %.3f in for 3 ports or %.3f in for 4", minPortDiameter(airframeDiameter, bayLength, 3) / IN,
+					minPortDiameter(airframeDiameter, bayLength, 4) / IN);
+		}
+		return s;
+	}
+
+	/** Launch Canada minimum static port diameter (m) for {@code n} ports: D x sqrt(L) x 0.0016 / sqrt(n), in inches. */
+	public static double minPortDiameter(double airframeDiameter, double bayLength, int n) {
+		return airframeDiameter / IN * Math.sqrt(bayLength / IN) * 0.0016 / Math.sqrt(n) * IN;
 	}
 
 	private static RocketComponent pos(RocketComponent c, AxialMethod m, double off) {

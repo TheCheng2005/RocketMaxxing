@@ -165,8 +165,7 @@ public final class ElectronicsSummary {
 		Map<String, Object> alt = null;
 		try {
 			RocketComponent bay = bay(d.doc.getRocket());
-			alt = AltimeterSettings.sheet(sim, altimeter(std), bay == null ? 0 : AltimeterSettings.bayVolume(bay),
-					bay == null ? null : bay.getName(), null);
+			alt = AltimeterSettings.sheet(sim, altimeter(std), bay == null ? 0 : AltimeterSettings.bayVolume(bay), bay, null);
 		} catch (ToolException | IOException e) {
 			notes.add("Altimeter settings: " + e.getMessage());
 		}
@@ -190,7 +189,7 @@ public final class ElectronicsSummary {
 				notes.add("No battery circuits in electronics.power: power not checked.");
 			} else {
 				power = Electrical.power(circuits, pyro(std, Double.NaN, Double.NaN),
-						durations(std, sim, Double.NaN, Double.NaN), derating(std));
+						durations(std, sim, Double.NaN, Double.NaN), derating(std), Electrical.Limits.of(std));
 			}
 		} catch (ToolException e) {
 			notes.add("Power not checked: " + e.getMessage());

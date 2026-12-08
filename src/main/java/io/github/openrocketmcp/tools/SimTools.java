@@ -295,7 +295,7 @@ public final class SimTools {
 				true, a -> sweep(ctx, a)));
 
 		s.tool(new ToolDef("check_requirements", "Check the design against competition rules",
-				"Simulate and check against the active rule set (default Launch Canada 2027 = DTEG R4 + 2027 edicts) and team "
+				"Simulate and check against the active rule set (default Launch Canada 2027 = DTEG R4 + DTEG 2026 Supplement + 2027 edicts) and team "
 						+ "standards: launch angle, rail departure velocity, thrust-to-weight (per stage), ascent stability and "
 						+ "over-stability (also in the design wind), L:D ratio, damping ratio, static margin as % of body length, "
 						+ "rail button material, SRAD engine Isp, air-start tilt and altitude inhibit, early/late deployments, "
