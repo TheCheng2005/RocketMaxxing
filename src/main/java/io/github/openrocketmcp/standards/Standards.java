@@ -445,6 +445,71 @@ public final class Standards {
 		}
 	}
 
+	/**
+	 * Where a simulation's launch conditions differ from the team's launch site, one entry per field the team has set
+	 * (rail length, launch angle, altitude, location): field, label, the simulation's value and the team's. Empty when
+	 * they match or the team has set nothing.
+	 */
+	public List<Map<String, Object>> siteDifferences(SimulationOptions opt) {
+		List<Map<String, Object>> out = new ArrayList<>();
+		double rod = q("launchSite.railLength", Dim.LENGTH, Double.NaN);
+		if (!Double.isNaN(rod) && Math.abs(opt.getLaunchRodLength() - rod) > 0.01) {
+			out.add(diff("railLength", "rail length", Units.fmt(opt.getLaunchRodLength(), Dim.LENGTH), Units.fmt(rod, Dim.LENGTH)));
+		}
+		double angle = q("launchSite.launchAngleFromVertical", Dim.ANGLE, Double.NaN);
+		if (!Double.isNaN(angle) && Math.abs(opt.getLaunchRodAngle() - angle) > Math.toRadians(0.1)) {
+			out.add(diff("launchAngle", "launch angle", Units.fmt(opt.getLaunchRodAngle(), Dim.ANGLE), Units.fmt(angle, Dim.ANGLE)));
+		}
+		double alt = q("launchSite.altitudeMsl", Dim.DISTANCE, Double.NaN);
+		if (!Double.isNaN(alt) && Math.abs(opt.getLaunchAltitude() - alt) > 1) {
+			out.add(diff("altitude", "altitude", Units.fmt(opt.getLaunchAltitude(), Dim.DISTANCE), Units.fmt(alt, Dim.DISTANCE)));
+		}
+		double lat = q("launchSite.latitude", Dim.DIMENSIONLESS, Double.NaN);
+		double lon = q("launchSite.longitude", Dim.DIMENSIONLESS, Double.NaN);
+		if (!Double.isNaN(lat) && !Double.isNaN(lon)
+				&& (Math.abs(opt.getLaunchLatitude() - lat) > 0.001 || Math.abs(opt.getLaunchLongitude() - lon) > 0.001)) {
+			out.add(diff("location", "location", latLon(opt.getLaunchLatitude(), opt.getLaunchLongitude()), latLon(lat, lon)));
+		}
+		return out;
+	}
+
+	/** The team's launch site as the page shows it: name, each field that is set, and the ones still missing. */
+	public Map<String, Object> siteSummary() {
+		Map<String, Object> m = new java.util.LinkedHashMap<>();
+		m.put("name", str("launchSite.name", "Launch site"));
+		List<String> missing = new ArrayList<>();
+		double alt = q("launchSite.altitudeMsl", Dim.DISTANCE, Double.NaN);
+		double lat = q("launchSite.latitude", Dim.DIMENSIONLESS, Double.NaN), lon = q("launchSite.longitude", Dim.DIMENSIONLESS, Double.NaN);
+		if (Double.isNaN(alt)) {
+			missing.add("altitude");
+		} else {
+			m.put("altitude", Units.fmt(alt, Dim.DISTANCE));
+		}
+		if (Double.isNaN(lat) || Double.isNaN(lon)) {
+			missing.add("location");
+		} else {
+			m.put("location", latLon(lat, lon));
+		}
+		double rod = q("launchSite.railLength", Dim.LENGTH, Double.NaN);
+		if (!Double.isNaN(rod)) {
+			m.put("railLength", Units.fmt(rod, Dim.LENGTH));
+		}
+		double angle = q("launchSite.launchAngleFromVertical", Dim.ANGLE, Double.NaN);
+		if (!Double.isNaN(angle)) {
+			m.put("launchAngle", Units.fmt(angle, Dim.ANGLE));
+		}
+		m.put("missing", missing);
+		return m;
+	}
+
+	private static Map<String, Object> diff(String field, String label, String sim, String team) {
+		return Map.of("field", field, "label", label, "simulation", sim, "team", team);
+	}
+
+	public static String latLon(double lat, double lon) {
+		return String.format(Locale.ROOT, "%.4f, %.4f", lat, lon);
+	}
+
 	public static String pretty(Object o) {
 		return GSON.toJson(o);
 	}

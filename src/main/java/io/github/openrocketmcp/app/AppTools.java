@@ -403,6 +403,11 @@ public final class AppTools {
 				Schema.object().str("designId", DESIGN, true).integer("simulation", "Index.", true).str("key", "Field.", true)
 						.prop("value", new JsonObject(), true).build(),
 				false, a -> AppFlights.simEdit(ctx, a)));
+		add(s, new ToolDef("app_sim_team_site", "App: use the team's launch site",
+				"Give a simulation (or every simulation of the design) the team's launch site from the standards: the rail "
+						+ "length, launch angle, altitude and location that are set there. Returns how many changed.",
+				Schema.object().str("designId", DESIGN, true).integer("simulation", "Index (omit for all).", false).build(), false,
+				a -> AppFlights.simTeamSite(ctx, a)));
 		add(s, new ToolDef("app_sim_run", "App: run simulations", "Run one simulation, or all of them.",
 				Schema.object().str("designId", DESIGN, true).integer("simulation", "Index (omit for all).", false).build(), false,
 				a -> AppFlights.simRun(ctx, a)));

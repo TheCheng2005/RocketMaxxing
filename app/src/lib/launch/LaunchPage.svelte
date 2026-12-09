@@ -65,14 +65,36 @@
     const r = await call<{ simulations: Sim[] }>("app_sims", { designId: app.design.designId }).catch(() => null);
     sims = r?.simulations ?? [];
     if (!sims.some((s) => String(s.index) === launch.simulation)) launch.simulation = sims[0] ? String(sims[0].index) : "";
-    if (!launch.latitude || !launch.longitude) {
-      const s = await call<{ merged: { launchSite?: { latitude?: unknown; longitude?: unknown } } }>("app_standards").catch(() => null);
-      const lat = s?.merged?.launchSite?.latitude, lon = s?.merged?.launchSite?.longitude;
-      if (lat !== undefined && lat !== null && lat !== "" && !launch.latitude) launch.latitude = String(lat);
-      if (lon !== undefined && lon !== null && lon !== "" && !launch.longitude) launch.longitude = String(lon);
-    }
+    await loadTeamSite();
+    if (!launch.latitude && teamLat) launch.latitude = teamLat;
+    if (!launch.longitude && teamLon) launch.longitude = teamLon;
     refreshSaved();
     refreshForecasts();
+  }
+
+  // The team's launch site (Standards): where the form starts, and where coordinates typed here can be kept for every
+  // page (new simulations, the rule check, the forecast).
+  let teamLat = $state(""), teamLon = $state(""), teamName = $state("");
+  const given = (v: unknown) => (v === undefined || v === null || v === "" ? "" : String(v));
+  async function loadTeamSite() {
+    const s = await call<{ merged: { launchSite?: { name?: unknown; latitude?: unknown; longitude?: unknown } } }>("app_standards").catch(() => null);
+    teamLat = given(s?.merged?.launchSite?.latitude);
+    teamLon = given(s?.merged?.launchSite?.longitude);
+    teamName = given(s?.merged?.launchSite?.name) || "the team's site";
+  }
+  const coord = (v: string) => Number(v.trim().replace(",", "."));
+  let typedSite = $derived(
+    launch.latitude.trim() !== "" && launch.longitude.trim() !== "" && Number.isFinite(coord(launch.latitude)) && Number.isFinite(coord(launch.longitude)),
+  );
+  let otherThanTeam = $derived(
+    typedSite && (!teamLat || !teamLon || Math.abs(coord(launch.latitude) - Number(teamLat)) > 0.0005 || Math.abs(coord(launch.longitude) - Number(teamLon)) > 0.0005),
+  );
+  async function keepAsTeamSite() {
+    const lat = coord(launch.latitude), lon = coord(launch.longitude);
+    const ok = await run(() => call("app_set_standards", { patch: { launchSite: { latitude: lat, longitude: lon } } }));
+    if (ok === undefined) return;
+    await loadTeamSite();
+    toast(`Saved as ${teamName}'s location: new simulations and the rule check use it`);
   }
 
   // Forecasts kept on this computer (each one downloaded for a plan), to plan again without internet.
@@ -241,6 +263,13 @@
           </label>
           <label>Latitude<input class="input" bind:value={launch.latitude} placeholder="48.4758" inputmode="decimal" /></label>
           <label>Longitude<input class="input" bind:value={launch.longitude} placeholder="-81.3305" inputmode="decimal" /></label>
+          {#if otherThanTeam}
+            <p class="wide sitenote">
+              {teamLat && teamLon ? `Not ${teamName} (${teamLat}, ${teamLon}).` : "The team's site has no location yet."}
+              <button class="linkbtn" onclick={keepAsTeamSite}>Make this the team's site</button>
+              {#if teamLat && teamLon}· <button class="linkbtn" onclick={() => ((launch.latitude = teamLat), (launch.longitude = teamLon))}>Back to the team's</button>{/if}
+            </p>
+          {/if}
           <label>Day
             <select class="select" bind:value={launch.day}>
               {#each days as d (d.value)}<option value={d.value}>{d.label}</option>{/each}
@@ -396,6 +425,20 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+  }
+  .sitenote {
+    margin: -2px 0 0;
+    font-size: calc(12px * var(--text));
+    color: var(--ink-3);
+  }
+  .linkbtn {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--select);
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
   }
   .form {
     display: grid;

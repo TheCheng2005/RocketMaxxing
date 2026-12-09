@@ -567,6 +567,47 @@ class AppToolsTest {
 	}
 
 	@Test
+	void oneLaunchSiteForEveryPage(@TempDir Path ws) throws Exception {
+		Context c = new Context(Standards.defaults(), ws, false);
+		McpServer app = Main.build(c, s -> AppTools.register(s, c, ws.resolve("assistant.json")), false);
+		java.util.function.BiFunction<String, String, JsonObject> rpc = (tool, args) -> {
+			JsonObject r = app.handleLine("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"" + tool
+					+ "\",\"arguments\":" + args + "}}").getAsJsonObject("result");
+			String text = r.getAsJsonArray("content").get(0).getAsJsonObject().get("text").getAsString();
+			assertFalse(r.get("isError").getAsBoolean(), tool + ": " + text);
+			return JsonParser.parseString(text).getAsJsonObject();
+		};
+		String d = rpc.apply("open_design", "{\"path\":\"" + Path.of("docs/examples/maple-10k.ork").toAbsolutePath().toString().replace("\\", "/") + "\"}")
+				.get("designId").getAsString();
+		String id = "{\"designId\":\"" + d + "\"";
+		// The team has no altitude or location yet: nothing to compare, and the page says what is missing.
+		JsonObject before = rpc.apply("app_sims", id + "}");
+		assertEquals("[\"altitude\",\"location\"]", before.getAsJsonObject("teamSite").getAsJsonArray("missing").toString());
+		assertEquals(0, before.getAsJsonArray("simulations").get(0).getAsJsonObject().getAsJsonArray("siteDiffers").size());
+		// Maple's file flies from OpenRocket's default site (28.61, -80.6 at sea level): once the team sets its own,
+		// the simulation shows the difference and the rule check warns.
+		rpc.apply("app_set_standards", "{\"patch\": {\"launchSite\": {\"altitudeMsl\": \"300 m\", \"latitude\": 48.4758, \"longitude\": -81.3305}}}");
+		JsonObject sims = rpc.apply("app_sims", id + "}");
+		var diffs = sims.getAsJsonArray("simulations").get(0).getAsJsonObject().getAsJsonArray("siteDiffers");
+		assertEquals(2, diffs.size(), diffs.toString());
+		assertEquals("altitude", diffs.get(0).getAsJsonObject().get("field").getAsString());
+		assertTrue(diffs.get(1).getAsJsonObject().get("team").getAsString().equals("48.4758, -81.3305"), diffs.toString());
+		assertEquals("[]", sims.getAsJsonObject("teamSite").getAsJsonArray("missing").toString());
+		String rules = rpc.apply("check_requirements", id + "}").toString();
+		assertTrue(rules.contains("Simulated launch site"), "the rule check warns while the flight is elsewhere");
+		// One click gives it the team's site; nothing is left to change, and the warning goes.
+		assertEquals(1, rpc.apply("app_sim_team_site", id + "}").get("changed").getAsInt());
+		JsonObject after = rpc.apply("app_sims", id + "}").getAsJsonArray("simulations").get(0).getAsJsonObject();
+		assertEquals(0, after.getAsJsonArray("siteDiffers").size(), after.toString());
+		assertEquals(300, after.getAsJsonObject("options").get("launchAltitude").getAsDouble(), 1e-9);
+		assertEquals(0, rpc.apply("app_sim_team_site", id + "}").get("changed").getAsInt());
+		assertFalse(rpc.apply("check_requirements", id + "}").toString().contains("Simulated launch site"));
+		// A new simulation starts at the team's site.
+		int made = rpc.apply("app_sim_new", id + "}").get("index").getAsInt();
+		assertEquals(0, rpc.apply("app_sims", id + "}").getAsJsonArray("simulations").get(made).getAsJsonObject().getAsJsonArray("siteDiffers").size());
+	}
+
+	@Test
 	void teamStandardsKeepOnlyWhatTheTeamSet(@TempDir Path ws) throws Exception {
 		Context c = new Context(Standards.defaults(), ws, false);
 		McpServer app = Main.build(c, s -> AppTools.register(s, c, ws.resolve("assistant.json")), false);

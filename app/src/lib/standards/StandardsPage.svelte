@@ -5,7 +5,7 @@
   const ICONS = { launchSite: MapPin, recovery: Umbrella, structures: Wrench, electronics: Cpu } as Record<string, any>;
   import { onMount } from "svelte";
   import { call } from "../api";
-  import { app, run, checkRules, checkTargets } from "../state.svelte";
+  import { act, app, run, checkRules, checkTargets } from "../state.svelte";
   import Panel from "../Panel.svelte";
   import StdNode from "./StdNode.svelte";
   import { at, patchFor, type Json } from "./std";
@@ -32,6 +32,21 @@
 
   async function load() {
     std = (await run(() => call<Std>("app_standards"))) ?? null;
+    await countElsewhere();
+  }
+
+  // The open design's simulations that launch from somewhere other than the team's site (an older file, or
+  // OpenRocket's default site), with one click to give them all this site.
+  let elsewhere = $state(0);
+  async function countElsewhere() {
+    if (!app.design) return void (elsewhere = 0);
+    const r = await call<{ simulations: { siteDiffers?: unknown[] }[] }>("app_sims", { designId: app.design.designId }).catch(() => null);
+    elsewhere = r?.simulations.filter((x) => x.siteDiffers?.length).length ?? 0;
+  }
+  async function useSiteEverywhere() {
+    const r = await act("app_sim_team_site", {});
+    if (r?.changed) await act("app_sim_run", {});
+    await countElsewhere();
   }
   onMount(load);
 
@@ -148,7 +163,15 @@
         <div id="std-{key}"></div>
         <Panel id="std.{key}" icon={ICONS[key]} {title}>
           {#snippet status()}{@render about(key)}{/snippet}
-          <div class="body"><StdNode path={[key]} std={std} {set} /></div>
+          <div class="body">
+            <StdNode path={[key]} std={std} {set} />
+            {#if key === "launchSite" && elsewhere > 0 && app.design}
+              <p class="elsewhere">
+                {elsewhere} of {app.design.name}'s simulations launch from somewhere else.
+                <button class="btn" onclick={useSiteEverywhere}>Use this site in all of them</button>
+              </p>
+            {/if}
+          </div>
         </Panel>
       {/each}
     </div>
@@ -262,5 +285,17 @@
   }
   .pad {
     padding: 12px;
+  }
+  .elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 7px 10px;
+    border-radius: var(--radius);
+    background: var(--warn-soft);
+    font-size: calc(12.5px * var(--text));
+    color: var(--ink-2);
   }
 </style>
