@@ -218,16 +218,16 @@ export const STD_SECTIONS: Record<string, { holds: string; usedBy: string }> = {
     usedBy: "New simulations' launch conditions, the rule check's wind case, Rail buttons, Fin stress and Airframe loads (gust), Launch-day forecast.",
   },
   recovery: {
-    holds: "Opening-load factors (Cx, fill constant), safety factors, your shear pins and their ratings, black powder density, packing factors, and the landing energy limit.",
-    usedBy: "Recovery loads, Late deployment, Opening shock, Shear pins, Ejection charge, Recovery bay fit, Landing energy, Recovery sections.",
+    holds: "Your shear pins and their ratings, the rated load of the shock cord, eyebolts, quick links and swivel, shock cord and canopy cloth, packing factors, opening-load factors (Cx, fill constant), charge factors, and the landing energy limit.",
+    usedBy: "Recovery loads (with the weakest harness part against the load), Late deployment, Opening shock, Shear pins, Ejection charge, Recovery bay fit, Landing energy, Recovery sections.",
   },
   structures: {
     holds: "Flutter margin and load safety factor, and per material: shear and Young's moduli, Poisson's ratio, strength and maximum service temperature.",
     usedBy: "Fin flutter, Fin stress (FEA), Airframe loads, Material trade, Aerodynamic heating, and the fin optimizer's flutter limit.",
   },
   electronics: {
-    holds: "The flight computer's sensors, altimeter choices (backup delays, Mach lockout), battery circuits and e-matches, and the tracker radio.",
-    usedBy: "Sensor ranges, Flight software test data, Altimeter settings, Power budget, Radio link.",
+    holds: "Battery circuits and cameras, e-matches and the time on the pad, the flight computer's sensors, altimeter choices (backup delays, Mach lockout), and the tracker radio.",
+    usedBy: "Power budget and the rule check's battery energy limits (cameras included), Sensor ranges, Flight software test data, Altimeter settings, Radio link.",
   },
 };
 
@@ -285,6 +285,8 @@ export const STD_HELP: Record<string, string> = {
   maxServiceTemperature: "Highest temperature per material (resin glass transition, plastic softening): aerodynamic heating.",
   sensors: "Your flight computer's sensors with range, noise and resolution; replace the typical ones with yours.",
   circuits: "Each battery circuit: battery, capacity, average draw and what it powers.",
+  cameras: "Each camera on its own battery: capacity, draw and recording time. Checked with the batteries in Power budget and the energy limits.",
+  harness: "Rated load of each harness part (shock cord, eyebolts, quick links, swivel). Recovery loads compares the weakest with the opening load × the harness safety factor.",
 };
 
 /** Keyboard shortcuts and habits worth knowing. */

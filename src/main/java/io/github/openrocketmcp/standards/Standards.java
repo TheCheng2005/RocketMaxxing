@@ -348,6 +348,30 @@ public final class Standards {
 		}
 	}
 
+	/** The recovery harness parts with a rated load (N), weakest first, from recovery.harness; and the ones without. */
+	public record Harness(List<Map.Entry<String, Double>> rated, List<String> unrated) {
+	}
+
+	public Harness harness() {
+		List<Map.Entry<String, Double>> rated = new ArrayList<>();
+		List<String> unrated = new ArrayList<>();
+		JsonElement h = path(data, "recovery.harness");
+		if (h != null && h.isJsonObject()) {
+			for (Map.Entry<String, JsonElement> e : h.getAsJsonObject().entrySet()) {
+				JsonElement v = e.getValue().isJsonObject() ? e.getValue().getAsJsonObject().get("ratedLoad") : e.getValue();
+				double load = v == null || v.isJsonNull() || v.getAsString().isBlank() ? Double.NaN
+						: v.getAsJsonPrimitive().isNumber() ? v.getAsDouble() : Units.toSi(v.getAsString(), Dim.FORCE);
+				if (load > 0) {
+					rated.add(Map.entry(e.getKey(), load));
+				} else {
+					unrated.add(e.getKey());
+				}
+			}
+		}
+		rated.sort(Map.Entry.comparingByValue());
+		return new Harness(rated, unrated);
+	}
+
 	/** Pin strength (N) by pin name from recovery.shearPins, NaN if unknown. */
 	public double pinStrength(String name) {
 		JsonElement pins = path(data, "recovery.shearPins");

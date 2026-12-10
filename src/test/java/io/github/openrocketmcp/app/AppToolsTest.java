@@ -17,6 +17,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -564,6 +565,18 @@ class AppToolsTest {
 				.get("isError").getAsBoolean(), "values stay small");
 		Files.writeString(ws.resolve("ui-prefs.json"), "not json");
 		assertEquals("{}", next.apply("{}").getAsJsonObject("out").getAsJsonObject("prefs").toString(), "a broken file starts afresh");
+	}
+
+	@Test
+	void theDesignsMaterialsAndWhereTheirDataComesFrom() {
+		String d = call("open_design", "{\"path\":\"docs/examples/maple-10k.ork\"}").get("designId").getAsString();
+		JsonArray mats = call("app_design_materials", "{\"designId\":\"" + d + "\"}").getAsJsonArray("materials");
+		java.util.Map<String, JsonObject> by = new java.util.HashMap<>();
+		mats.forEach(m -> by.put(m.getAsJsonObject().get("material").getAsString(), m.getAsJsonObject()));
+		assertEquals("fiberglass|g10|g-10|fr4|fr-4", by.get("Fiberglass").get("key").getAsString());
+		assertEquals("carbon", by.get("Carbon fiber").get("key").getAsString());
+		assertTrue(by.get("Carbon fiber").getAsJsonArray("parts").toString().contains("Fins"));
+		assertFalse(by.get("Delrin").has("key") && !by.get("Delrin").get("key").isJsonNull(), "no strength data for the rail buttons' Delrin");
 	}
 
 	@Test
