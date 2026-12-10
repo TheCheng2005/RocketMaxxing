@@ -309,10 +309,8 @@
           </label>
         </div>
         {#if !running}
-          <p class="slow" role="note"><Clock size={14} /><span><b>This takes a while.</b> The plan flies your rocket a few hundred times,
-            which takes from several seconds to a few minutes: longer for a higher flight, a design with many parts, stages or
-            boosters that are each followed down, a slower computer, and the first time the day's forecast is downloaded.
-            Fewer flights is quicker; the count shows as it goes.</span></p>
+          <p class="slow" role="note" title="The plan flies your rocket a few hundred times: longer for a higher flight, a design with many parts, stages or boosters that are each followed down, a slower computer, and the first time the day's forecast is downloaded. The count shows as it goes.">
+            <Clock size={13} /><span>Takes seconds to a few minutes; fewer flights is quicker.</span></p>
         {/if}
         <div class="row">
           <button class="btn primary" disabled={!app.design || running} onclick={plan}><Play size={15} /> Plan the launch</button>
@@ -380,6 +378,10 @@
     <Splitter id="launch.left.w" edge="start" min={300} max={() => pageEl.getBoundingClientRect().width - 400} hideBelow={1000}
       label="the planner and the map" measure={() => leftEl.getBoundingClientRect().width} />
     <LaunchMap plan={launch.plan} {site} {radius} />
+    {#if !site && !launch.plan}
+      <p class="nosite">Type the site's latitude and longitude, or set the team's launch site on
+        <button class="linkbtn" onclick={() => (app.page = "standards")}>Standards</button>: the map goes to the pad.</p>
+    {/if}
     {#if launch.plan}
       <p class="muted small credit">Forecast: Open-Meteo (open-meteo.com, CC BY 4.0). {launch.plan.notes[0]}</p>
     {/if}
@@ -389,6 +391,21 @@
 <style>
   .mapcol {
     position: relative;
+  }
+  .nosite {
+    position: absolute;
+    z-index: 2;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+    font-size: calc(12.5px * var(--text));
+    color: var(--ink-2);
+    max-width: calc(100% - 140px);
   }
 
   .page {
@@ -471,18 +488,12 @@
   }
   .slow {
     display: flex;
-    align-items: flex-start;
-    gap: 8px;
+    align-items: center;
+    gap: 6px;
     margin: 0;
-    padding: 8px 10px;
-    border-radius: var(--radius);
-    background: var(--warn-soft, color-mix(in srgb, var(--warn) 12%, transparent));
-    color: var(--ink-2);
-    font-size: calc(12.5px * var(--text));
-  }
-  .slow > :global(svg) {
-    margin-top: 2px;
-    color: var(--warn);
+    color: var(--ink-3);
+    font-size: calc(12px * var(--text));
+    cursor: help;
   }
   .small {
     font-size: calc(12px * var(--text));
