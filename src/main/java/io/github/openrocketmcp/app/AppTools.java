@@ -165,11 +165,13 @@ public final class AppTools {
 				Schema.object().str("designId", DESIGN, true).build(), false,
 				a -> io.github.openrocketmcp.tools.Projects.useStandards(ctx, ctx.designs.get(a.str("designId")))));
 		add(s, new ToolDef("app_open_backup", "App: open a backup",
-				"Opens a backup as a new, unsaved design: Save asks where to put it, so the backup itself is never written over.",
-				Schema.object().str("path", "The backup file.", true).build(), false, a -> {
+				"Opens a backup, or a saved version from the history, as a new, unsaved design: Save asks where to put it, so "
+						+ "the copy itself is never written over.",
+				Schema.object().str("path", "The backup or version file.", true).build(), false, a -> {
 					java.nio.file.Path p = ctx.path(a.str("path")).toAbsolutePath().normalize();
-					if (!p.startsWith(Backups.folder(ctx).toAbsolutePath().normalize())) {
-						throw new ToolException("Only files in the backups folder open this way; use Open for other designs.");
+					java.nio.file.Path versions = ctx.workspace().resolve("history").resolve("versions").toAbsolutePath().normalize();
+					if (!p.startsWith(Backups.folder(ctx).toAbsolutePath().normalize()) && !p.startsWith(versions)) {
+						throw new ToolException("Only backups and saved versions open this way; use Open for other designs.");
 					}
 					Designs.Design d = ctx.designs.open(p);
 					d.path = null;
@@ -280,7 +282,8 @@ public final class AppTools {
 				false, a -> AppPlans.plans(ctx, a)));
 		add(s, new ToolDef("app_flight_log", "App: flight log against the simulation",
 				"compare_flight with both altitude curves on one time grid and the numbers in SI, for the Flight data page.",
-				Schema.object().str("designId", DESIGN, true).str("path", "Altimeter CSV.", true)
+				Schema.object().str("designId", DESIGN, true).str("path", "Altimeter CSV.", false)
+						.str("csv", "The log's text instead of a path (a file dropped on the page).", false)
 						.str("altitudeUnit", "ft or m when the header does not say.", false)
 						.str("configuration", "Configuration id (default the active one).", false)
 						.qty("windSpeed", "The day's wind.", false).qty("launchAngle", "Rail angle from vertical.", false)

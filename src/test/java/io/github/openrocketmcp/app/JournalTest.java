@@ -33,7 +33,7 @@ class JournalTest {
 
 		JsonObject h = t.call("app_history", "{\"designId\":\"" + d + "\"}");
 		JsonArray undoable = h.getAsJsonArray("undoable");
-		assertTrue(undoable.get(0).getAsJsonObject().get("what").getAsString().matches("Set length of .+ to 14 cm"), undoable.toString());
+		assertTrue(undoable.get(0).getAsJsonObject().get("what").getAsString().matches(".+: length 14 cm"), undoable.toString());
 		JsonArray since = h.getAsJsonArray("sinceSave");
 		assertEquals(2, since.size(), since.toString());
 		assertEquals("Claude", since.get(0).getAsJsonObject().get("by").getAsString(), "the assistant's edit is put down to it");
@@ -42,10 +42,26 @@ class JournalTest {
 		t.call("undo", "{\"designId\":\"" + d + "\",\"steps\":2}");
 		JsonObject undid = t.call("app_history", "{\"designId\":\"" + d + "\"}").getAsJsonArray("events").get(0).getAsJsonObject();
 		assertEquals("undo", undid.get("kind").getAsString());
-		assertTrue(undid.get("what").getAsString().startsWith("Undid: Set length of"), undid.toString());
+		assertTrue(undid.get("what").getAsString().startsWith("Undid: Nose cone: length 14 cm; Nose cone: length 12 cm"), undid.toString());
 
 		t.call("save_design", "{\"designId\":\"" + d + "\",\"path\":" + ProjectsTest.q(ws.resolve("simple.ork")) + "}");
-		assertEquals(0, t.call("app_history", "{\"designId\":\"" + d + "\"}").getAsJsonArray("sinceSave").size(), "nothing since the save");
+		JsonObject saved = t.call("app_history", "{\"designId\":\"" + d + "\"}");
+		assertEquals(0, saved.getAsJsonArray("sinceSave").size(), "nothing since the save");
+		// The save keeps a copy of that version, which opens as a new, unsaved design.
+		String version = saved.getAsJsonArray("events").get(0).getAsJsonObject().get("version").getAsString();
+		assertTrue(Files.isRegularFile(Path.of(version)), version);
+		assertTrue(t.call("app_open_backup", "{\"path\":" + ProjectsTest.q(Path.of(version)) + "}").has("designId"));
+
+		// Deployment and edit_components are recorded in words, and a deployment change can be undone.
+		String before = t.call("describe_component", "{\"designId\":\"" + d + "\",\"component\":\"Parachute\"}").get("deployment").getAsString();
+		t.call("set_deployment", "{\"designId\":\"" + d + "\",\"component\":\"Parachute\",\"event\":\"altitude\",\"altitude\":\"150 m\"}");
+		t.call("edit_components", "{\"designId\":\"" + d + "\",\"changes\":[{\"component\":\"Parachute\",\"properties\":{\"diameter\":\"40 cm\"}}]}");
+		JsonArray un = t.call("app_history", "{\"designId\":\"" + d + "\"}").getAsJsonArray("undoable");
+		assertEquals("Parachute: diameter 40 cm", un.get(0).getAsJsonObject().get("what").getAsString(), un.toString());
+		assertEquals("Parachute: deploys at altitude 150 m", un.get(1).getAsJsonObject().get("what").getAsString(), un.toString());
+		t.call("undo", "{\"designId\":\"" + d + "\",\"steps\":2}");
+		assertTrue(t.call("describe_component", "{\"designId\":\"" + d + "\",\"component\":\"Parachute\"}").get("deployment").getAsString()
+				.equals(before), "undo puts the deployment back to " + before);
 
 		// A target changed, then put back.
 		t.call("app_set_targets", "{\"targets\":{\"apogee\":{\"goal\":\"300 m\"}}}");

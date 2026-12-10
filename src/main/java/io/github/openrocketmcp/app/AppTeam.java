@@ -35,7 +35,11 @@ final class AppTeam {
 
 	static Map<String, Object> flightLog(Context ctx, Args a) throws IOException {
 		Designs.Design d = ctx.designs.get(a.str("designId"));
-		FlightLog.Log log = FlightLog.parse(Files.readString(ctx.path(a.str("path"))), a.str("altitudeUnit", null));
+		if (!a.has("csv") && !a.has("path")) {
+			throw new io.github.openrocketmcp.mcp.ToolException("Give the altimeter log: path or csv.");
+		}
+		String text = a.has("csv") ? a.str("csv") : Files.readString(ctx.path(a.str("path")));
+		FlightLog.Log log = FlightLog.parse(text, a.str("altitudeUnit", null));
 		Sims.Overrides o = new Sims.Overrides(a.qtyOrNaN("windSpeed", Dim.VELOCITY), Double.NaN, Double.NaN, Double.NaN,
 				a.qtyOrNaN("launchAngle", Dim.ANGLE), Double.NaN, a.qtyOrNaN("launchSiteAltitude", Dim.DISTANCE), Double.NaN,
 				Double.NaN, a.qtyOrNaN("temperature", Dim.TEMPERATURE), null, Double.NaN);

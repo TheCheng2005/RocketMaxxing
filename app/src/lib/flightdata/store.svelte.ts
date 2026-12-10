@@ -61,8 +61,24 @@ export interface Library {
   skipped: string[];
 }
 
+/** A log compared this session, to compare again with one click. */
+export interface PastLog {
+  designId: string;
+  name: string;
+  path: string;
+  csv: string | null;
+  apogee: number | null;
+  simulated: number | null;
+}
+
 export const fd = $state({
+  tab: "flight" as "flight" | "past",
   path: "",
+  /** The log's text when it was dropped on the page (no path to read it from). */
+  csv: null as string | null,
+  logs: [] as PastLog[],
+  /** Set by another page that hands over a log (a project's): the page compares it when it opens. */
+  autoCompare: false,
   altitudeUnit: "",
   conditions: { windSpeed: "", launchAngle: "", launchSiteAltitude: "", temperature: "" } as Record<string, string>,
   log: null as LogResult | null,

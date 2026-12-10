@@ -1,5 +1,6 @@
 package io.github.openrocketmcp.tools;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,13 @@ public final class HistoryTools {
 				}));
 	}
 
+	/** How many edits an undo or redo took back, for the History page to strike out the right ones. */
+	private static com.google.gson.JsonObject steps(int n) {
+		com.google.gson.JsonObject x = new com.google.gson.JsonObject();
+		x.addProperty("steps", n);
+		return x;
+	}
+
 	private static Object move(Context ctx, Args a, boolean undo) {
 		Designs.Design d = ctx.designs.get(a.str("designId", null));
 		int steps = Math.max(1, Math.min(History.LEVELS, a.integer("steps", 1)));
@@ -55,7 +63,7 @@ public final class HistoryTools {
 		}
 		d.doc.setSaved(false);
 		Journal.add(ctx, undo ? "undo" : "redo", d.name(), d.path == null ? null : d.path.toString(),
-				(undo ? "Undid: " : "Redid: ") + String.join("; ", words), null);
+				(undo ? "Undid: " : "Redid: ") + String.join("; ", words), steps(done.size()));
 		Map<String, Object> out = new LinkedHashMap<>();
 		out.put(undo ? "undone" : "redone", done);
 		out.put("canUndo", d.history.undoable());
@@ -109,8 +117,24 @@ public final class HistoryTools {
 		try {
 			String part = args.has("component") ? partName(d, args.str("component")) : null;
 			if (t.name().equals("app_edit") && args.has("key")) {
-				String key = args.str("key").replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(java.util.Locale.ROOT);
-				return "Set " + key + (part == null ? "" : " of " + part) + " to " + args.get("value").toString().replace("\"", "");
+				return (part == null ? "" : part + ": ") + words(args.str("key")) + " " + bare(args.get("value"));
+			}
+			if (t.name().equals("edit_components") && args.has("changes")) {
+				List<String> parts = new ArrayList<>();
+				for (var ch : args.raw().getAsJsonArray("changes")) {
+					var o = ch.getAsJsonObject();
+					List<String> props = new ArrayList<>();
+					for (var p : o.getAsJsonObject("properties").entrySet()) {
+						props.add(words(p.getKey()) + " " + bare(p.getValue()));
+					}
+					parts.add(partName(d, o.get("component").getAsString()) + ": " + String.join(", ", props));
+				}
+				return String.join("; ", parts);
+			}
+			if (t.name().equals("set_deployment") && part != null && args.has("event")) {
+				String ev = args.str("event").replace('_', ' ');
+				return part + ": deploys at " + ev + (args.has("altitude") ? " " + bare(args.get("altitude")) : "")
+						+ (args.has("delay") ? ", delay " + bare(args.get("delay")) : "");
 			}
 			String title = t.title() == null ? t.name() : t.title().replaceFirst("^App: ", "");
 			title = title.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + title.substring(1);
@@ -118,6 +142,15 @@ public final class HistoryTools {
 		} catch (RuntimeException e) {
 			return t.name() + summary(args);
 		}
+	}
+
+	/** "thicknessOverride" -> "thickness override". */
+	private static String words(String key) {
+		return key.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(java.util.Locale.ROOT);
+	}
+
+	private static String bare(com.google.gson.JsonElement v) {
+		return v.isJsonPrimitive() ? v.getAsString() : v.toString().replace("\"", "");
 	}
 
 	private static String partName(Designs.Design d, String id) {

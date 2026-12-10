@@ -99,6 +99,37 @@ public final class Journal {
 		}
 	}
 
+	static final int VERSIONS = 200;
+
+	/**
+	 * Keeps a copy of a saved design ({@code history/versions/}) so the History page can open that version; the newest
+	 * {@link #VERSIONS} are kept. Returns {"version": path} for the save event, or null.
+	 */
+	public static JsonObject keepVersion(Context ctx, Path saved) {
+		if (!ctx.journal() || saved == null || !saved.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".ork")) {
+			return null;
+		}
+		try {
+			Path dir = ctx.workspace().resolve("history").resolve("versions");
+			Files.createDirectories(dir);
+			String base = saved.getFileName().toString().replaceAll("\\.ork$", "");
+			Path copy = dir.resolve(base + " " + java.time.LocalDateTime.now().withNano(0).toString().replace(':', '-') + "-" + SEQ.incrementAndGet() + ".ork");
+			Files.copy(saved, copy);
+			try (var s = Files.list(dir)) {
+				List<Path> all = s.sorted(java.util.Comparator.comparing((Path x) -> x.toFile().lastModified()).reversed()).toList();
+				for (Path old : all.subList(Math.min(VERSIONS, all.size()), all.size())) {
+					Files.deleteIfExists(old);
+				}
+			}
+			JsonObject x = new JsonObject();
+			x.addProperty("version", copy.toString());
+			return x;
+		} catch (IOException | RuntimeException e) {
+			Log.info("No copy of this version was kept (" + e.getMessage() + ")");
+			return null;
+		}
+	}
+
 	/** The newest events first, at most {@code limit}; only one design's (and the team's) when {@code design} is given. */
 	public static synchronized List<JsonObject> read(Context ctx, int limit, String design) {
 		Path f = file(ctx);
