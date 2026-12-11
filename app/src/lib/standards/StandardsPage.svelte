@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { stdNav } from "./nav.svelte";
   import { onMount } from "svelte";
   import { call } from "../api";
   import { app, run, toast, checkRules, checkTargets } from "../state.svelte";
@@ -81,6 +82,14 @@
     competition: "setup", ruleset: "setup", competitionYear: "setup", stagedCategory: "setup", launchSite: "setup",
     structures: "structures", recovery: "recovery", electronics: "electronics",
   };
+
+  // Asked for by another page (Targets: "All rules").
+  $effect(() => {
+    if (stdNav.section) {
+      go(stdNav.section);
+      stdNav.section = null;
+    }
+  });
 
   // Asked for from the search ("recovery.shearPins"): open its section and show the value.
   $effect(() => {

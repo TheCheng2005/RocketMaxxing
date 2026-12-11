@@ -270,6 +270,33 @@ export interface Target {
   /** The team's value for this target cannot be read (a typo in the standards file): what is wrong with it. */
   invalid?: string;
   status?: string;
+  marginSI?: number;
+  /** Where in the flight the number is read ("at 21.0 s"). */
+  when?: string;
+  /** The competition rule's limits on this number and the flight against them. */
+  rule?: TargetRule;
+}
+
+export interface TargetRule {
+  ref: string;
+  min?: string;
+  minSI?: number;
+  max?: string;
+  maxSI?: number;
+  recommendedMin?: string;
+  recommendedMinSI?: number;
+  recommendedMax?: string;
+  recommendedMaxSI?: number;
+  softMin?: string;
+  softMinSI?: number;
+  note?: string;
+  /** The rule's own reading, when it measures the number differently. */
+  value?: string;
+  valueSI?: number;
+  margin?: string;
+  marginSI?: number;
+  marginPercent?: string;
+  status: string;
 }
 
 export interface TargetList {

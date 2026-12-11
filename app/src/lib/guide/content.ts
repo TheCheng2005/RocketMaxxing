@@ -21,7 +21,7 @@ export const PAGE_HELP: { page: Page; title: string; text: string }[] = [
   { page: "motors", title: "Motors", text: "Flight configurations: the motor in each mount, ejection delays, when each parachute deploys and when stages separate." },
   { page: "flights", title: "Flights", text: "Saved simulations with their launch conditions (wind, rail, site), and plots of any flight variable. Each simulation's Extensions add an air-start, roll control or a script of your own (scripts stay off until you turn them on)." },
   { page: "launch", title: "Launch planner", text: "Launch day: your design flown hundreds of times in the ensemble weather forecast for the site and hour (ECMWF's 51 forecasts or NOAA's 31), with the areas holding 50, 95 and 99% of landings on a satellite map, the flight in the forecast as it stands, and the winds by height. Plans can be saved to compare days. The map keeps the tiles it has shown, so a site looked at once still shows at the field." },
-  { page: "targets", title: "Targets", text: "Your team's own goals (apogee window, rail exit, stability…) with live margins next to the competition's rules." },
+  { page: "targets", title: "Targets", text: "Every flight number against the team's targets and the competition's limits, with the margin to each. Click a row for what sets it and how to fix it." },
   { page: "standards", title: "Standards", text: "The numbers every check uses: rule set, launch site, recovery factors and pin ratings, material properties, electronics." },
   { page: "analysis", title: "Analysis", text: "54 analyses: rules, stability, recovery, structures, launch day, electronics, studies, files. Each has an ⓘ saying what it needs and gives." },
   { page: "flightdata", title: "Flight data", text: "Drop an altimeter log to compare it with the simulation. Past rockets: predicted against measured apogee." },
@@ -312,3 +312,23 @@ export const TIPS: [string, string][] = [
   ["Problems", "The warning triangle at the top right lists errors and flight warnings, and reports a bug."],
   ["Assistant", "The robot button: ask Claude or ChatGPT about the design; it uses the same tools."],
 ];
+
+/** Per target on the Targets page: what changes the number, and where to work on it (an analysis or a page). */
+export const TARGET_HELP: Record<string, { changes: string; actions: { label: string; tool?: string; page?: string }[] }> = {
+  apogee: { changes: "The motor's impulse, the lift-off mass and the drag. The optimizer finds the change that reaches a goal.", actions: [{ label: "Optimizer", tool: "optimize" }, { label: "Rank motors", tool: "rank_motors" }] },
+  maxVelocity: { changes: "The motor's impulse and burn time, and the drag.", actions: [{ label: "Rank motors", tool: "rank_motors" }] },
+  maxMach: { changes: "The motor's impulse and burn time, and the drag. Above Mach 0.8, check the drag with a RASAero table.", actions: [{ label: "Rank motors", tool: "rank_motors" }, { label: "High-speed drag", tool: "high_speed_aero" }] },
+  maxAcceleration: { changes: "The motor's peak thrust over the lift-off mass.", actions: [{ label: "Rank motors", tool: "rank_motors" }] },
+  railExitVelocity: { changes: "A longer rail, a motor with more thrust at ignition, or less mass.", actions: [{ label: "Rank motors", tool: "rank_motors" }, { label: "Rail buttons", tool: "rail_buttons" }] },
+  thrustToWeight: { changes: "A motor with more average thrust, or less mass.", actions: [{ label: "Rank motors", tool: "rank_motors" }, { label: "Motors page", page: "motors" }] },
+  minStability: { changes: "More fin area, fins further aft, or weight in the nose raise it.", actions: [{ label: "Nose ballast", tool: "ballast" }, { label: "Fin optimizer", tool: "optimize_fins" }] },
+  maxStability: { changes: "Smaller fins or less nose weight lower it. It peaks near burnout, when the motor is lightest.", actions: [{ label: "Stability vs Mach", tool: "aero_analysis" }, { label: "Fin optimizer", tool: "optimize_fins" }] },
+  flutterMargin: { changes: "Thicker fins, a stiffer laminate, or a shorter span raise it.", actions: [{ label: "Fin optimizer", tool: "optimize_fins" }, { label: "Material trade", tool: "compare_materials" }, { label: "Fin flutter", tool: "fin_flutter" }] },
+  liftoffMass: { changes: "Every part's mass and the motor's propellant.", actions: [{ label: "Mass budget", tool: "mass_budget" }] },
+  timeToApogee: { changes: "The motor, the mass and the drag.", actions: [{ label: "Optimizer", tool: "optimize" }] },
+  drogueDescentRate: { changes: "The drogue's size and drag coefficient.", actions: [{ label: "Parachute size chart", tool: "parachute_sizes" }] },
+  mainDescentRate: { changes: "The main's size and drag coefficient.", actions: [{ label: "Parachute size chart", tool: "parachute_sizes" }] },
+  groundHitVelocity: { changes: "The main's size; each section's landing energy follows from it.", actions: [{ label: "Parachute size chart", tool: "parachute_sizes" }, { label: "Landing energy", tool: "descent_energy" }] },
+  landingDistance: { changes: "The wind, the drogue's descent rate and the main's deployment altitude.", actions: [{ label: "Monte Carlo", tool: "monte_carlo" }, { label: "Launch page", page: "launch" }] },
+  flightTime: { changes: "Mostly the descent rates under each parachute.", actions: [{ label: "Parachute size chart", tool: "parachute_sizes" }] },
+};
