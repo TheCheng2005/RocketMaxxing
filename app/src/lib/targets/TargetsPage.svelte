@@ -196,9 +196,8 @@
     const m = b.marginSI;
     const dir = atMin ? (m >= 0 ? "above" : "below") : m >= 0 ? "under" : "over";
     const who_ = b.src === "rule" ? `rule ${shortRef(r.rule!.ref)}` : r.from ? "the team default" : "the team";
-    let s = `${shown(r, Math.abs(m))} ${dir} the ${atMin ? "minimum" : "maximum"} of ${shown(r, atMin ? b.min : b.max)} (${who_})`;
-    if (b.pct !== undefined && b.marginSI !== undefined && b.marginSI < 0) s += ` (${Math.abs(b.pct).toFixed(Math.abs(b.pct) >= 10 ? 0 : 1)}% short)`;
-    s += ".";
+    const short = b.pct !== undefined && m < 0 ? `, ${Math.abs(b.pct).toFixed(Math.abs(b.pct) >= 10 ? 0 : 1)}% short` : "";
+    let s = `${shown(r, Math.abs(m))} ${dir} the ${atMin ? "minimum" : "maximum"} of ${shown(r, atMin ? b.min : b.max)} (${who_}${short}).`;
     const u = r.rule;
     if (b.src === "rule" && b.status === "WARN" && b.marginSI !== undefined && b.marginSI >= 0 && u) {
       if (u.softMinSI !== undefined && r.valueSI! < (u.minSI ?? -Infinity)) s = `${u.margin}; allowed with a detailed stability analysis.`;
@@ -306,6 +305,7 @@
 <svelte:window onkeydown={keys} />
 
 <div class="page" bind:this={pageEl}>
+  <div class="win">
   <header class="bar">
     <div class="ctx">
       <span class="sim" title={t?.simulation}>{t?.simulation ?? "Targets"}{#if t?.stage} · {t.stage}{/if}</span>
@@ -512,6 +512,7 @@
       </aside>
     {/if}
   </div>
+  </div>
 </div>
 
 <style>
@@ -521,8 +522,18 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--gap);
     padding: var(--gap);
+  }
+  /* One window: a title strip, then the table and the details as panes split by a line, not separate cards. */
+  .win {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg, 8px);
+    overflow: hidden;
   }
   .bar {
     display: flex;
@@ -530,6 +541,9 @@
     flex-wrap: wrap;
     gap: 6px 16px;
     min-width: 0;
+    padding: 6px 12px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--line);
   }
   .ctx {
     display: flex;
@@ -594,17 +608,17 @@
     flex: 1;
     min-height: 0;
     display: flex;
-    gap: var(--gap);
     position: relative;
+  }
+  /* The resize handle sits on the line between the panes. */
+  .wrap :global(.splitter.x) {
+    margin: 0 calc(-0.5 * var(--gap));
   }
   .tbl {
     flex: 1 1 0;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg, 8px);
     overflow: hidden;
     container: tbl / inline-size;
   }
@@ -614,6 +628,8 @@
   .tools {
     display: flex;
     align-items: center;
+    min-height: 41px;
+    box-sizing: border-box;
     gap: 8px;
     padding: 8px 10px;
     border-bottom: 1px solid var(--line);
@@ -901,8 +917,7 @@
     display: flex;
     flex-direction: column;
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg, 8px);
+    border-left: 1px solid var(--line);
     overflow: hidden;
     container: det / inline-size;
   }
@@ -917,12 +932,14 @@
       width: min(var(--dw, 420px), calc(100% - 150px));
       max-width: none;
       min-width: 0;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+      box-shadow: -8px 0 24px rgba(0, 0, 0, 0.14);
     }
   }
   .dh {
     display: flex;
     align-items: center;
+    min-height: 41px;
+    box-sizing: border-box;
     gap: 4px;
     padding: 7px 10px;
     border-bottom: 1px solid var(--line);
