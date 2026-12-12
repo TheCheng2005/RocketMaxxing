@@ -106,7 +106,17 @@ public final class Recovery {
 				key.put("device", d.device().getName() + (byBranch.size() > 1 ? " (" + e.getKey() + ")" : ""));
 				key.put("role", role(deps, i));
 				key.put("openingLoad", Units.fmt(l.design(), Dim.FORCE));
-				key.put("harnessRating", Units.fmt(l.design() * std.q("recovery.harnessSafetyFactor", Dim.DIMENSIONLESS, 2), Dim.FORCE));
+				double needed = l.design() * std.q("recovery.harnessSafetyFactor", Dim.DIMENSIONLESS, 2);
+				key.put("harnessRating", Units.fmt(needed, Dim.FORCE));
+				Standards.Harness hw = std.harness();
+				if (!hw.rated().isEmpty()) {
+					var weakest = hw.rated().get(0);
+					key.put("weakestHarnessPart", weakest.getKey() + " " + Units.fmt(weakest.getValue(), Dim.FORCE) + ": "
+							+ (weakest.getValue() >= needed ? "PASS" : "FAIL, below the " + Units.fmt(needed, Dim.FORCE) + " needed"));
+				}
+				if (!hw.unrated().isEmpty()) {
+					key.put("harnessNotRated", String.join(", ", hw.unrated()) + " (set their rated loads in the standards: recovery.harness)");
+				}
 				key.put("descentRate", Units.fmt(d.steadyDescentRate(), Dim.VELOCITY));
 				key.put("deploySpeed", Units.fmt(d.airspeed(), Dim.VELOCITY));
 				summary.add(key);

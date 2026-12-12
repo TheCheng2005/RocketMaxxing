@@ -4,9 +4,6 @@ import { readNum } from "../units.svelte";
 
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 
-/** Tables whose rows the team names (pins by size, material properties by material, packing factors by bay). */
-export const NAMED = new Set(["measuredPackingFactors", "shearPins", "shearModulus", "youngsModulus", "poissonRatio", "strength", "maxServiceTemperature"]);
-
 /** Free text that explains its neighbours: shown as help, not edited here. */
 export function isNote(key: string): boolean {
   return /(^notes?$|Notes?$|^source$|Source$)/.test(key);

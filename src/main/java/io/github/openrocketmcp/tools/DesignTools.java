@@ -179,7 +179,8 @@ public final class DesignTools {
 					}
 					List<String> notes = new ArrayList<>();
 					Path p = ctx.designs.save(d, a.has("path") ? ctx.path(a.str("path")) : null, notes);
-					Journal.add(ctx, "save", d.name(), p.toString(), p.equals(d.path) ? "Saved" : "Saved a copy as " + p.getFileName(), null);
+					Journal.add(ctx, "save", d.name(), p.toString(), p.equals(d.path) ? "Saved" : "Saved a copy as " + p.getFileName(),
+							Journal.keepVersion(ctx, p));
 					Map<String, Object> out = new LinkedHashMap<>();
 					out.put("saved", p.toString());
 					String n = p.getFileName().toString();

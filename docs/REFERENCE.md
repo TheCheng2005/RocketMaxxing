@@ -358,6 +358,7 @@ from the model by hosts that show views). Bold marks the main job of each tool.
   wiring resistance) against the all-fire current times a margin (2x); and the voltage while firing against the
   brownout voltage. FAIL when it runs out or a match may not fire, WARN under 30% spare or on a brownout. Pass your
   own `circuits`, `padWait`, `recoveryTime`, `ematchResistance` or `allFireCurrent`.
+  The team's cameras (`electronics.cameras`) are checked as circuits of their own and count toward the energy limits.
 - `radio_link`: **can the ground station hear the tracker**. The link budget (transmit power + antenna gains −
   sensitivity − losses) against the path loss at the farthest point of each flight branch (free space in the air), at
   apogee, and after landing (plane-earth two-ray loss, since both antennas sit near the ground), with the range at
@@ -375,6 +376,8 @@ from the model by hosts that show views). Bold marks the main job of each tool.
   and finite-mass inflation), then the shear pins. It starts with `summary`, one line per device with the numbers a
   team acts on: opening load, harness rating, descent rate, deploy speed and pin count. With no pin given, the pins are
   the team's usual one (`recovery.defaultShearPin`, else the first under `recovery.shearPins`).
+  With rated loads under `recovery.harness` (shock cord, eyebolts, quick links, swivel), the summary names the weakest
+  part and whether it holds the harness rating needed (`weakestHarnessPart`); parts without a rating are listed.
 - `deployment_delay_sweep`: how late can the drogue fire?
 - `size_parachute`: the canopy size for a descent rate, plus real chutes from the parts database.
 - `parachute_sizes`: **descent rate against canopy diameter**, as a chart (attached; SVG with `plotPath`) and a table.

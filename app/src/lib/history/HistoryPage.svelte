@@ -1,18 +1,13 @@
 <script lang="ts">
-  import Splitter from "../Splitter.svelte";
-  import { sizeOf } from "../panels.svelte";
-  let pageEl: HTMLDivElement;
-  let leftEl: HTMLDivElement;
-  import { History, Undo2, Clock, ShieldCheck, Save, FolderOpen, Pencil, Bot, User, RotateCcw } from "@lucide/svelte";
+  import { History, ShieldCheck, Pencil, Bot, FolderOpen, Save } from "@lucide/svelte";
   import { untrack } from "svelte";
   import { call } from "../api";
-  import { app, act, run, toast, checkRules, checkTargets } from "../state.svelte";
+  import { app, act, run, toast, save, checkRules, checkTargets, openBackup } from "../state.svelte";
   import Panel from "../Panel.svelte";
   import { context, pageMenu, copyText, type MenuItem } from "../menu/menu.svelte";
-  import { plain } from "../issues/explain";
 
-  // What happened to the design and the team's standards: the edits since the last save, the edits this session can
-  // still undo (back to any point), and the whole timeline kept in the designs folder, by whom and when.
+  // The design's history grouped by save (unsaved changes on top), with undo on the edits this session can still
+  // take back and each saved version a click away; the team standards' changes beside it.
 
   interface Event {
     id: string;
@@ -22,25 +17,27 @@
     design?: string;
     file?: string;
     what: string;
+    steps?: number;
+    version?: string;
   }
   interface Hist {
     kept: boolean;
     design?: string;
     unsaved?: boolean;
-    sinceSave?: Event[];
     undoable?: { what: string; when: string }[];
     events: Event[];
   }
 
   let h = $state<Hist | null>(null);
   let scope = $state<"design" | "all">("design");
-  let kinds = $state<string[]>([]);
+  let query = $state("");
   let loading = $state(false);
+  let older = $state(false);
 
   async function load() {
     loading = true;
     try {
-      h = await call<Hist>("app_history", { ...(scope === "design" && app.design ? { designId: app.design.designId } : {}), limit: 500 });
+      h = await call<Hist>("app_history", { ...(scope === "design" && app.design ? { designId: app.design.designId } : {}), limit: 1000 });
     } catch {
       h = null;
     } finally {
@@ -53,215 +50,360 @@
     void app.design?.designId;
     untrack(load);
   });
+  let design = $derived(scope === "design" && !!app.design);
 
-  const KIND: Record<string, { label: string; icon: typeof History }> = {
-    edit: { label: "Edit", icon: Pencil },
-    undo: { label: "Undo", icon: Undo2 },
-    redo: { label: "Redo", icon: RotateCcw },
-    save: { label: "Saved", icon: Save },
-    open: { label: "Opened", icon: FolderOpen },
-    standards: { label: "Standards", icon: ShieldCheck },
-  };
-  let shown = $derived((h?.events ?? []).filter((e) => !kinds.length || kinds.includes(e.kind)));
+  /** Older entries were kept as tool calls: "Change component properties (changes=[{component:Fins,properties:{height:5 in}}])". */
+  function words(w: string): string {
+    const m = w.match(/component:([^,]+),properties:\{(.*)\}\}\]/);
+    if (m) return `${m[1]}: ${m[2].split(",").map((p) => p.replace(":", " ")).join(", ")}`;
+    const s = w.match(/^Set (.+?) of (.+) to (.+)$/);
+    if (s) return `${s[2]}: ${s[1]} ${s[3]}`;
+    return w.replace(/^app_/, "");
+  }
 
-  /** "14:05", "yesterday 09:12" or "3 Nov 09:12": recent times short, older ones with their day. */
-  function when(iso: string): string {
+  function time(iso: string): string {
     const d = new Date(iso), now = new Date();
     const t = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     if (d.toDateString() === now.toDateString()) return t;
-    const y = new Date(now);
-    y.setDate(now.getDate() - 1);
-    if (d.toDateString() === y.toDateString()) return `yesterday ${t}`;
     return `${d.toLocaleDateString([], { day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) })} ${t}`;
   }
-  /** "23:55:10" from the engine, written the way this computer writes times. */
-  function clock(hms: string): string {
-    const [hh, mm] = hms.split(":").map(Number);
-    const d = new Date();
-    d.setHours(hh, mm);
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  let events = $derived((h?.events ?? []).filter((e) => !query.trim() || `${e.what} ${e.design ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())));
+
+  // Oldest to newest: which edits were undone (and not redone), and which this session can still undo.
+  let marks = $derived.by(() => {
+    const undone = new Set<string>();
+    const applied: Event[] = [];
+    let taken: Event[] = [];
+    for (const e of [...(h?.events ?? [])].reverse()) {
+      if (e.kind === "edit") {
+        applied.push(e);
+        taken = [];
+      } else if (e.kind === "undo" || e.kind === "redo") {
+        const n = e.steps ?? e.what.replace(/^(Undid|Redid): /, "").split("; ").length;
+        for (let i = 0; i < n; i++) {
+          const x = e.kind === "undo" ? applied.pop() : taken.pop();
+          if (!x) break;
+          if (e.kind === "undo") (undone.add(x.id), taken.push(x));
+          else (undone.delete(x.id), applied.push(x));
+        }
+      }
+    }
+    // The session's undo list, newest first, matched to the newest edits still in place (an open of the design
+    // already open starts no new session, so the list decides, not the journal's opens).
+    const steps = new Map<string, number>();
+    const list = h?.undoable ?? [];
+    let j = 0;
+    for (const e of h?.events ?? []) {
+      if (j >= list.length) break;
+      if (e.kind !== "edit" || undone.has(e.id)) continue;
+      if (e.what !== list[j].what) break;
+      steps.set(e.id, ++j);
+    }
+    return { undone, steps };
+  });
+
+  // This design's events by save: what changed before each save, newest first; opens folded into one line.
+  // Each open loads the file afresh: edits made before an open and never saved were closed without saving.
+  interface Group {
+    save: Event | null;
+    closed?: boolean;
+    edits: Event[];
+    opens: Event[];
   }
-  /** Events grouped by day, for the timeline. */
+  let groups = $derived.by(() => {
+    const out: Group[] = [];
+    let cur: Group = { save: null, edits: [], opens: [] };
+    let afterOpen = false;
+    for (const e of events) {
+      if (e.kind === "save") {
+        out.push(cur);
+        cur = { save: e, edits: [], opens: [] };
+        afterOpen = false;
+      } else if (e.kind === "open") {
+        cur.opens.push(e);
+        afterOpen = true;
+      } else if (e.kind === "edit") {
+        if (afterOpen) {
+          out.push(cur);
+          cur = { save: null, closed: true, edits: [], opens: [] };
+          afterOpen = false;
+        }
+        cur.edits.push(e);
+      }
+    }
+    out.push(cur);
+    // Nothing unsaved: the opens since the last save join that save's group.
+    if (!out[0].edits.length && out.length > 1) out[1].opens.unshift(...out.shift()!.opens);
+    return out;
+  });
+  let shownGroups = $derived(older ? groups : groups.slice(0, 12));
+  let standards = $derived(events.filter((e) => e.kind === "standards"));
+
+  // Everything: by day, with each design's opens folded.
   let days = $derived.by(() => {
-    const out: { day: string; events: Event[] }[] = [];
-    for (const e of shown) {
-      const d = new Date(e.time).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
-      if (!out.length || out[out.length - 1].day !== d) out.push({ day: d, events: [] });
-      out[out.length - 1].events.push(e);
+    const out: { day: string; rows: { e: Event; opens: number }[] }[] = [];
+    for (const e of events) {
+      if (e.kind === "undo" || e.kind === "redo") continue;
+      const day = new Date(e.time).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+      if (!out.length || out[out.length - 1].day !== day) out.push({ day, rows: [] });
+      const rows = out[out.length - 1].rows, last = rows[rows.length - 1];
+      if (e.kind === "open" && last?.e.kind === "open" && last.e.design === e.design) last.opens++;
+      else rows.push({ e, opens: 1 });
     }
     return out;
   });
 
-  /** Undoes the newest edits back to (and including) the one at {@code index} of the undo list. */
-  async function undoTo(index: number) {
-    const r = await act("undo", { steps: index + 1 });
-    if (r) toast(`Undid ${index + 1} edit${index ? "s" : ""}`);
+  async function undoTo(steps: number) {
+    const r = await act("undo", { steps });
+    if (r) toast(steps === 1 ? "Undone" : `Undid ${steps} changes`);
+  }
+  async function openVersion(e: Event) {
+    if (e.version) await openBackup(e.version);
   }
   async function putBack(e: Event, force = false) {
     const ok = await run(() => call("app_history_revert", { id: e.id, ...(force ? { force: true } : {}) }), "History");
     if (ok) {
-      toast("The team standards are back as they were before that change");
+      toast("Standards put back");
       checkRules();
       checkTargets();
       load();
     }
   }
-  const byWho = (by: string) => (by === "you" ? "You" : by);
-  /** The edit as the team reads it ("app_edit (component=...)" from the undo list made easier). */
-  const readable = (w: string) => plain(w.replace(/^app_/, "").replace(/_/g, " "));
+  const byWho = (by: string) => (by === "you" ? "" : by);
 
   function eventItems(e: Event): MenuItem[] {
     return [
-      { header: KIND[e.kind]?.label ?? e.kind },
-      e.kind === "standards" ? { label: "Put the standards back as before this", run: () => putBack(e) } : null,
-      e.kind === "standards" ? { label: "Put back anyway (also undoes later changes)", danger: true, run: () => putBack(e, true) } : null,
-      e.file ? { label: "Copy the file's path", run: () => copyText(e.file!).then((ok) => ok && toast("Copied")) } : null,
-      { label: "Copy this line", run: () => copyText(`${new Date(e.time).toLocaleString()}  ${byWho(e.by)}  ${e.design ?? "Team"}: ${e.what}`).then((ok) => ok && toast("Copied")) },
+      e.kind === "standards" ? { label: "Put back", run: () => putBack(e) } : null,
+      e.kind === "standards" ? { label: "Put back, with later changes", danger: true, run: () => putBack(e, true) } : null,
+      e.version ? { label: "Open this version", run: () => openVersion(e) } : null,
+      e.file ? { label: "Copy file path", run: () => copyText(e.file!).then((ok) => ok && toast("Copied")) } : null,
+      { label: "Copy", run: () => copyText(`${new Date(e.time).toLocaleString()}  ${e.design ?? "Standards"}: ${words(e.what)}`).then((ok) => ok && toast("Copied")) },
     ].filter(Boolean) as MenuItem[];
   }
   pageMenu(() => [
-    { label: "This design only", checked: scope === "design", off: !app.design && "No design open", run: () => (scope = "design") },
-    { label: "Everything", checked: scope === "all", run: () => (scope = "all") },
+    { label: "This design", checked: scope === "design", off: !app.design && "No design open", run: () => (scope = "design") },
+    { label: "All designs", checked: scope === "all", run: () => (scope = "all") },
     { label: "Refresh", run: load },
   ]);
 </script>
 
-<div class="page" bind:this={pageEl} style:--left={sizeOf("history.left.w") ? `min(${sizeOf("history.left.w")}px, calc(100% - 380px))` : null}>
-  <div class="col first" bind:this={leftEl}>
-    <Splitter id="history.left.w" edge="end" min={300} max={() => pageEl.getBoundingClientRect().width - 380} hideBelow={1000}
-      label="the two columns" measure={() => leftEl.getBoundingClientRect().width} />
-    {#if app.design && scope === "design"}
-      <Panel id="history.since" icon={Clock} title="Since the last save">
-        {#snippet status()}<span class="meta">{h?.unsaved ? `${h?.sinceSave?.length ?? 0} change${(h?.sinceSave?.length ?? 0) === 1 ? "" : "s"}` : "Saved"}</span>{/snippet}
-        <div class="body">
-          {#if !h?.unsaved}
-            <p class="muted pad">No changes since {app.design.name} was last saved.</p>
-          {:else if !h?.sinceSave?.length}
-            <p class="muted pad">Changed, but the edits were made before this history began.</p>
-          {:else}
-            <ul class="list">
-              {#each h.sinceSave as e (e.id)}
-                <li use:context={() => eventItems(e)}>
-                  <span class="t">{when(e.time)}</span>
-                  <span class="who" title={byWho(e.by)}>{#if e.by === "you"}<User size={13} />{:else}<Bot size={13} />{/if}</span>
-                  <span class="w">{e.what}</span>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </div>
-      </Panel>
-      <Panel id="history.undo" icon={Undo2} title="Can be undone">
-        {#snippet status()}<span class="meta">This session</span>{/snippet}
-        <div class="body">
-          {#if !h?.undoable?.length}
-            <p class="muted pad">Nothing to undo in this session.</p>
-          {:else}
-            <ul class="list">
-              {#each h.undoable as u, i (i)}
-                <li>
-                  <span class="t">{clock(u.when)}</span>
-                  <span class="w">{readable(u.what)}</span>
-                  <button class="btn small" onclick={() => undoTo(i)} title="Undo this and every edit after it">{i === 0 ? "Undo" : `Undo to here (${i + 1})`}</button>
-                </li>
-              {/each}
-            </ul>
-          {/if}
-        </div>
-      </Panel>
+{#snippet edit(e: Event)}
+  {@const undone = marks.undone.has(e.id)}
+  {@const steps = marks.steps.get(e.id)}
+  <li class:undone use:context={() => eventItems(e)}>
+    <span class="t">{time(e.time)}</span>
+    <span class="k">{#if e.by !== "you"}<Bot size={14} />{:else}<Pencil size={13} />{/if}</span>
+    <span class="w">{words(e.what)}{#if byWho(e.by)}<span class="by">{byWho(e.by)}</span>{/if}</span>
+    {#if undone}<span class="tag">undone</span>
+    {:else if steps}
+      <button class="btn small" onclick={() => undoTo(steps)} title={steps === 1 ? "Undo" : `Undo this and the ${steps - 1} newer`}>{steps === 1 ? "Undo" : "Undo to here"}</button>
     {/if}
+  </li>
+{/snippet}
+
+{#snippet opens(list: Event[])}
+  {#if list.length}
+    <li class="opens"><span class="t"></span><span class="k"><FolderOpen size={13} /></span>
+      <span class="w">Opened{list.length > 1 ? ` ${list.length} times` : ""} · {list.map((o) => time(o.time)).join(", ")}</span></li>
+  {/if}
+{/snippet}
+
+<div class="page" class:stale={loading}>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Whose history">
+      <button class:on={scope === "design"} disabled={!app.design} onclick={() => (scope = "design")}>{app.design ? app.design.name : "This design"}</button>
+      <button class:on={scope === "all"} onclick={() => (scope = "all")}>All designs</button>
+    </div>
+    <input class="input search" placeholder="Search" bind:value={query} aria-label="Search the history" />
   </div>
-  <div class="col wide">
-    <Panel id="history.all" icon={History} title="History" fill>
-      {#snippet tools()}
-        <div class="seg" role="group" aria-label="Whose history">
-          <button class:on={scope === "design"} disabled={!app.design} onclick={() => (scope = "design")}>{app.design ? app.design.name : "This design"}</button>
-          <button class:on={scope === "all"} onclick={() => (scope = "all")}>Everything</button>
-        </div>
-      {/snippet}
-      <div class="body" class:stale={loading}>
-        <div class="kinds" role="group" aria-label="Show">
-          {#each Object.entries(KIND) as [k, v] (k)}
-            <button class="chip" class:on={kinds.includes(k)} onclick={() => (kinds = kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k])}>{v.label}</button>
+
+  {#if h && !h.kept}
+    <p class="muted pad">History is kept by the desktop app.</p>
+  {:else}
+    <div class="cols">
+      <div class="main">
+        {#if design}
+          {#each shownGroups as g (g.save?.id ?? (g.closed ? "closed-" + g.edits[0]?.id : "top"))}
+            {#if g.closed}
+              {@const kept = g.edits.filter((e) => !marks.undone.has(e.id)).length}
+              <details class="card closedcard">
+                <summary><b>Closed without saving</b><span class="sub">{kept} change{kept === 1 ? "" : "s"} · {time(g.edits[0].time)}</span></summary>
+                <ul class="list closed">
+                  {#each g.edits as e (e.id)}{@render edit(e)}{/each}
+                  {@render opens(g.opens)}
+                </ul>
+              </details>
+            {:else if !g.save}
+              {#if g.edits.length || h?.unsaved}
+                {@const n = g.edits.filter((e) => !marks.undone.has(e.id)).length}
+                <section class="card unsaved">
+                  <header>
+                    <b>Not saved</b><span class="sub">{n} change{n === 1 ? "" : "s"}</span>
+                    <span class="grow"></span>
+                    {#if app.design?.canRedo}<button class="btn small" onclick={() => act("redo", {})}>Redo</button>{/if}
+                    <button class="btn small primary" onclick={() => save()}><Save size={13} /> Save</button>
+                  </header>
+                  <ul class="list">
+                    {#each g.edits as e (e.id)}{@render edit(e)}{/each}
+                    {@render opens(g.opens)}
+                    {#if !g.edits.length}<li class="muted"><span class="w">Changes from before this history began.</span></li>{/if}
+                  </ul>
+                </section>
+              {/if}
+            {:else}
+              <section class="card">
+                <header use:context={() => eventItems(g.save!)}>
+                  <b>Saved {time(g.save.time)}</b><span class="sub">{g.save.file?.split(/[\\/]/).pop()}{g.save.what !== "Saved" ? ` · ${g.save.what}` : ""}</span>
+                  <span class="grow"></span>
+                  {#if g.save.version}<button class="btn small" onclick={() => openVersion(g.save!)}>Open this version</button>{/if}
+                </header>
+                {#if g.edits.length || g.opens.length}
+                  <ul class="list">
+                    {#each g.edits as e (e.id)}{@render edit(e)}{/each}
+                    {@render opens(g.opens)}
+                  </ul>
+                {/if}
+              </section>
+            {/if}
+          {:else}
+            <p class="muted pad">No history yet.</p>
           {/each}
-          {#if kinds.length}<button class="link" onclick={() => (kinds = [])}>All kinds</button>{/if}
-        </div>
-        {#if h && !h.kept}
-          <p class="muted pad">The history is kept by the desktop app.</p>
-        {:else if !days.length}
-          <p class="muted pad">Nothing yet. Edits, saves and changes to the team standards show here as they happen, and stay in the designs folder's history.</p>
+          {#if !older && groups.length > shownGroups.length}
+            <button class="more" onclick={() => (older = true)}>Show {groups.length - shownGroups.length} older saves</button>
+          {/if}
         {:else}
           {#each days as d (d.day)}
-            <h4 class="day">{d.day}</h4>
-            <ul class="list timeline">
-              {#each d.events as e (e.id)}
-                {@const K = KIND[e.kind] ?? KIND.edit}
-                <li class={e.kind} use:context={() => eventItems(e)}>
-                  <span class="t">{new Date(e.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-                  <span class="k" title={K.label}><K.icon size={14} /></span>
-                  <span class="w">
-                    {#if scope === "all"}<b>{e.design ?? "Team standards"}</b>{" "}{/if}{e.what}
-                    <span class="by">{byWho(e.by)}</span>
-                  </span>
-                  {#if e.kind === "standards"}<button class="btn small" onclick={() => putBack(e)} title="Put the team standards back as they were before this change">Put back</button>{/if}
-                </li>
-              {/each}
-            </ul>
+            <section class="card">
+              <header><b>{d.day}</b></header>
+              <ul class="list">
+                {#each d.rows as { e, opens: n } (e.id)}
+                  <li use:context={() => eventItems(e)}>
+                    <span class="t">{new Date(e.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                    <span class="k">
+                      {#if e.kind === "save"}<Save size={13} />{:else if e.kind === "open"}<FolderOpen size={13} />{:else if e.kind === "standards"}<ShieldCheck size={13} />{:else}<Pencil size={13} />{/if}
+                    </span>
+                    <span class="w"><b>{e.design ?? "Standards"}</b> {e.kind === "open" ? `Opened${n > 1 ? ` ${n} times` : ""}` : words(e.what)}</span>
+                  </li>
+                {/each}
+              </ul>
+            </section>
+          {:else}
+            <p class="muted pad">No history yet.</p>
           {/each}
         {/if}
       </div>
-    </Panel>
-  </div>
+
+      {#if design}
+        <div class="side">
+          <Panel id="history.standards" icon={ShieldCheck} title="Team standards">
+            {#if standards.length}
+              <ul class="list">
+                {#each standards as e (e.id)}
+                  <li use:context={() => eventItems(e)}>
+                    <span class="t">{time(e.time)}</span>
+                    <span class="w">{e.what}</span>
+                    <button class="btn small" onclick={() => putBack(e)}>Put back</button>
+                  </li>
+                {/each}
+              </ul>
+            {:else}
+              <p class="muted pad">No changes.</p>
+            {/if}
+          </Panel>
+        </div>
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <style>
-  .first {
-    position: relative;
-  }
   .page {
     flex: 1;
     min-height: 0;
-    display: grid;
-    grid-template-columns: var(--left, minmax(320px, 1fr)) minmax(0, 2fr);
-    gap: var(--gap);
-    padding: var(--gap);
     overflow: auto;
-  }
-  @media (max-width: 1000px) {
-    .page {
-      grid-template-columns: 1fr;
-    }
-  }
-  .col {
-    min-height: 0;
+    padding: var(--gap);
     display: flex;
     flex-direction: column;
     gap: var(--gap);
   }
-  .body {
-    overflow: auto;
+  .page.stale {
+    opacity: 0.75;
   }
-  .body.stale {
-    opacity: 0.7;
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .search {
+    margin-left: auto;
+    width: 220px;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+    gap: var(--gap);
+    align-items: start;
+  }
+  @media (max-width: 1000px) {
+    .cols {
+      grid-template-columns: 1fr;
+    }
+  }
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-width: 0;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .card.unsaved {
+    box-shadow: inset 3px 0 0 var(--warn);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .card:not(.unsaved) header {
+    background: var(--surface-2);
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+  .card > header:last-child {
+    border-bottom: 0;
+    border-radius: var(--radius);
+  }
+  .sub {
+    font-size: calc(12px * var(--text));
+    color: var(--ink-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .grow {
+    flex: 1;
   }
   .pad {
     margin: 0;
     padding: 12px 14px;
   }
-  .meta {
-    font-size: calc(12px * var(--text));
-    color: var(--ink-3);
-  }
   .list {
     list-style: none;
     margin: 0;
-    padding: 4px 0;
+    padding: 0;
   }
   .list li {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 10px;
-    padding: calc(var(--cell-y) * 0.75) 14px;
+    padding: calc(var(--cell-y) * 0.7) 14px;
     border-bottom: 1px solid var(--line);
   }
   .list li:last-child {
@@ -269,18 +411,16 @@
   }
   .t {
     flex: none;
-    min-width: 4.2em;
+    min-width: 4.4em;
     white-space: nowrap;
     font-size: calc(12px * var(--text));
     color: var(--ink-3);
     font-variant-numeric: tabular-nums;
   }
-  .who,
   .k {
     flex: none;
-    color: var(--ink-3);
-    align-self: center;
     display: inline-flex;
+    color: var(--select);
   }
   .w {
     flex: 1;
@@ -292,37 +432,47 @@
     font-size: calc(11.5px * var(--text));
     color: var(--ink-3);
   }
-  li.standards .k {
-    color: var(--select);
-  }
-  li.save .k {
-    color: var(--good);
-  }
-  .day {
-    margin: 0;
-    padding: 10px 14px 2px;
-    font-size: calc(12px * var(--text));
-    color: var(--ink-2);
-  }
-  .kinds {
+  .closedcard summary {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 8px 14px;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    cursor: pointer;
+    color: var(--ink-2);
+    list-style: none;
+  }
+  .closedcard summary::-webkit-details-marker {
+    display: none;
+  }
+  .closedcard summary::before {
+    content: "▸";
+    color: var(--ink-3);
+  }
+  .closedcard[open] summary::before {
+    content: "▾";
+  }
+  .closedcard[open] summary {
     border-bottom: 1px solid var(--line);
   }
-  .chip {
-    padding: 2px 10px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--ink-2);
-    font-size: calc(12px * var(--text));
+  .closed li .w {
+    color: var(--ink-3);
   }
-  .chip.on {
-    background: var(--select-soft);
-    border-color: var(--select);
-    color: var(--ink);
+  li.undone .w {
+    color: var(--ink-3);
+    text-decoration: line-through;
+  }
+  li.opens,
+  li.opens .k {
+    color: var(--ink-3);
+    font-size: calc(12.5px * var(--text));
+  }
+  .tag {
+    flex: none;
+    font-size: calc(11px * var(--text));
+    color: var(--ink-3);
+    background: var(--surface-2);
+    border-radius: 4px;
+    padding: 0 6px;
   }
   .btn.small {
     height: calc(24px * var(--text));
@@ -335,15 +485,16 @@
     border: 1px solid var(--line);
     border-radius: var(--radius);
     overflow: hidden;
+    background: var(--surface);
   }
   .seg button {
     border: 0;
     border-left: 1px solid var(--line);
     background: transparent;
-    padding: 2px 10px;
-    font-size: calc(12px * var(--text));
+    padding: 3px 12px;
+    font-size: calc(12.5px * var(--text));
     color: var(--ink-2);
-    max-width: 16em;
+    max-width: 18em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -352,16 +503,20 @@
     border-left: 0;
   }
   .seg button.on {
-    background: var(--select);
-    color: #fff;
+    background: var(--select-soft);
+    color: var(--ink);
+    font-weight: 600;
   }
-  .link {
+  .more {
+    align-self: flex-start;
     border: 0;
-    padding: 0;
     background: none;
     color: var(--select);
     text-decoration: underline;
     cursor: pointer;
-    font-size: calc(12px * var(--text));
+    font-size: calc(12.5px * var(--text));
+  }
+  .side {
+    min-width: 0;
   }
 </style>

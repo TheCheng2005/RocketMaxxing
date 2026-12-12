@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { CloudSun, Rocket, Plus, Play, PlayCircle, Trash2, Clapperboard, TriangleAlert, ChevronRight, Eraser } from "@lucide/svelte";
+  import RuleCheck from "../design/RuleCheck.svelte";
+  import RuleCheckStatus from "../design/RuleCheckStatus.svelte";
+  import { CloudSun, ShieldCheck, Rocket, Plus, Play, PlayCircle, Trash2, Clapperboard, TriangleAlert, ChevronRight, Eraser } from "@lucide/svelte";
   import VideoDialog from "../media/VideoDialog.svelte";
   import RocketLoader from "../RocketLoader.svelte";
   import ProgressBar from "../ProgressBar.svelte";
@@ -10,6 +12,7 @@
   import { fmt, num, pretty, toShown, unitOf, type Dim } from "../units.svelte";
   import FlightPlot from "./FlightPlot.svelte";
   import SimForm from "./SimForm.svelte";
+  import SiteNote, { type SiteDiff, type TeamSite } from "./SiteNote.svelte";
   import Panel from "../Panel.svelte";
   import Splitter from "../Splitter.svelte";
   import { isOpen as panelOpen, sizeOf } from "../panels.svelte";
@@ -28,21 +31,26 @@
     configurationName: string;
     status: string;
     options: Record<string, any>;
+    siteDiffers: SiteDiff[];
     results: Record<string, any>;
   }
 
   let sims = $state<Sim[]>([]);
   let configs = $state<{ id: string; name: string }[]>([]);
+  let teamSite = $state<TeamSite | null>(null);
   let sel = $state(0);
   let video = $state(false);
   let running = $state(false);
 
   async function load() {
     if (!app.design) return;
-    const r = await run(() => call<{ simulations: Sim[]; configurations: { id: string; name: string }[] }>("app_sims", { designId: app.design!.designId }));
+    const r = await run(() =>
+      call<{ simulations: Sim[]; configurations: { id: string; name: string }[]; teamSite: TeamSite }>("app_sims", { designId: app.design!.designId }),
+    );
     if (r) {
       sims = r.simulations;
       configs = r.configurations;
+      teamSite = r.teamSite;
       if (sel >= sims.length) sel = Math.max(0, sims.length - 1);
     }
   }
@@ -70,6 +78,12 @@
       report(new ToolError(text, { kind, severity: "error", text }, "app_sim_run"), "Flights");
     }
     plotKey++;
+  }
+
+  /** Gives the selected simulation (or all of them) the team's launch site, then flies them again. */
+  async function useTeamSite(all: boolean) {
+    const r = await act("app_sim_team_site", all ? {} : { simulation: sel });
+    if (r?.changed) await runSims(all);
   }
 
   async function newSim() {
@@ -251,7 +265,23 @@
     <div class="bottom">
       <div class="formcol">
         <Panel id="flights.conditions" icon={CloudSun} title="Launch conditions: {current.name}">
+          {#if teamSite}
+            <SiteNote site={teamSite} diffs={current.siteDiffers ?? []} others={sims.filter((s) => s.index !== current.index && s.siteDiffers?.length).length}
+              apply={useTeamSite} />
+          {/if}
           <SimForm sim={current} {configs} />
+        </Panel>
+        <!-- The space under the conditions: the competition rules for this flight (the check flies the active configuration). -->
+        <Panel id="flights.rules" icon={ShieldCheck} title="Rule check">
+          {#snippet status()}<RuleCheckStatus />{/snippet}
+          {#if current.configuration === app.design?.selected}
+            <RuleCheck />
+          {:else}
+            <p class="muted other">
+              The rule check flies the active configuration, not {current.configurationName}.
+              <button class="btn" onclick={() => selectConfig(current.configuration)}>Make {current.configurationName} active</button>
+            </p>
+          {/if}
         </Panel>
       </div>
       <FlightPlot {sims} {current} {plotKey} bind:compare />
@@ -389,6 +419,18 @@
   .formcol {
     width: 360px;
     flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .other {
+    margin: 0;
+    padding: 10px 12px;
+    font-size: calc(12.5px * var(--text));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
   .bottom > :global(:last-child) {
     flex: 1;
