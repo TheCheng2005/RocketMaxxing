@@ -168,9 +168,9 @@
           </button>
         {/each}
       </nav>
-      <div class="std-content">
+      <div class="std-content" class:fill={section === "rules"}>
         {#if section === "setup"}<SetupView {std} {set} {go} />
-        {:else if section === "rules"}<RulesView />
+        {:else if section === "rules"}<RulesView {go} />
         {:else if section === "structures"}<StructuresView {std} {set} />
         {:else if section === "recovery"}<RecoveryView {std} {set} />
         {:else if section === "electronics"}<ElectronicsView {std} {set} />
@@ -277,6 +277,16 @@
   }
   .std-content > :global(*) {
     max-width: 1200px;
+  }
+  /* Rules is one window that fills the space and scrolls inside. */
+  .std-content.fill {
+    overflow: hidden;
+    display: flex;
+    min-height: 0;
+    padding: var(--gap);
+  }
+  .std-content.fill > :global(*) {
+    max-width: none;
   }
   .pad {
     padding: 12px;

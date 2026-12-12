@@ -13,6 +13,7 @@
   import { call } from "../api";
   import { TARGET_HELP } from "../guide/content";
   import { stdNav } from "../standards/nav.svelte";
+  import { targetNav } from "./nav.svelte";
 
   // Every number of the flight against the team's targets and the competition's limits, as one table. A row opens its
   // details beside the table (or over it on a narrow window); the table drops its less needed columns as it narrows.
@@ -33,6 +34,15 @@
 
   let t = $derived(app.targets && app.targets.designId === app.design?.designId ? app.targets : null);
   let all = $derived(t?.targets ?? []);
+
+  // Asked for by another page (Standards › Rules: "Same number on Targets").
+  $effect(() => {
+    if (targetNav.id) {
+      filter = "all";
+      selId = targetNav.id;
+      targetNav.id = null;
+    }
+  });
 
   $effect(() => {
     const id = app.design?.designId;

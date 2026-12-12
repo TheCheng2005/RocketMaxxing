@@ -332,3 +332,32 @@ export const TARGET_HELP: Record<string, { changes: string; actions: { label: st
   landingDistance: { changes: "The wind, the drogue's descent rate and the main's deployment altitude.", actions: [{ label: "Monte Carlo", tool: "monte_carlo" }, { label: "Launch page", page: "launch" }] },
   flightTime: { changes: "Mostly the descent rates under each parachute.", actions: [{ label: "Parachute size chart", tool: "parachute_sizes" }] },
 };
+
+/**
+ * Per rule of the rule check, matched on its name: why the rule is there and what changes the result, and the row of
+ * the Targets page that holds the same number. The first match wins.
+ */
+export const RULE_HELP: { re: RegExp; why: string; changes: string; target?: string }[] = [
+  { re: /models' range/i, why: "OpenRocket's drag and stability models lose accuracy here (supersonic body drag, high angle of attack), so the numbers need a second source.", changes: "Import a RASAero aero table or use the high-speed drag model; a slower motor stays in range." },
+  { re: /launch angle/i, why: "The range flies every rocket at this angle; the simulation has to match to predict drift and landing.", changes: "The launch angle of each simulation, or Use the team's site on the Flights page." },
+  { re: /launch site altitude/i, why: "The air density at the pad sets the apogee, the deployment speeds and the opening loads.", changes: "The site's altitude on Standards › Set up." },
+  { re: /rail departure velocity in design wind/i, why: "The rail exit speed against the angle of attack the design wind gives off the rail.", changes: "A longer rail, a motor with more thrust at ignition, or less mass.", target: "railExitVelocity" },
+  { re: /rail departure velocity/i, why: "Below this speed the fins cannot hold the rocket straight against the wind as it leaves the rail.", changes: "A longer rail, a motor with more thrust at ignition, or less mass.", target: "railExitVelocity" },
+  { re: /thrust-to-weight/i, why: "Low thrust for the weight means a slow climb off the pad that the wind can turn.", changes: "A motor with more average thrust, or less mass.", target: "thrustToWeight" },
+  { re: /stability.*\(maximum/i, why: "An over-stable rocket turns into the wind after rail exit, flies lower and lands further upwind.", changes: "Smaller fins or less nose weight lower it. It peaks near burnout, when the motor is lightest.", target: "maxStability" },
+  { re: /stability.*\(minimum/i, why: "Below the minimum a gust or the rail exit can turn the rocket further than its fins bring it back.", changes: "More fin area, fins further aft, or weight in the nose.", target: "minStability" },
+  { re: /static margin as %/i, why: "A margin in percent of the length catches long rockets whose margin in calibers looks fine.", changes: "More fin area, fins further aft, or weight in the nose.", target: "minStability" },
+  { re: /damping ratio/i, why: "Too little damping lets the rocket keep oscillating after a gust; too much makes it slow to correct.", changes: "Fin size and position, the length and how the mass is spread." },
+  { re: /length-to-diameter/i, why: "A long, slender airframe bends and can flutter as a whole.", changes: "A shorter airframe or a larger diameter." },
+  { re: /maximum mach/i, why: "Above Mach 0.8, OpenRocket's drag and the fins' flutter and heating need checking with other tools.", changes: "The motor; check the drag with a RASAero table and the fins with the Fin check.", target: "maxMach" },
+  { re: /flutter/i, why: "Fins that flutter can tear off in flight.", changes: "Thicker fins, a stiffer laminate, or a shorter span.", target: "flutterMargin" },
+  { re: /rail button material/i, why: "Metal buttons can gall the rail and are not allowed.", changes: "Rail buttons machined from Delrin (POM)." },
+  { re: /avionics bay layout/i, why: "Above Mach 0.7 the pressure the altimeter reads depends on the bay and its holes; a crescent bay can read wrong and fire early.", changes: "A concentric bay with concentric sampling holes, in an RF-transparent tube where radios are inside." },
+  { re: /redundant deployment/i, why: "One failed altimeter must not lose the recovery.", changes: "Two independent altimeters, each firing its own charges." },
+  { re: /power supply/i, why: "One battery failing must not take out both altimeters or the tracker.", changes: "A separate battery for each altimeter and the tracker." },
+  { re: /dress rehearsal|pop test/i, why: "The range wants proof the team can assemble, arm and separate the rocket as planned.", changes: "Do the test and keep the record (photos, video, the checklist)." },
+  { re: /dual-event/i, why: "From high up, a main opened at apogee drifts far and opens fast.", changes: "A drogue at apogee and the main at a low altitude." },
+  { re: /drogue descent rate/i, why: "Too slow drifts far; too fast loads the main and its harness when it opens.", changes: "The drogue's size and drag coefficient.", target: "drogueDescentRate" },
+  { re: /main deployment altitude/i, why: "Opening low keeps the drift short; the rules cap the height.", changes: "The main's deployment altitude.", },
+  { re: /landing descent rate/i, why: "The landing speed sets the damage and each section's landing energy.", changes: "The main's size and drag coefficient.", target: "mainDescentRate" },
+];
