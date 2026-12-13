@@ -44,6 +44,25 @@
         "source": "UTAT-ROC-LIQ-REC-001: four 4-40 pins hold 560 N"
       }
     },
+    "harness": {
+      "Shock cord": {
+        "ratedLoad": null,
+        "source": ""
+      },
+      "Eyebolts": {
+        "ratedLoad": null,
+        "source": ""
+      },
+      "Quick links": {
+        "ratedLoad": null,
+        "source": ""
+      },
+      "Swivel": {
+        "ratedLoad": null,
+        "source": ""
+      }
+    },
+    "harnessNote": "Rated load (working load limit) of each part of the recovery harness, from the maker: the recovery loads check compares the weakest against the opening load x harnessSafetyFactor.",
     "maxLandingEnergy": "75 ft-lbf",
     "maxLandingEnergyNote": "Per independently landing section; common high-power practice (e.g. IREC). Set your competition's value."
   },
@@ -403,6 +422,8 @@
       },
       "notes": "Typical parts and datasheet-style values: replace with yours (current = average draw of everything on that battery; brownoutVoltage = the lowest supply the electronics keep running at). padWait and recoveryTime are team choices: check your competition's rule for time on the pad (Launch Canada plans on a 2 h armed duration and caps installed capacity at 3 x what the circuit needs, so do not size for a whole launch window). Derating covers cold, age and a partly charged battery."
     },
+    "cameras": [],
+    "camerasNote": "Cameras on their own batteries: each is checked like a battery circuit in the power budget (time on the pad, flight and search; Launch Canada battery limits). Video never shares a flight computer's circuit (DTEG 2026 Supplement 1.2.3).",
     "radio": {
       "frequencyMhz": 915,
       "txPowerDbm": 20,

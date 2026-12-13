@@ -21,11 +21,11 @@ export const PAGE_HELP: { page: Page; title: string; text: string }[] = [
   { page: "motors", title: "Motors", text: "Flight configurations: the motor in each mount, ejection delays, when each parachute deploys and when stages separate." },
   { page: "flights", title: "Flights", text: "Saved simulations with their launch conditions (wind, rail, site), and plots of any flight variable. Each simulation's Extensions add an air-start, roll control or a script of your own (scripts stay off until you turn them on)." },
   { page: "launch", title: "Launch planner", text: "Launch day: your design flown hundreds of times in the ensemble weather forecast for the site and hour (ECMWF's 51 forecasts or NOAA's 31), with the areas holding 50, 95 and 99% of landings on a satellite map, the flight in the forecast as it stands, and the winds by height. Plans can be saved to compare days. The map keeps the tiles it has shown, so a site looked at once still shows at the field." },
-  { page: "targets", title: "Targets", text: "Your team's own goals (apogee window, rail exit, stability…) with live margins next to the competition's rules." },
+  { page: "targets", title: "Targets", text: "Every flight number against the team's targets and the competition's limits, with the margin to each. Click a row for what sets it and how to fix it." },
   { page: "standards", title: "Standards", text: "The numbers every check uses: rule set, launch site, recovery factors and pin ratings, material properties, electronics." },
   { page: "analysis", title: "Analysis", text: "54 analyses: rules, stability, recovery, structures, launch day, electronics, studies, files. Each has an ⓘ saying what it needs and gives." },
-  { page: "flightdata", title: "Flight data", text: "Altimeter logs compared with the simulation, and your past rockets with predicted against measured apogee." },
-  { page: "history", title: "History", text: "What changed since the last save, the edits you can still undo (back to any point), and everything that happened to your designs and the team standards, by you or the assistant. A change to the standards or targets can be put back from here." },
+  { page: "flightdata", title: "Flight data", text: "Drop an altimeter log to compare it with the simulation. Past rockets: predicted against measured apogee." },
+  { page: "history", title: "History", text: "Changes grouped by save, with undo and each saved version to open. Changes to the team standards can be put back." },
 ];
 
 /** The pages in the left rail's order, for Ctrl+1 to Ctrl+9 and Ctrl+0. */
@@ -218,16 +218,16 @@ export const STD_SECTIONS: Record<string, { holds: string; usedBy: string }> = {
     usedBy: "New simulations' launch conditions, the rule check's wind case, Rail buttons, Fin stress and Airframe loads (gust), Launch-day forecast.",
   },
   recovery: {
-    holds: "Opening-load factors (Cx, fill constant), safety factors, your shear pins and their ratings, black powder density, packing factors, and the landing energy limit.",
-    usedBy: "Recovery loads, Late deployment, Opening shock, Shear pins, Ejection charge, Recovery bay fit, Landing energy, Recovery sections.",
+    holds: "Your shear pins and their ratings, the rated load of the shock cord, eyebolts, quick links and swivel, shock cord and canopy cloth, packing factors, opening-load factors (Cx, fill constant), charge factors, and the landing energy limit.",
+    usedBy: "Recovery loads (with the weakest harness part against the load), Late deployment, Opening shock, Shear pins, Ejection charge, Recovery bay fit, Landing energy, Recovery sections.",
   },
   structures: {
     holds: "Flutter margin and load safety factor, and per material: shear and Young's moduli, Poisson's ratio, strength and maximum service temperature.",
     usedBy: "Fin flutter, Fin stress (FEA), Airframe loads, Material trade, Aerodynamic heating, and the fin optimizer's flutter limit.",
   },
   electronics: {
-    holds: "The flight computer's sensors, altimeter choices (backup delays, Mach lockout), battery circuits and e-matches, and the tracker radio.",
-    usedBy: "Sensor ranges, Flight software test data, Altimeter settings, Power budget, Radio link.",
+    holds: "Battery circuits and cameras, e-matches and the time on the pad, the flight computer's sensors, altimeter choices (backup delays, Mach lockout), and the tracker radio.",
+    usedBy: "Power budget and the rule check's battery energy limits (cameras included), Sensor ranges, Flight software test data, Altimeter settings, Radio link.",
   },
 };
 
@@ -285,6 +285,8 @@ export const STD_HELP: Record<string, string> = {
   maxServiceTemperature: "Highest temperature per material (resin glass transition, plastic softening): aerodynamic heating.",
   sensors: "Your flight computer's sensors with range, noise and resolution; replace the typical ones with yours.",
   circuits: "Each battery circuit: battery, capacity, average draw and what it powers.",
+  cameras: "Each camera on its own battery: capacity, draw and recording time. Checked with the batteries in Power budget and the energy limits.",
+  harness: "Rated load of each harness part (shock cord, eyebolts, quick links, swivel). Recovery loads compares the weakest with the opening load × the harness safety factor.",
 };
 
 /** Keyboard shortcuts and habits worth knowing. */
@@ -309,4 +311,53 @@ export const TIPS: [string, string][] = [
   ["Units", "Type a unit with any number (3 in, 20 km/h, 270 deg). Settings switches metric and imperial."],
   ["Problems", "The warning triangle at the top right lists errors and flight warnings, and reports a bug."],
   ["Assistant", "The robot button: ask Claude or ChatGPT about the design; it uses the same tools."],
+];
+
+/** Per target on the Targets page: what changes the number, and where to work on it (an analysis or a page). */
+export const TARGET_HELP: Record<string, { changes: string; actions: { label: string; tool?: string; page?: string }[] }> = {
+  apogee: { changes: "The motor's impulse, the lift-off mass and the drag. The optimizer finds the change that reaches a goal.", actions: [{ label: "Optimizer", tool: "optimize" }, { label: "Rank motors", tool: "rank_motors" }] },
+  maxVelocity: { changes: "The motor's impulse and burn time, and the drag.", actions: [{ label: "Rank motors", tool: "rank_motors" }] },
+  maxMach: { changes: "The motor's impulse and burn time, and the drag. Above Mach 0.8, check the drag with a RASAero table.", actions: [{ label: "Rank motors", tool: "rank_motors" }, { label: "High-speed drag", tool: "high_speed_aero" }] },
+  maxAcceleration: { changes: "The motor's peak thrust over the lift-off mass.", actions: [{ label: "Rank motors", tool: "rank_motors" }] },
+  railExitVelocity: { changes: "A longer rail, a motor with more thrust at ignition, or less mass.", actions: [{ label: "Rank motors", tool: "rank_motors" }, { label: "Rail buttons", tool: "rail_buttons" }] },
+  thrustToWeight: { changes: "A motor with more average thrust, or less mass.", actions: [{ label: "Rank motors", tool: "rank_motors" }, { label: "Motors page", page: "motors" }] },
+  minStability: { changes: "More fin area, fins further aft, or weight in the nose raise it.", actions: [{ label: "Nose ballast", tool: "ballast" }, { label: "Fin optimizer", tool: "optimize_fins" }] },
+  maxStability: { changes: "Smaller fins or less nose weight lower it. It peaks near burnout, when the motor is lightest.", actions: [{ label: "Stability vs Mach", tool: "aero_analysis" }, { label: "Fin optimizer", tool: "optimize_fins" }] },
+  flutterMargin: { changes: "Thicker fins, a stiffer laminate, or a shorter span raise it.", actions: [{ label: "Fin optimizer", tool: "optimize_fins" }, { label: "Material trade", tool: "compare_materials" }, { label: "Fin flutter", tool: "fin_flutter" }] },
+  liftoffMass: { changes: "Every part's mass and the motor's propellant.", actions: [{ label: "Mass budget", tool: "mass_budget" }] },
+  timeToApogee: { changes: "The motor, the mass and the drag.", actions: [{ label: "Optimizer", tool: "optimize" }] },
+  drogueDescentRate: { changes: "The drogue's size and drag coefficient.", actions: [{ label: "Parachute size chart", tool: "parachute_sizes" }] },
+  mainDescentRate: { changes: "The main's size and drag coefficient.", actions: [{ label: "Parachute size chart", tool: "parachute_sizes" }] },
+  groundHitVelocity: { changes: "The main's size; each section's landing energy follows from it.", actions: [{ label: "Parachute size chart", tool: "parachute_sizes" }, { label: "Landing energy", tool: "descent_energy" }] },
+  landingDistance: { changes: "The wind, the drogue's descent rate and the main's deployment altitude.", actions: [{ label: "Monte Carlo", tool: "monte_carlo" }, { label: "Launch page", page: "launch" }] },
+  flightTime: { changes: "Mostly the descent rates under each parachute.", actions: [{ label: "Parachute size chart", tool: "parachute_sizes" }] },
+};
+
+/**
+ * Per rule of the rule check, matched on its name: why the rule is there and what changes the result, and the row of
+ * the Targets page that holds the same number. The first match wins.
+ */
+export const RULE_HELP: { re: RegExp; why: string; changes: string; target?: string }[] = [
+  { re: /models' range/i, why: "OpenRocket's drag and stability models lose accuracy here (supersonic body drag, high angle of attack), so the numbers need a second source.", changes: "Import a RASAero aero table or use the high-speed drag model; a slower motor stays in range." },
+  { re: /launch angle/i, why: "The range flies every rocket at this angle; the simulation has to match to predict drift and landing.", changes: "The launch angle of each simulation, or Use the team's site on the Flights page." },
+  { re: /launch site altitude/i, why: "The air density at the pad sets the apogee, the deployment speeds and the opening loads.", changes: "The site's altitude on Standards › Set up." },
+  { re: /rail departure velocity in design wind/i, why: "The rail exit speed against the angle of attack the design wind gives off the rail.", changes: "A longer rail, a motor with more thrust at ignition, or less mass.", target: "railExitVelocity" },
+  { re: /rail departure velocity/i, why: "Below this speed the fins cannot hold the rocket straight against the wind as it leaves the rail.", changes: "A longer rail, a motor with more thrust at ignition, or less mass.", target: "railExitVelocity" },
+  { re: /thrust-to-weight/i, why: "Low thrust for the weight means a slow climb off the pad that the wind can turn.", changes: "A motor with more average thrust, or less mass.", target: "thrustToWeight" },
+  { re: /stability.*\(maximum/i, why: "An over-stable rocket turns into the wind after rail exit, flies lower and lands further upwind.", changes: "Smaller fins or less nose weight lower it. It peaks near burnout, when the motor is lightest.", target: "maxStability" },
+  { re: /stability.*\(minimum/i, why: "Below the minimum a gust or the rail exit can turn the rocket further than its fins bring it back.", changes: "More fin area, fins further aft, or weight in the nose.", target: "minStability" },
+  { re: /static margin as %/i, why: "A margin in percent of the length catches long rockets whose margin in calibers looks fine.", changes: "More fin area, fins further aft, or weight in the nose.", target: "minStability" },
+  { re: /damping ratio/i, why: "Too little damping lets the rocket keep oscillating after a gust; too much makes it slow to correct.", changes: "Fin size and position, the length and how the mass is spread." },
+  { re: /length-to-diameter/i, why: "A long, slender airframe bends and can flutter as a whole.", changes: "A shorter airframe or a larger diameter." },
+  { re: /maximum mach/i, why: "Above Mach 0.8, OpenRocket's drag and the fins' flutter and heating need checking with other tools.", changes: "The motor; check the drag with a RASAero table and the fins with the Fin check.", target: "maxMach" },
+  { re: /flutter/i, why: "Fins that flutter can tear off in flight.", changes: "Thicker fins, a stiffer laminate, or a shorter span.", target: "flutterMargin" },
+  { re: /rail button material/i, why: "Metal buttons can gall the rail and are not allowed.", changes: "Rail buttons machined from Delrin (POM)." },
+  { re: /avionics bay layout/i, why: "Above Mach 0.7 the pressure the altimeter reads depends on the bay and its holes; a crescent bay can read wrong and fire early.", changes: "A concentric bay with concentric sampling holes, in an RF-transparent tube where radios are inside." },
+  { re: /redundant deployment/i, why: "One failed altimeter must not lose the recovery.", changes: "Two independent altimeters, each firing its own charges." },
+  { re: /power supply/i, why: "One battery failing must not take out both altimeters or the tracker.", changes: "A separate battery for each altimeter and the tracker." },
+  { re: /dress rehearsal|pop test/i, why: "The range wants proof the team can assemble, arm and separate the rocket as planned.", changes: "Do the test and keep the record (photos, video, the checklist)." },
+  { re: /dual-event/i, why: "From high up, a main opened at apogee drifts far and opens fast.", changes: "A drogue at apogee and the main at a low altitude." },
+  { re: /drogue descent rate/i, why: "Too slow drifts far; too fast loads the main and its harness when it opens.", changes: "The drogue's size and drag coefficient.", target: "drogueDescentRate" },
+  { re: /main deployment altitude/i, why: "Opening low keeps the drift short; the rules cap the height.", changes: "The main's deployment altitude.", },
+  { re: /landing descent rate/i, why: "The landing speed sets the damage and each section's landing energy.", changes: "The main's size and drag coefficient.", target: "mainDescentRate" },
 ];

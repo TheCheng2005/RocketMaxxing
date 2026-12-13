@@ -12,8 +12,15 @@
 
   // Copies the app made of unsaved work, newest first: after a crash, the work since the last save is here.
   interface Backup { path: string; design: string; time: number }
-  let backups = $state<Backup[]>([]);
-  call<{ backups: Backup[] }>("app_backups", {}).then((r) => (backups = r.backups.slice(0, 6))).catch(() => {});
+  // One row per design: its newest copy, with the older ones a right-click away (newest first from the engine).
+  let backups = $state<{ latest: Backup; older: Backup[] }[]>([]);
+  call<{ backups: Backup[] }>("app_backups", {})
+    .then((r) => {
+      const by = new Map<string, Backup[]>();
+      for (const b of r.backups) by.set(b.design, [...(by.get(b.design) ?? []), b]);
+      backups = [...by.values()].slice(0, 6).map(([latest, ...older]) => ({ latest, older }));
+    })
+    .catch(() => {});
   function ago(t: number): string {
     const m = Math.round((Date.now() - t) / 60000);
     if (m < 1) return "just now";
@@ -96,14 +103,15 @@
     {#if backups.length}
       <Panel id="home.backups" icon={LifeBuoy} title="Backups of unsaved work">
         <ul class="list">
-          {#each backups as b (b.path)}
+          {#each backups as { latest: b, older } (b.path)}
             <li>
-              <button onclick={() => openBackup(b.path)} title="Opens as a new design: Save asks where to keep it. {b.path}"
+              <button onclick={() => openBackup(b.path)} title="Opens the newest copy as a new design: Save asks where to keep it. {b.path}"
                 use:context={() => [{ header: b.design }, { label: "Open as a new design", run: () => openBackup(b.path) },
-                  { label: "Show in its folder", run: () => run(() => call("app_reveal", { path: b.path })) }]}>
+                  { label: "Show in its folder", run: () => run(() => call("app_reveal", { path: b.path })) },
+                  ...(older.length ? ["-" as const, { header: "Older copies" }, ...older.map((o) => ({ label: `Open the copy from ${new Date(o.time).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`, run: () => openBackup(o.path) }))] : [])]}>
                 <FileText size={16} />
                 <span class="file">{b.design}</span>
-                <span class="dir">{ago(b.time)}</span>
+                <span class="dir">{ago(b.time)}{older.length ? ` · ${older.length + 1} copies` : ""}</span>
               </button>
             </li>
           {/each}

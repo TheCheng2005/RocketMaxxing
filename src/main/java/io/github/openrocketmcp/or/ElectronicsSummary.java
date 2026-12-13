@@ -58,7 +58,17 @@ public final class ElectronicsSummary {
 		if (pw.has("circuits") && !pw.get("circuits").isJsonArray()) {
 			throw new ToolException("electronics.power.circuits in the team standards must be a list of circuits.");
 		}
-		return Electrical.circuits(pw.has("circuits") ? pw.getAsJsonArray("circuits") : null);
+		List<Electrical.Circuit> out = new java.util.ArrayList<>(Electrical.circuits(pw.has("circuits") ? pw.getAsJsonArray("circuits") : null));
+		// Cameras run on their own batteries: checked as circuits of their own (no pyro channels).
+		com.google.gson.JsonElement cams = std.data().has("electronics") && std.data().get("electronics").isJsonObject()
+				? std.data().getAsJsonObject("electronics").get("cameras") : null;
+		if (cams != null && !cams.isJsonNull()) {
+			if (!cams.isJsonArray()) {
+				throw new ToolException("electronics.cameras in the team standards must be a list of cameras.");
+			}
+			out.addAll(Electrical.circuits(cams.getAsJsonArray()));
+		}
+		return out;
 	}
 
 	public static Electrical.Pyro pyro(Standards std, double resistance, double allFire) {

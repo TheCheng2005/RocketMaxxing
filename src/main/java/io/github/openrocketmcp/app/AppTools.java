@@ -165,11 +165,13 @@ public final class AppTools {
 				Schema.object().str("designId", DESIGN, true).build(), false,
 				a -> io.github.openrocketmcp.tools.Projects.useStandards(ctx, ctx.designs.get(a.str("designId")))));
 		add(s, new ToolDef("app_open_backup", "App: open a backup",
-				"Opens a backup as a new, unsaved design: Save asks where to put it, so the backup itself is never written over.",
-				Schema.object().str("path", "The backup file.", true).build(), false, a -> {
+				"Opens a backup, or a saved version from the history, as a new, unsaved design: Save asks where to put it, so "
+						+ "the copy itself is never written over.",
+				Schema.object().str("path", "The backup or version file.", true).build(), false, a -> {
 					java.nio.file.Path p = ctx.path(a.str("path")).toAbsolutePath().normalize();
-					if (!p.startsWith(Backups.folder(ctx).toAbsolutePath().normalize())) {
-						throw new ToolException("Only files in the backups folder open this way; use Open for other designs.");
+					java.nio.file.Path versions = ctx.workspace().resolve("history").resolve("versions").toAbsolutePath().normalize();
+					if (!p.startsWith(Backups.folder(ctx).toAbsolutePath().normalize()) && !p.startsWith(versions)) {
+						throw new ToolException("Only backups and saved versions open this way; use Open for other designs.");
 					}
 					Designs.Design d = ctx.designs.open(p);
 					d.path = null;
@@ -280,7 +282,8 @@ public final class AppTools {
 				false, a -> AppPlans.plans(ctx, a)));
 		add(s, new ToolDef("app_flight_log", "App: flight log against the simulation",
 				"compare_flight with both altitude curves on one time grid and the numbers in SI, for the Flight data page.",
-				Schema.object().str("designId", DESIGN, true).str("path", "Altimeter CSV.", true)
+				Schema.object().str("designId", DESIGN, true).str("path", "Altimeter CSV.", false)
+						.str("csv", "The log's text instead of a path (a file dropped on the page).", false)
 						.str("altitudeUnit", "ft or m when the header does not say.", false)
 						.str("configuration", "Configuration id (default the active one).", false)
 						.qty("windSpeed", "The day's wind.", false).qty("launchAngle", "Rail angle from vertical.", false)
@@ -403,6 +406,45 @@ public final class AppTools {
 				Schema.object().str("designId", DESIGN, true).integer("simulation", "Index.", true).str("key", "Field.", true)
 						.prop("value", new JsonObject(), true).build(),
 				false, a -> AppFlights.simEdit(ctx, a)));
+		add(s, new ToolDef("app_sim_team_site", "App: use the team's launch site",
+				"Give a simulation (or every simulation of the design) the team's launch site from the standards: the rail "
+						+ "length, launch angle, altitude and location that are set there. Returns how many changed.",
+				Schema.object().str("designId", DESIGN, true).integer("simulation", "Index (omit for all).", false).build(), false,
+				a -> AppFlights.simTeamSite(ctx, a)));
+		add(s, new ToolDef("app_design_materials", "App: the design's materials",
+				"Each solid material the design's parts are made of: the parts, the density, and the team standards entry its "
+						+ "strength and stiffness come from (structures.*, matched by name; null when there is none).",
+				Schema.object().str("designId", DESIGN, true).build(), true, a -> {
+					Designs.Design d = ctx.designs.get(a.str("designId"));
+					Map<String, Map<String, Object>> by = new LinkedHashMap<>();
+					for (info.openrocket.core.rocketcomponent.RocketComponent c : d.doc.getRocket()) {
+						info.openrocket.core.material.Material m = c instanceof info.openrocket.core.rocketcomponent.StructuralComponent sc ? sc.getMaterial()
+								: c instanceof info.openrocket.core.rocketcomponent.ExternalComponent ec ? ec.getMaterial() : null;
+						if (m == null || m.getType() != info.openrocket.core.material.Material.Type.BULK) {
+							continue;
+						}
+						Map<String, Object> e = by.computeIfAbsent(m.getName(), n -> {
+							Map<String, Object> x = new LinkedHashMap<>();
+							x.put("material", n);
+							x.put("density", m.getDensity());
+							x.put("parts", new ArrayList<String>());
+							return x;
+						});
+						@SuppressWarnings("unchecked")
+						List<String> parts = (List<String>) e.get("parts");
+						parts.add(c.getName());
+					}
+					for (Map<String, Object> e : by.values()) {
+						Object[] k;
+						try {
+							k = ctx.standards().materialValue("structures.youngsModulus", (String) e.get("material"), Dim.PRESSURE);
+						} catch (ToolException bad) {
+							k = null;
+						}
+						e.put("key", k == null ? null : k[1]);
+					}
+					return Map.of("materials", new ArrayList<>(by.values()));
+				}));
 		add(s, new ToolDef("app_sim_run", "App: run simulations", "Run one simulation, or all of them.",
 				Schema.object().str("designId", DESIGN, true).integer("simulation", "Index (omit for all).", false).build(), false,
 				a -> AppFlights.simRun(ctx, a)));

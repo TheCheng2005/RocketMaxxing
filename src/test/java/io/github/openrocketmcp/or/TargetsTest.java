@@ -161,4 +161,39 @@ class TargetsTest {
 		assertTrue(out.get("summary").toString().startsWith("No team targets set (the team's minimum flutter margin is missed)"),
 				out.get("summary").toString());
 	}
+
+	/** The page's rows carry the competition rule's limits on the same number, checked as the rule check does. */
+	@Test
+	@SuppressWarnings("unchecked")
+	void theRulesLimitsOnEachNumber() throws Exception {
+		Simulation sim = flown();
+		Map<String, Object> out = Targets.evaluate(sim, Standards.defaults());
+
+		Map<String, Object> rail = (Map<String, Object>) row(out, "railExitVelocity").get("rule");
+		assertEquals("R10.2.1", rail.get("ref"));
+		assertEquals(30.48, (double) rail.get("minSI"), 1e-6, "100 ft/s");
+		assertEquals(25.908, (double) rail.get("softMinSI"), 1e-6, "85 ft/s with a detailed analysis");
+		double v = sim.getSimulatedData().getLaunchRodVelocity();
+		assertEquals(v >= 30.48 * 1.05 ? "PASS" : v >= 30.48 ? "WARN" : v >= 25.908 ? "WARN" : "FAIL", rail.get("status"), rail.toString());
+		assertEquals(v - 30.48, (double) rail.get("marginSI"), 1e-6);
+
+		Map<String, Object> over = (Map<String, Object>) row(out, "maxStability").get("rule");
+		assertEquals(6, (double) over.get("maxSI"), 1e-9);
+		assertEquals(4, (double) over.get("recommendedMaxSI"), 1e-9);
+
+		Map<String, Object> drogue = (Map<String, Object>) row(out, "drogueDescentRate").get("rule");
+		assertEquals(15.24, (double) drogue.get("minSI"), 1e-6);
+		assertEquals(45.72, (double) drogue.get("maxSI"), 1e-6);
+
+		// Thrust to weight: the rule's own reading (average thrust over lift-off weight) when it differs from the row's.
+		Map<String, Object> tw = (Map<String, Object>) row(out, "thrustToWeight").get("rule");
+		assertEquals(8, (double) tw.get("minSI"), 1e-9, "the 2027 limit");
+		assertTrue(tw.get("note").toString().contains("average thrust"), tw.toString());
+
+		assertNull(row(out, "apogee").get("rule"), "no rule limits the apogee");
+		assertTrue(row(out, "apogee").get("when").toString().startsWith("at "), row(out, "apogee").toString());
+		assertTrue(row(out, "flutterMargin").get("when").toString().contains("flutter speed"), row(out, "flutterMargin").toString());
+		// Not in the assistants' short form.
+		assertTrue(new com.google.gson.Gson().toJson(Targets.evaluate(sim, Standards.defaults(), false)).indexOf("\"rule\"") < 0);
+	}
 }

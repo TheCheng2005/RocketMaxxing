@@ -229,10 +229,11 @@ final class AppFlights {
 			m.put("configurationName", r.getFlightConfiguration(id).getName());
 			m.put("status", s.getStatus().name());
 			m.put("options", options(s.getOptions()));
+			m.put("siteDiffers", ctx.standards().siteDifferences(s.getOptions()));
 			m.put("results", results(s));
 			out.add(m);
 		}
-		return Map.of("simulations", out, "configurations", AppDesign.configList(r));
+		return Map.of("simulations", out, "configurations", AppDesign.configList(r), "teamSite", ctx.standards().siteSummary());
 	}
 
 	static Map<String, Object> options(SimulationOptions o) {
@@ -266,6 +267,23 @@ final class AppFlights {
 		d.doc.addSimulation(s);
 		d.doc.setSaved(false);
 		return Map.of("index", d.doc.getSimulations().size() - 1, "name", s.getName());
+	}
+
+	/** Gives one simulation (or every one) the team's launch site: rail, angle, altitude and location that are set. */
+	static Map<String, Object> simTeamSite(Context ctx, Args a) {
+		Designs.Design d = ctx.designs.get(a.str("designId"));
+		List<Simulation> which = a.has("simulation") ? List.of(sim(d, a.integer("simulation", -1))) : d.doc.getSimulations();
+		int changed = 0;
+		for (Simulation s : which) {
+			if (!ctx.standards().siteDifferences(s.getOptions()).isEmpty()) {
+				ctx.standards().applyLaunchDefaults(s.getOptions());
+				changed++;
+			}
+		}
+		if (changed > 0) {
+			d.doc.setSaved(false);
+		}
+		return Map.of("changed", changed, "teamSite", ctx.standards().siteSummary());
 	}
 
 	static Map<String, Object> simEdit(Context ctx, Args a) {

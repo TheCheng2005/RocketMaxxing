@@ -67,9 +67,11 @@
   }
   function compareLog(path: string) {
     fd.path = path;
+    fd.csv = null;
+    fd.tab = "flight";
+    fd.autoCompare = true;
     close();
     app.page = "flightdata";
-    toast("The project's flight log is chosen: press Compare to fly it against the simulation");
   }
 
   function copy() {

@@ -197,6 +197,17 @@ public final class Requirements {
 					"Set the launch site's altitude in the team standards (launchSite.altitudeMsl) so air density is right",
 					Units.fmt(opt.getLaunchAltitude(), Dim.DISTANCE) + " used by this simulation", null);
 		}
+		// The simulation flies from somewhere other than the team's site (an older file, or OpenRocket's default site).
+		List<String> moved = new ArrayList<>();
+		for (Map<String, Object> d : std.siteDifferences(opt)) {
+			if (d.get("field").equals("altitude") || d.get("field").equals("location")) {
+				moved.add(d.get("label") + " " + d.get("simulation") + " (team: " + d.get("team") + ")");
+			}
+		}
+		if (!moved.isEmpty()) {
+			r.add("page:flights", Status.WARN, "Simulated launch site", "the team's launch site (" + std.str("launchSite.name", "standards")
+					+ "): on the Flights page, Use the team's site", String.join("; ", moved), null);
+		}
 
 		// Rail departure
 		double railMin = std.rule("railDepartureVelocity.min", Dim.VELOCITY);

@@ -41,7 +41,8 @@ public final class Targets {
 		final FlightData data;
 		final FlightDataBranch main;
 		private List<Sims.Deployment> deployments;
-		private Double flutter;
+		private Structures.FlutterResult worstFin;
+		private boolean flutterRead;
 
 		Flight(Simulation sim, Standards std) {
 			this.sim = sim;
@@ -63,16 +64,21 @@ public final class Targets {
 		}
 
 		double flutter() {
-			if (flutter == null) {
-				double min = Double.NaN;
+			Structures.FlutterResult w = worstFin();
+			return w == null ? Double.NaN : w.minMargin();
+		}
+
+		/** The fin set with the least flutter margin, or null. */
+		Structures.FlutterResult worstFin() {
+			if (!flutterRead) {
+				flutterRead = true;
 				for (Structures.FlutterResult r : Structures.flutter(sim, std, Map.of(), Double.NaN)) {
-					if (!Double.isNaN(r.minMargin()) && (Double.isNaN(min) || r.minMargin() < min)) {
-						min = r.minMargin();
+					if (!Double.isNaN(r.minMargin()) && (worstFin == null || r.minMargin() < worstFin.minMargin())) {
+						worstFin = r;
 					}
 				}
-				flutter = min;
 			}
-			return flutter;
+			return worstFin;
 		}
 	}
 
@@ -196,6 +202,20 @@ public final class Targets {
 			if (unavailable != null) {
 				row.put("note", unavailable);
 			}
+			if (detail) {
+				if (Double.isFinite(v)) {
+					String when = when(m, f);
+					if (when != null) {
+						row.put("when", when);
+					}
+				}
+				if (!notApplicable(m, f)) {
+					Map<String, Object> rule = ruleRow(m, f, v);
+					if (rule != null) {
+						row.put("rule", rule);
+					}
+				}
+			}
 			if (t != null) {
 				double min, max, goal;
 				try {
@@ -296,6 +316,161 @@ public final class Targets {
 			out.put("PROBLEMS", problems);
 		}
 		return out;
+	}
+
+	/**
+	 * A competition rule's limits on a flight number: the hard minimum and maximum, the band it recommends, and a softer
+	 * minimum allowed with more analysis (rail exit speed). {@code value} is the rule's own reading when it measures the
+	 * number differently (thrust to weight: the motor's average thrust over lift-off weight), else NaN.
+	 */
+	record Rule(String key, double min, double max, double recMin, double recMax, double softMin, String note, double value) {
+	}
+
+	/** The rule set's limits on this metric, or null when the rule set has none. */
+	static Rule rule(Metric m, Flight f) {
+		Standards std = f.std;
+		if (!std.hasRules()) {
+			return null;
+		}
+		double nan = Double.NaN;
+		Rule r = switch (m.id()) {
+			case "railExitVelocity" -> {
+				double soft = std.rule("railDepartureVelocity.minWithDetailedAnalysis", Dim.VELOCITY);
+				yield new Rule("railDepartureVelocity", std.rule("railDepartureVelocity.min", Dim.VELOCITY), nan, nan, nan, soft,
+						Double.isNaN(soft) ? null : Units.fmt(soft, Dim.VELOCITY) + " is allowed with a detailed stability analysis", nan);
+			}
+			case "thrustToWeight" -> {
+				JsonObject tw = std.rules().has("thrustToWeight") ? std.rules().getAsJsonObject("thrustToWeight") : null;
+				String year = std.str("competitionYear", "2026");
+				double min = tw != null && tw.has("minByYear") && tw.getAsJsonObject("minByYear").has(year)
+						? tw.getAsJsonObject("minByYear").get(year).getAsDouble() : nan;
+				List<double[]> twr = Requirements.ignitionTwr(f.sim, f.main);
+				yield new Rule("thrustToWeight", min, nan, std.rule("thrustToWeight.recommended", Dim.DIMENSIONLESS), nan, nan,
+						"The rule reads the motor's average thrust over the lift-off weight (" + year + " limit).",
+						twr.isEmpty() ? nan : twr.get(0)[1]);
+			}
+			case "minStability" -> {
+				boolean change = Analysis.hasDiameterChange(f.sim.getRocket().getFlightConfiguration(f.sim.getFlightConfigurationId()));
+				yield new Rule("stability", std.rule(change ? "stability.minCalibersWithDiameterChange" : "stability.minCalibers",
+						Dim.DIMENSIONLESS), nan, nan, nan, nan, change ? "The airframe changes diameter: use RASAero CP and CD overrides." : null, nan);
+			}
+			case "maxStability" -> new Rule("stability", nan, std.rule("stability.overStable", Dim.DIMENSIONLESS), nan,
+					std.rule("stability.overStableConcern", Dim.DIMENSIONLESS), nan, "Above the recommended value the rocket turns into the wind more.", nan);
+			case "drogueDescentRate" -> new Rule("drogueDescentRate", std.rule("drogueDescentRate.min", Dim.VELOCITY),
+					std.rule("drogueDescentRate.max", Dim.VELOCITY), std.rule("drogueDescentRate.recommendedMin", Dim.VELOCITY),
+					std.rule("drogueDescentRate.recommendedMax", Dim.VELOCITY), nan, null, nan);
+			case "mainDescentRate" -> new Rule("mainDescentRate", nan, std.rule("mainDescentRate.max", Dim.VELOCITY), nan,
+					std.rule("mainDescentRate.recommended", Dim.VELOCITY), nan, null, nan);
+			default -> null;
+		};
+		return r == null || Double.isNaN(r.min()) && Double.isNaN(r.max()) ? null : r;
+	}
+
+	/**
+	 * The rule's limits on a metric and the flight against them, for the page: FAIL outside the hard limits (below the
+	 * softer minimum only with more analysis is WARN), WARN outside the recommended band or within {@link #CLOSE} of a
+	 * limit, else PASS.
+	 */
+	static Map<String, Object> ruleRow(Metric m, Flight f, double metricValue) {
+		Rule r = rule(m, f);
+		if (r == null) {
+			return null;
+		}
+		Map<String, Object> out = new LinkedHashMap<>();
+		out.put("ref", f.std.ruleRef(r.key()));
+		put(out, "min", r.min(), m, true);
+		put(out, "max", r.max(), m, true);
+		put(out, "recommendedMin", r.recMin(), m, true);
+		put(out, "recommendedMax", r.recMax(), m, true);
+		put(out, "softMin", r.softMin(), m, true);
+		if (r.note() != null) {
+			out.put("note", r.note());
+		}
+		double v = Double.isFinite(r.value()) ? r.value() : metricValue;
+		if (Double.isFinite(r.value()) && Double.isFinite(metricValue) && Math.abs(r.value() - metricValue) > 0.01 * Math.abs(metricValue)) {
+			out.put("value", text(r.value(), m));
+			out.put("valueSI", r.value());
+		}
+		if (!Double.isFinite(v)) {
+			out.put("status", "INFO");
+			return out;
+		}
+		double toMin = Double.isNaN(r.min()) ? Double.POSITIVE_INFINITY : v - r.min();
+		double toMax = Double.isNaN(r.max()) ? Double.POSITIVE_INFINITY : r.max() - v;
+		boolean atMin = toMin <= toMax;
+		double margin = Math.min(toMin, toMax);
+		double limit = atMin ? r.min() : r.max();
+		out.put("margin", text(Math.abs(margin), m) + (atMin ? margin >= 0 ? " above the minimum" : " below the minimum"
+				: margin >= 0 ? " under the maximum" : " over the maximum"));
+		out.put("marginSI", margin);
+		double pct = limit == 0 ? Double.NaN : 100 * margin / Math.abs(limit);
+		if (!Double.isNaN(pct)) {
+			out.put("marginPercent", Units.num(pct));
+		}
+		String status;
+		if (margin < 0) {
+			status = atMin && !Double.isNaN(r.softMin()) && v >= r.softMin() ? "WARN" : "FAIL";
+		} else if (!Double.isNaN(r.recMin()) && v < r.recMin() || !Double.isNaN(r.recMax()) && v > r.recMax()
+				|| !Double.isNaN(pct) && pct < 100 * CLOSE) {
+			status = "WARN";
+		} else {
+			status = "PASS";
+		}
+		out.put("status", status);
+		return out;
+	}
+
+	/** Where in the flight a number is read, in words ("at 21.0 s"), or null. */
+	static String when(Metric m, Flight f) {
+		try {
+			return switch (m.id()) {
+				case "apogee" -> "at " + Units.fmt(f.data.getTimeToApogee(), Dim.TIME);
+				case "maxVelocity", "maxMach" -> atPeak(f, FlightDataType.TYPE_VELOCITY_TOTAL);
+				case "maxAcceleration" -> atPeak(f, FlightDataType.TYPE_ACCELERATION_TOTAL);
+				case "minStability", "maxStability" -> {
+					Sims.Window w = Sims.ascentStability(f.main);
+					if (w == null) {
+						yield null;
+					}
+					double t = m.id().equals("minStability") ? w.minTime() : w.maxTime();
+					yield "at " + Units.fmt(t, Dim.TIME) + ", Mach " + Units.num(Sims.at(f.main, FlightDataType.TYPE_MACH_NUMBER, t));
+				}
+				case "flutterMargin" -> {
+					Structures.FlutterResult w = f.worstFin();
+					yield w == null ? null : w.fin().getName() + ": flutter speed " + Units.fmt(w.flutterSpeed(), Dim.VELOCITY) + " at "
+							+ Units.fmt(w.altitude(), Dim.DISTANCE) + ", flying " + Units.fmt(w.airspeed(), Dim.VELOCITY)
+							+ (Double.isNaN(w.shearModulus()) ? "" : "; shear modulus " + Units.fmt(w.shearModulus(), Dim.PRESSURE)
+									+ (w.modulusSource() == null ? "" : " (" + w.modulusSource() + ")"));
+				}
+				case "railExitVelocity", "thrustToWeight" -> "off a " + Units.fmt(f.sim.getOptions().getLaunchRodLength(), Dim.DISTANCE) + " rail";
+				case "drogueDescentRate" -> f.deployments().size() < 2 ? null : opens(f.deployments().get(0));
+				case "mainDescentRate" -> f.deployments().isEmpty() ? null : opens(f.deployments().get(f.deployments().size() - 1));
+				case "liftoffMass" -> null;
+				default -> null;
+			};
+		} catch (RuntimeException ex) {
+			return null; // context only: a number without it is still right
+		}
+	}
+
+	private static String opens(Sims.Deployment d) {
+		return d.device().getName() + " opens at " + Units.fmt(d.altitudeAgl(), Dim.DISTANCE) + " above the ground";
+	}
+
+	/** The time of a variable's peak on the main branch and the altitude there. */
+	private static String atPeak(Flight f, FlightDataType type) {
+		List<Double> v = f.main.get(type), t = f.main.get(FlightDataType.TYPE_TIME);
+		if (v == null || t == null || v.isEmpty()) {
+			return null;
+		}
+		int best = 0;
+		for (int i = 1; i < v.size(); i++) {
+			if (v.get(i) > v.get(best)) {
+				best = i;
+			}
+		}
+		return "at " + Units.fmt(t.get(best), Dim.TIME) + ", " + Units.fmt(Sims.at(f.main, FlightDataType.TYPE_ALTITUDE, t.get(best)), Dim.DISTANCE)
+				+ " up";
 	}
 
 	/** A number without a target: a row of its own for the page, one line for an assistant. */

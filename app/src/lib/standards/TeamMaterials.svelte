@@ -12,8 +12,14 @@
     name: string;
     density: number;
   }
-  let list = $state<Mat[]>([]);
+  // Which kinds this list shows (Recovery: cloth and cord; solids are in the Structures table).
+  let { kinds = ["bulk", "surface", "line"] }: { kinds?: Mat["type"][] } = $props();
+  let all = $state<Mat[]>([]);
+  let list = $derived(all.filter((m) => kinds.includes(m.type)));
   let type = $state<Mat["type"]>("bulk");
+  $effect(() => {
+    if (!kinds.includes(type)) type = kinds[0];
+  });
   let name = $state("");
   let density = $state("");
   const KIND: Record<Mat["type"], string> = { bulk: "Solid", surface: "Cloth", line: "Line or cord" };
@@ -33,7 +39,7 @@
 
   async function load() {
     const r = await call<{ materials: Mat[] }>("materials", {}).catch(() => null);
-    if (r) list = r.materials;
+    if (r) all = r.materials;
   }
   /** The parts' material lists come with the session: read it again so they offer the change. */
   async function refreshSession() {
@@ -44,7 +50,7 @@
     if (!name.trim() || !density.trim()) return;
     const r = await run(() => call<{ materials: Mat[]; added: string }>("materials", { action: "add", type, name: name.trim(), density: density.trim() }), "Materials");
     if (r) {
-      list = r.materials;
+      all = r.materials;
       toast(`${r.added} is in every part's material list`);
       name = density = "";
       refreshSession();
@@ -53,7 +59,7 @@
   async function remove(m: Mat) {
     const r = await run(() => call<{ materials: Mat[] }>("materials", { action: "remove", name: m.name }), "Materials");
     if (r) {
-      list = r.materials;
+      all = r.materials;
       toast(`Removed ${m.name}; parts already made of it keep it`);
       refreshSession();
     }
@@ -77,11 +83,11 @@
       </tbody>
     </table>
   {:else}
-    <p class="muted">No materials of your own yet. Add a laminate, a printing filament, a canopy cloth or a cord, and every part's material list offers it.</p>
+    <p class="muted">None yet. Materials added here appear in every part's material list.</p>
   {/if}
   <form class="add" onsubmit={add}>
     <select class="select" bind:value={type} aria-label="Kind of material">
-      <option value="bulk">Solid</option><option value="surface">Cloth</option><option value="line">Line or cord</option>
+      {#each kinds as k (k)}<option value={k}>{KIND[k]}</option>{/each}
     </select>
     <input class="input name" bind:value={name} placeholder="Name, e.g. Team G10 layup" aria-label="Material name" />
     <input class="input dens" bind:value={density} placeholder={EXAMPLE[type][imperial ? 1 : 0]} aria-label="Density with its unit" />
