@@ -158,7 +158,7 @@
     ondragover={(e) => (e.preventDefault(), (dragging = true))} ondragleave={() => (dragging = false)} ondrop={dropped}>
     <Upload size={big ? 22 : 15} />
     <span>{big ? "Drop the altimeter log here, or click to choose it" : "Drop or choose another log"}</span>
-    {#if big}<span class="muted small">CSV with time and altitude. An accelerometer column also separates thrust from drag.</span>{/if}
+    {#if big}<span class="muted small">CSV with time and altitude (acceleration optional).</span>{/if}
   </div>
 {/snippet}
 
@@ -308,7 +308,7 @@
           </table>
           {#if designs.some((d) => !d.yearFromPath)}<p class="muted small">* Year from the file date. Year folders (2024/) set it.</p>{/if}
           {#if lib.flights.some((f) => !f.design)}
-            <p class="muted small">Unmatched logs: {lib.flights.filter((f) => !f.design).map((f) => f.log).join(", ")}. Name a log after its design or keep it in the design's folder.</p>
+            <p class="muted small">Unmatched logs: {lib.flights.filter((f) => !f.design).map((f) => f.log).join(", ")}. Name logs after their design.</p>
           {/if}
         {:else if !fd.scanning}
           <p class="muted">Choose the folder with past designs (.ork, .rkt) and their altimeter logs.</p>

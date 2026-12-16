@@ -64,7 +64,7 @@
   <div class="box" role="dialog" aria-label="Search">
     <label class="q">
       <Search size={17} />
-      <input bind:this={input} bind:value={query} onkeydown={key} placeholder="Search analyses, pages, parts and settings — e.g. FEA, chute, wind, dark"
+      <input bind:this={input} bind:value={query} onkeydown={key} placeholder="Search everything"
         aria-label="Search" aria-controls="search-hits" spellcheck="false" autocomplete="off" />
     </label>
     <div class="hits" id="search-hits" role="listbox" bind:this={list}>
@@ -79,7 +79,7 @@
           {#if e.shortcut}<kbd>{e.shortcut}</kbd>{/if}
         </button>
       {:else}
-        <p class="none">Nothing matches “{query}”. Try what it is for: stress, parachute, wind, motor, export.</p>
+        <p class="none">Nothing matches “{query}”. Try: stress, parachute, wind, motor.</p>
       {/each}
     </div>
     <div class="foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div>

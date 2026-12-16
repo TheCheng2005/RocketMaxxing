@@ -65,8 +65,7 @@
     <button class="btn primary" disabled={busy} onclick={make}><Clapperboard size={15} /> {busy ? "Making the video…" : "Make video"}</button>
   </div>
   <p class="muted note">
-    Saved as an MP4 in your Downloads folder. The flight plays in real time through the burn, apogee and each deployment;
-    the coast and the descent are sped up to fit the length.
+    MP4 in Downloads. Real time at the burn and events; coast and descent sped up.
   </p>
 
   {#if busy}

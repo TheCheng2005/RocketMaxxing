@@ -39,7 +39,7 @@
 </script>
 
 <Modal title="Print templates for {app.design?.name ?? 'the design'}" {close} width={760}>
-  <p class="muted lead">Full-size templates to print and cut. Each page has a 100 mm and a 4 in bar: print at 100% (actual size, not “fit to page”) and measure one before cutting.</p>
+  <p class="muted lead">Print at 100% (not “fit to page”) and check the 100 mm bar before cutting.</p>
   <div class="kinds">
     {#each KINDS as [k, label, hint] (k)}
       <label title={hint}>

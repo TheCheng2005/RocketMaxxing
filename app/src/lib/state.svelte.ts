@@ -595,7 +595,7 @@ export async function save(as: boolean | SaveFormat = false) {
     });
     const file = r.saved.split(/[\\/]/).pop();
     if (r.copy) {
-      toast(`Saved a copy for ${r.format}: ${file}. The design itself is still ${d.path ? d.path.split(/[\\/]/).pop() : "not saved yet"}.`
+      toast(`Saved a ${r.format} copy: ${file}`
         + (r.notes?.length ? ` ${r.format} could not keep: ${r.notes.slice(0, 3).join("; ")}${r.notes.length > 3 ? `; and ${r.notes.length - 3} more` : ""}.` : ""));
     } else {
       toast(project && r.contains ? `Saved the project ${file}: ${r.contains.join(", ")}.` : "Saved " + r.saved);
@@ -731,7 +731,7 @@ export async function editField(key: string, value: unknown) {
   const r = await change("app_edit", { component, key, value }, (l) => (app.fieldError = { component, key, text: l.text, hint: l.fix ?? l.causes[0] }));
   // OpenRocket keeps some values within what the part allows (1 to 8 fins): say so when it did not take what was typed.
   const kept = typeof r?.applied === "string" ? /= (.+?) \(asked for (.+?);/.exec(r.applied) : null;
-  if (kept) toast(`Set to ${kept[1]}, not ${kept[2]}: OpenRocket keeps this value within what the part allows.`);
+  if (kept) toast(`Set to ${kept[1]}, not ${kept[2]} (the part's limit)`);
   return r;
 }
 
@@ -810,7 +810,7 @@ export function copySelected() {
   clipboard.id = n.id;
   clipboard.type = n.type;
   clipboard.name = n.name;
-  toast(`Copied ${n.name}. ${MAC ? "⌘V" : "Ctrl+V"} pastes it into the selected part.`);
+  toast(`Copied ${n.name}. ${MAC ? "⌘V" : "Ctrl+V"} to paste.`);
 }
 
 export async function paste() {
@@ -822,7 +822,7 @@ export async function paste() {
   }
   const at = placement(clipboard.type);
   if (!at) {
-    toast(`A ${clipboard.name} cannot go in the selected part. Select a part it fits in.`, "error");
+    toast(`A ${clipboard.name} does not fit in the selected part.`, "error");
     return;
   }
   const r = await change("app_duplicate", { component: clipboard.id, parent: at.parent, index: at.index });

@@ -64,7 +64,7 @@
       <button class="btn ghost" onclick={close} aria-label="Close"><X size={16} /></button>
     </header>
     <div class="bar">
-      <input class="input" bind:value={text} placeholder="Manufacturer, part number or material (e.g. LOC, fiberglass)" />
+      <input class="input" bind:value={text} placeholder="Maker, part number or material" />
       <label><input type="checkbox" bind:checked={same} /> Same diameter{result?.diameter ? ` (${fmt(result.diameter, "LENGTH")})` : ""}</label>
     </div>
     <div class="list" class:stale={loading}>

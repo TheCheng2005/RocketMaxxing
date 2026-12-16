@@ -788,7 +788,7 @@
           {#if [...inputs.main, ...inputs.more].some((i) => i.required || i.oneOf)}
             <p class="legend"><b class="req">*</b> needed{#if entry.oneOf}{" "}(of {eitherList}, one is enough){/if} · ⓘ what to enter</p>
           {:else}
-            <p class="legend">Everything is optional: empty inputs use the design and the team standards · ⓘ what to enter</p>
+            <p class="legend">All optional: empty uses the design and standards · ⓘ what to enter</p>
           {/if}
         {:else}
           <p class="muted">Loading…</p>

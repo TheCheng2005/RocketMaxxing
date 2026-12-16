@@ -193,7 +193,7 @@
     const m = v.trim().replace(",", ".").match(/^([-+]?\d*\.?\d+)\s*([a-zA-Z]+)$/);
     const f = m ? LENGTHS[m[2].toLowerCase()] : undefined;
     if (m && f) launch.radius = String(Number(m[1]) * f);
-    else toast(`Type the radius as a number, or with a unit: 2 km, 6000 ft, 1.5 mi (not "${v}")`, "error");
+    else toast(`Not a distance: "${v}" (try 2 km)`, "error");
   }
 
   // "Fetching the forecast…" until the first flight lands, then how many are flown (the first is the forecast as is)

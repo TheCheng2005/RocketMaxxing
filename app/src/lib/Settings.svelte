@@ -153,8 +153,7 @@
         </div>
       </div>
       <p class="note">
-        For the numbers the app writes and the boxes you type into. Sentences worked out by the engine (rule check notes,
-        analysis results) keep the point.
+        For numbers shown and typed. Engine text keeps the point.
       </p>
         </div>
         {/if}
@@ -179,11 +178,11 @@
           {#each CONTRASTS as [c, label] (c)}<button class:on={prefs.contrast === c} onclick={() => setContrast(c)}>{label}</button>{/each}
         </div>
       </div>
-      <p class="note">High makes grey text, borders and the pass, warning and failure colours darker (lighter in dark mode), for a projector or bright sun. System follows the computer's "increase contrast" setting.</p>
+      <p class="note">High darkens grey text, borders and status colours. For projectors and sunlight.</p>
       <div class="schemes" role="radiogroup" aria-label="Colour scheme">
         {#each COLOURS as sc (sc.id)}{@render tile(sc)}{/each}
       </div>
-      <p class="note">For colour vision: pass, warning and failure colours that stay apart (PASS, WARN and FAIL are always written out too).</p>
+      <p class="note">Status colours for colour-blind viewers.</p>
       <div class="schemes" role="radiogroup" aria-label="Colour scheme for colour vision">
         {#each VISION as sc (sc.id)}{@render tile(sc)}{/each}
       </div>
@@ -195,14 +194,14 @@
           {#if prefs.accent}<button class="link" onclick={() => setAccent("")}>Use the scheme's</button>{:else}<span class="muted">The scheme's</span>{/if}
         </div>
       </div>
-      <p class="note">A colour of your own (the team's, say) for buttons and highlights, over the scheme's. Text on it turns black or white to stay readable.</p>
+      <p class="note">Your colour for buttons and highlights.</p>
       <div class="row">
         <span>Text size</span>
         <div class="seg">
           {#each SIZES as [v, label] (v)}<button class:on={prefs.size === v} onclick={() => setSize(v)} title="{Math.round(v * 100)}%">{label}</button>{/each}
         </div>
       </div>
-      <p class="note">Every font, with buttons and boxes growing to fit. Pictures and the 3-D view keep their size.</p>
+      <p class="note">Scales all text.</p>
       <div class="row">
         <span>Typeface</span>
         <div class="seg">
@@ -210,12 +209,12 @@
             style:font-family={f === "hyperlegible" ? '"Atkinson Hyperlegible Next Variable", sans-serif' : undefined}>{label}</button>{/each}
         </div>
       </div>
-      <p class="note">Atkinson Hyperlegible is made for low vision: 1, l and I, and 0 and O, look different. It comes with the app.</p>
+      <p class="note">Hyperlegible is made for low vision: 1, l, I and 0, O look different.</p>
       <label class="row check">
         <span>Numbers line up</span>
         <input type="checkbox" checked={prefs.tnum} onchange={(e) => setTnum((e.target as HTMLInputElement).checked)} />
       </label>
-      <p class="note">Every digit the same width, so values in a column line up and numbers that change don't jump about.</p>
+      <p class="note">Same-width digits, so columns line up.</p>
       <div class="row">
         <span>Plot lines</span>
         <div class="seg">
@@ -226,26 +225,26 @@
         <span>Plot grid lines</span>
         <input type="checkbox" checked={prefs.plotGrid} onchange={(e) => setPlotGrid((e.target as HTMLInputElement).checked)} />
       </label>
-      <p class="note">Thick lines read better on a projector or a shared screen; they also go into saved plot images.</p>
+      <p class="note">Thicker lines read better on a projector. Also used in saved images.</p>
       <div class="row">
         <span>Density</span>
         <div class="seg">
           {#each DENSITIES as [d, label] (d)}<button class:on={prefs.density === d} onclick={() => setDensity(d)}>{label}</button>{/each}
         </div>
       </div>
-      <p class="note">How tightly tables, the parts tree and forms are packed: compact shows more rows at once.</p>
+      <p class="note">Compact shows more rows.</p>
       <div class="row">
         <span>Animations</span>
         <div class="seg">
           {#each MOTIONS as [m, label] (m)}<button class:on={prefs.motion === m} onclick={() => setMotion(m)}>{label}</button>{/each}
         </div>
       </div>
-      <p class="note">System follows the computer's own setting. Reduced turns off moving loaders, sliding panels and the 3-D view's eased zoom and explode.</p>
+      <p class="note">Reduced turns off animations.</p>
       <div class="row">
         <span>Layout</span>
         <div class="acts">
-          <button class="btn" onclick={() => (resetLayout(), toast("Panels, their sizes, the plot setup and the 3-D view are back as they start"))}
-            title="Opens or folds every panel as it starts, gives dragged panels their own size back, and forgets the plot setup and the 3-D view's mode (saved plots stay)">Reset the layout</button>
+          <button class="btn" onclick={() => (resetLayout(), toast("Layout reset"))}
+            title="Restores panel sizes and folds (saved plots stay)">Reset the layout</button>
           <button class="btn" onclick={() => (resetTours(), toast("Each page shows its tour again the next time you open it"))}>Show the tours again</button>
         </div>
       </div>
@@ -302,18 +301,17 @@
         </div>
       </div>
       <p class="note">
-        A copy of each open design with unsaved changes, in the designs folder's backups ({backup?.keep ?? 10} kept per design).
-        Your own files are never touched. Recent backups are listed on the Start page.
+        Copies of unsaved designs in the backups folder ({backup?.keep ?? 10} per design). Your files are never touched.
         {#if backup?.backups.length}<button class="link" onclick={() => run(() => call("app_reveal", { path: backup!.folder }))}>Show the backups folder</button>{/if}
       </p>
       <div class="row">
         <span>Settings file</span>
         <div class="acts">
-          <button class="btn" onclick={exportSettings} title="Units, number format, appearance, checks and backups as a file in Downloads">Export…</button>
+          <button class="btn" onclick={exportSettings} title="Saves settings to Downloads">Export…</button>
           <button class="btn" onclick={importSettings} title="Apply a settings file exported from RocketMaxxing">Import…</button>
         </div>
       </div>
-      <p class="note">To set up another computer the same way, or give the team the same units and look. Recent files and the layout stay yours.</p>
+      <p class="note">Share units and look with the team or another computer.</p>
       <label class="row check">
         <span>Check for a newer version when RocketMaxxing starts</span>
         <input type="checkbox" checked={checkEnabled()} onchange={(e) => setCheckEnabled((e.target as HTMLInputElement).checked)} />
@@ -321,7 +319,7 @@
       <p class="note">
         RocketMaxxing {app.session?.version}, engine {app.session?.engineVersion}, OpenRocket {app.session?.openRocketVersion ?? ""}.
         <button class="link" disabled={updates.checking} onclick={checkNow}>{updates.checking ? "Checking…" : "Check now"}</button>
-        (asks GitHub's Releases page, at most once a day; nothing about you or your designs is sent)
+        (once a day; nothing about you is sent)
       </p>
         </div>
         {/if}

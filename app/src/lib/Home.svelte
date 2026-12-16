@@ -105,7 +105,7 @@
         <ul class="list">
           {#each backups as { latest: b, older } (b.path)}
             <li>
-              <button onclick={() => openBackup(b.path)} title="Opens the newest copy as a new design: Save asks where to keep it. {b.path}"
+              <button onclick={() => openBackup(b.path)} title="Opens the newest copy as a new design. {b.path}"
                 use:context={() => [{ header: b.design }, { label: "Open as a new design", run: () => openBackup(b.path) },
                   { label: "Show in its folder", run: () => run(() => call("app_reveal", { path: b.path })) },
                   ...(older.length ? ["-" as const, { header: "Older copies" }, ...older.map((o) => ({ label: `Open the copy from ${new Date(o.time).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`, run: () => openBackup(o.path) }))] : [])]}>

@@ -78,8 +78,7 @@
         </dl>
       {:else if tab === "analyses"}
         <p class="lead">
-          Find the question you have; the analyses under it answer it. Each analysis's ⓘ says what it needs before it
-          runs and what comes back.
+          Find your question; the analyses under it answer it. ⓘ says what each needs.
         </p>
         <div class="qs">
           {#each QUESTIONS as g (g.q)}
@@ -102,16 +101,13 @@
         </ol>
       {:else if tab === "standards"}
         <p class="lead">
-          The team standards are your team's numbers: the rules you compete under, your launch site, safety factors,
-          shear pin ratings and material data. Every check reads them, so a value changed here changes every result
-          that uses it. They are kept in one file next to your designs (<code>openrocket-mcp.json</code>), which the
-          assistant reads too.
+          Your team's numbers: rules, launch site, safety factors, ratings and materials. Every check uses them. Kept in one file (<code>openrocket-mcp.json</code>).
         </p>
         <ul class="how">
-          <li>A value with a dot (●) is your team's; the rest are built-in defaults. ↺ returns a value to its default.</li>
-          <li>Type values with units (18.5 ft, 140 N). Named tables (shear pins, materials) take new rows with Add.</li>
-          <li>Material rows match the material names in the design: “fiberglass|g10” applies to either name.</li>
-          <li>Each section and value has an ⓘ on the page with what it means and which analyses use it.</li>
+          <li>● marks your team's values. ↺ resets to the default.</li>
+          <li>Type units (18.5 ft, 140 N). Add puts rows in tables.</li>
+          <li>“fiberglass|g10” matches either material name.</li>
+          <li>ⓘ explains each value.</li>
         </ul>
         {#each Object.entries(STD_SECTIONS) as [key, s] (key)}
           <section class="std">

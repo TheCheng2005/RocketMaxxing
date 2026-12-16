@@ -63,7 +63,7 @@
   async function useUnits() {
     await applySettings(project!.settings!);
     done = [...done, "settings"];
-    toast(`Now reading numbers as the project does: ${describe(project!.settings!)}`);
+    toast(`Number format: ${describe(project!.settings!)}`);
   }
   function compareLog(path: string) {
     fd.path = path;
@@ -129,7 +129,7 @@
         </section>
       {/each}
       {#if r && !own}
-        <p class="foot">The original file is not changed. Save writes this design as an OpenRocket .ork, which keeps everything RocketMaxxing works with.</p>
+        <p class="foot">The original file is unchanged. Save writes an OpenRocket .ork.</p>
       {/if}
       <div class="acts">
         {#if r}<button class="btn" onclick={copy}>Copy</button>{/if}

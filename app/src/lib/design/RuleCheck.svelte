@@ -107,7 +107,7 @@
           {/if}
         {/each}
       </div>
-      {#if c.ruleSet}<span class="set" title="The rule set these checks come from; change it on the Standards page">{c.ruleSet}</span>{/if}
+      {#if c.ruleSet}<span class="set" title="Rule set (change on Standards)">{c.ruleSet}</span>{/if}
     </div>
     {#if shown.length}
       <ul class="rules">

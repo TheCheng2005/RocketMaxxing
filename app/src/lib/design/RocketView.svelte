@@ -1120,7 +1120,7 @@
     </div>
     {#if mode !== "back"}
       <div class="explode" class:on={explode > 0}>
-        <button class="btn small" class:on={explode > 0} onclick={() => explodeTo(explode > 0 ? 0 : 1)} title="Pull the rocket apart: airframe sections along the axis, fins out, the parts inside laid out below">
+        <button class="btn small" class:on={explode > 0} onclick={() => explodeTo(explode > 0 ? 0 : 1)} title="Exploded view">
           <Expand size={14} /> Exploded
         </button>
         {#if explode > 0}
@@ -1136,7 +1136,7 @@
     <button class="btn small" onclick={() => fit()} title="Fit the rocket in the view"><Maximize size={14} /> Fit</button>
   </div>
   {#if canMoveHint && !readout}
-    <div class="hint">Drag {app.editor?.name} along the rocket to move it; it lines up with the parts near it (Alt: freely).</div>
+    <div class="hint">Drag {app.editor?.name} to move it (Alt: no snapping).</div>
   {/if}
 </div>
 

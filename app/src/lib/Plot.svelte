@@ -670,8 +670,8 @@
 
 {#if tools && x.length > 0}
   <div class="bar">
-    <span class="hint" title="Drag a box to zoom in. The mouse wheel zooms about the pointer; over one axis it zooms that axis alone. Hold Shift and drag to move the view. Double-click the plot to see it all again, or an axis to fit that axis.">{zoomed ? "Zoomed in · Shift-drag to move" : "Drag or scroll on the plot to zoom"}</span>
-    <div class="seg" role="group" aria-label="What zooming changes" title="What a dragged box, the wheel and the + and − buttons change">
+    <span class="hint" title="Drag a box or scroll to zoom. Shift-drag to pan. Double-click to fit.">{zoomed ? "Zoomed in · Shift-drag to move" : "Drag or scroll on the plot to zoom"}</span>
+    <div class="seg" role="group" aria-label="What zooming changes" title="Which axes zoom">
       {#each [["both", "X and Y"], ["x", "X only"], ["y", "Y only"]] as [m, label] (m)}
         <button class="pbtn" class:on={mode === m} aria-pressed={mode === m} onclick={() => setMode(m as Mode)}>{label}</button>
       {/each}

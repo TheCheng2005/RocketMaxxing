@@ -43,7 +43,7 @@
         <Save size={16} /> Save
       </button>
       <button class="btn ghost more" onclick={saveMenu} disabled={!app.design} aria-haspopup="menu" aria-label="Save as, and other file types"
-        title="Save as ({keys('S', true)}), as a project to pass on, or a copy for RockSim or RASAero"><ChevronDown size={14} /></button>
+        title="Save as ({keys('S', true)}); or as a project, RockSim or RASAero"><ChevronDown size={14} /></button>
     </div>
   </div>
   <span class="sep"></span>
@@ -105,7 +105,7 @@
   >
     <TriangleAlert size={16} />{#if fresh || watch}<span class="count">{fresh || watch}</span>{/if}
   </button>
-  <button class="btn ghost icon" onclick={() => openReport()} title="Report a problem, a result that looks wrong, or an idea (on GitHub)" aria-label="Report"><MessageSquareWarning size={17} /></button>
+  <button class="btn ghost icon" onclick={() => openReport()} title="Report a problem or idea" aria-label="Report"><MessageSquareWarning size={17} /></button>
   <button class="btn ghost icon" onclick={() => (ui.guide = "start")} title="Guide: how to use RocketMaxxing" aria-label="Guide"><CircleHelp size={17} /></button>
   <button class="btn ghost icon" onclick={() => (ui.settings = "")} title="Settings: units, theme, assistant"><Gear size={17} /></button>
 </header>

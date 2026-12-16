@@ -18,7 +18,7 @@
 
 <h3>Harness hardware</h3>
 <NamedTable {std} {set} path={R("harness")} head="Part" cols={[["ratedLoad", "Rated load", "e.g. 1500 lbf"], ["source", "Source", "maker, part number"]]} adding="New part, e.g. Quick link 5 mm" />
-<p class="note">The weakest rated part is checked against the peak opening load × the harness safety factor.</p>
+<p class="note">Weakest part vs peak opening load × safety factor.</p>
 
 <h3>Shock cord</h3>
 <div class="box">
