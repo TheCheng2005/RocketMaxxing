@@ -13,9 +13,7 @@
 
 <div class="start">
   <p class="lead">
-    Pick the question you have. Each analysis opens with a one-line summary and an ⓘ that says what it needs before it
-    runs (often a motor and the team standards) and what comes back. A dot in the list on the left marks one that has a
-    result. Not sure? Ask the search ({keys("K")}) in your own words, or open the <button class="link" onclick={() => (ui.guide = "analyses")}>Guide</button>.
+    Pick your question. ⓘ says what each analysis needs; a dot marks one with a result. Not sure? Search ({keys("K")}) or open the <button class="link" onclick={() => (ui.guide = "analyses")}>Guide</button>.
   </p>
   <div class="qs">
     {#each QUESTIONS as g (g.q)}
@@ -36,7 +34,7 @@
   </div>
   <section class="review">
     <h4>A design review, in order</h4>
-    <p class="why">Each step builds on the one before; fixing a rule failure first saves running the rest twice.</p>
+    <p class="why">Each step builds on the last. Fix rule failures first.</p>
     <ol>
       {#each REVIEW as [tool, why] (tool)}
         <li><button class="name" onclick={() => choose(tool)}>{NAMES[tool] ?? tool}</button> <span class="muted">{why}</span></li>

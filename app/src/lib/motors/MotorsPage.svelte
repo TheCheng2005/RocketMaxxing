@@ -131,13 +131,12 @@
   }
   /** In words, where the motor of the selected configuration ends up in its mount with this overhang. */
   function sits(m: Mount, mo: any): string {
-    const out = m.overhang > 1e-6 ? `sticks out ${fmt(m.overhang, "LENGTH")} behind the mount`
-      : m.overhang < -1e-6 ? `sits ${fmt(-m.overhang, "LENGTH")} inside the mount's aft end` : "is flush with the mount's aft end";
-    if (!mo?.length) return `A motor ${out}. Mount ${fmt(m.length, "LENGTH")} long.`;
+    const out = m.overhang > 1e-6 ? `${fmt(m.overhang, "LENGTH")} out the back`
+      : m.overhang < -1e-6 ? `${fmt(-m.overhang, "LENGTH")} inside the aft end` : "flush at the aft end";
+    if (!mo?.length) return `Motor ${out}. Mount ${fmt(m.length, "LENGTH")}.`;
     const spare = m.length + m.overhang - mo.length;
-    const front = spare < -1e-6 ? `and reaches ${fmt(-spare, "LENGTH")} past the mount's forward end: check what is ahead of it`
-      : spare > 1e-6 ? `with ${fmt(spare, "LENGTH")} of the mount free ahead of it` : "and fills the mount";
-    return `${mo.designation} (${fmt(mo.length, "LENGTH")}) ${out}, ${front}. Mount ${fmt(m.length, "LENGTH")} long.`;
+    const front = spare < -1e-6 ? `${fmt(-spare, "LENGTH")} past the forward end` : spare > 1e-6 ? `${fmt(spare, "LENGTH")} free ahead` : "fills the mount";
+    return `${mo.designation} (${fmt(mo.length, "LENGTH")}): ${out}, ${front}. Mount ${fmt(m.length, "LENGTH")}.`;
   }
 
   function motorItems(m: Mount, cid: string): MenuItem[] {
@@ -240,7 +239,7 @@
     {@const cid = data.selected}
     <Panel id="motors.motors" icon={Flame} title="Motors">
       {#if data.mounts.length === 0}
-        <p class="muted pad">No motor mount. Tick "This is a motor mount" on an inner tube or body tube (Design page).</p>
+        <p class="muted pad">No motor mount. Tick "This is a motor mount" on a tube (Design).</p>
       {:else}
         <div class="cards">
           {#each data.mounts as m (m.id)}
@@ -274,8 +273,7 @@
                 {#if lost}
                   <div class="lost">
                     <TriangleAlert size={15} />
-                    <span>The design file has <b>{lost.manufacturer} {lost.designation}</b> here, but it is not in the motor database (a motor
-                      imported into OpenRocket on another computer). Import its .rse or .eng file and it goes back in this mount, in every configuration that uses it.</span>
+                    <span>The design file has <b>{lost.manufacturer} {lost.designation}</b> here, but it is not in the motor database. Import its .rse or .eng file.</span>
                   </div>
                 {:else}
                   <p class="none">No motor in this mount for this configuration.</p>
@@ -291,7 +289,7 @@
                 </div>
               {/if}
               <div class="pos">
-                <label class="over" for="overhang-{m.id}" title="Where the motor sits along its mount. It is the same in every configuration, as in OpenRocket.">Overhang
+                <label class="over" for="overhang-{m.id}" title="Motor position (same in every configuration)">Overhang
                   <QuantityInput id="overhang-{m.id}" value={m.overhang} dim="LENGTH" commit={(v) => act("app_edit", { component: m.id, key: "motorOverhang", value: v })} />
                 </label>
                 <div class="fit" class:warn={mo?.length && m.length + m.overhang - mo.length < -1e-6}>{sits(m, mo)}</div>

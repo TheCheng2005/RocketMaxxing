@@ -173,9 +173,7 @@
       <div>
         <p>
           {#if data.maxMach}This flight reaches <b>Mach {num(data.maxMach, 3)}</b>.{/if}
-          OpenRocket's drag and centre of pressure are least sure between Mach 0.8 and 1.2, so teams check them against
-          RASAero II (Launch Canada asks for RASAero CP and CD when the airframe's diameter changes). Import RASAero's aero
-          data to see both side by side here, in the flights and in the rule check.
+          OpenRocket is least sure from Mach 0.8 to 1.2. Compare with RASAero II (Launch Canada asks for it when the diameter changes).
           <Tip label="How to get the file from RASAero II">
             In RASAero II, open the rocket, run the aerodynamic analysis and export the aero data to a CSV file (columns
             Mach, Alpha, CD, CD Power-Off, CD Power-On, CP; CP in inches from the nose tip). Import that file here. On a staged
@@ -183,7 +181,7 @@
           </Tip>
         </p>
         <div class="acts">
-          <button class="btn primary" onclick={() => useModel()} title="RocketMaxxing's own model: the fins' real section (bevelled, double wedge, biconvex) with its supersonic thickness drag, and the lower base drag while the motor burns. No RASAero run needed."><Gauge size={15} /> Use the high-speed model</button>
+          <button class="btn primary" onclick={() => useModel()} title="Built-in model: real fin sections and motor-on base drag. No RASAero needed."><Gauge size={15} /> Use the high-speed model</button>
           <button class="btn" onclick={importTable}><FileUp size={15} /> Import RASAero CSV…</button>
           <button class="btn" onclick={fullAnalysis}><ChartLine size={15} /> OpenRocket's drag and CP vs Mach</button>
         </div>
@@ -193,10 +191,9 @@
   {:else}
     {#if data.model}
       <div class="src">
-        <span><b>High-speed model: on.</b> Every flight of this design uses it; it is worked out again as the rocket changes.</span>
+        <span><b>High-speed model: on.</b> Used in every flight; updates as the rocket changes.</span>
         <span class="muted">
-          OpenRocket's drag with two terms changed: the fins' thickness drag for their real section, and the base drag while the
-          motor burns. Friction, nose and body drag and the centre of pressure stay OpenRocket's.
+          Changes fin thickness drag and motor-on base drag; the rest is OpenRocket's.
           <Tip label="What the model does, and its limits">
             Fins: OpenRocket knows square, rounded and "airfoil" edges, and gives an airfoil fin no drag from its thickness above
             Mach 1. Here a fin can be a flat plate with bevelled edges (hexagonal), a double wedge or biconvex, and its supersonic
@@ -217,11 +214,11 @@
           </select>
         </label>
         {#if data.model.finProfile === "hexagonal"}
-          <label title="How far each bevel runs along the chord. Empty: three fin thicknesses.">Bevel length ({lu})
+          <label title="Bevel length. Empty: 3 × thickness.">Bevel length ({lu})
             <input class="input" value={shownLen(data.model.bevel)} placeholder="3 × thickness" onblur={(e) => setLen("bevelLength", e.currentTarget.value, data!.model!.bevel)} onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
           </label>
         {/if}
-        <label title="The motor's nozzle exit diameter. Empty: 0.6 of the motor's diameter.">Nozzle exit ({lu})
+        <label title="Nozzle exit diameter. Empty: 0.6 × motor diameter.">Nozzle exit ({lu})
           <input class="input" value={shownLen(data.model.nozzleExit)} placeholder="0.6 × motor" onblur={(e) => setLen("nozzleExitDiameter", e.currentTarget.value, data!.model!.nozzleExit)} onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
         </label>
       </div>
@@ -273,7 +270,7 @@
           {/each}
         </tbody>
       </table>
-      <p class="muted small">CP from the nose tip. Shaded rows: Mach 0.8 to 1.2, where the two models differ most.</p>
+      <p class="muted small">CP from the nose tip. Shaded: Mach 0.8–1.2.</p>
     </details>
     <div class="acts">
       {#if data.model}

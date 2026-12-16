@@ -81,7 +81,7 @@
   <div class="group">
     <div class="gt">Built for you</div>
     <div class="tiles">
-      <button class="tile" title="Coupler, bulkheads, altimeters with batteries and switches, charges and tracker, laid out between two tubes" onclick={avionicsBay}>
+      <button class="tile" title="Coupler with bulkheads, altimeters, charges and tracker" onclick={avionicsBay}>
         <ComponentIcon type="TubeCoupler" size={32} />
         <span>Avionics bay</span>
       </button>

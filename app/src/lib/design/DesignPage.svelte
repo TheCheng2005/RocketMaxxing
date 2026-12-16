@@ -124,8 +124,8 @@
     <Panel id="design.view" icon={Box} title="View" fill height={sizeOf("design.view.h")}>
       {#snippet tools()}
         <button class="tool wide" title="A guided tour of this page" onclick={() => { offer = false; designTour(); }}><Route size={15} /> Tour</button>
-        <button class="tool wide" data-tour="picture" title="Picture or drawing of the design, for reviews and build notes" onclick={() => (picture = true)}><Image size={15} /> Picture</button>
-        <button class="tool wide" title="Full-size templates to print and cut: fins, centering rings, transitions, nose profile and fin marking guide" onclick={() => (templates = true)}><Printer size={15} /> Templates</button>
+        <button class="tool wide" data-tour="picture" title="Picture or drawing" onclick={() => (picture = true)}><Image size={15} /> Picture</button>
+        <button class="tool wide" title="Full-size templates to print" onclick={() => (templates = true)}><Printer size={15} /> Templates</button>
       {/snippet}
       <div class="view"><RocketView picture={() => (picture = true)} /></div>
     </Panel>

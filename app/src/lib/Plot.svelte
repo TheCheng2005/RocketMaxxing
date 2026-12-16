@@ -56,7 +56,7 @@
   import { call, connected } from "./api";
   import { toast } from "./state.svelte";
   import { editNum, num, readNum } from "./units.svelte";
-  import { prefs } from "./prefs.svelte";
+  import { prefs, PLOT_LINE, fontTick, themeTick } from "./prefs.svelte";
 
   // A line plot: one x column, any number of y series on up to two axes (left and right), event lines.
   // Zooming: drag a box, turn the wheel (about the pointer), or use the + and - buttons; "Zoom" picks whether that
@@ -146,7 +146,8 @@
     // The axes are drawn on the canvas, outside CSS: their text follows Settings > Text size here.
     const t = prefs.size;
     const font = `${Math.round(12 * t)}px ${css("--font") || "sans-serif"}`;
-    const axisStyle = { stroke: ink, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid, width: 1 }, font, labelFont: `600 ${font}`,
+    const lw = 2 * PLOT_LINE[prefs.plotLine];
+    const axisStyle = { stroke: ink, grid: { show: prefs.plotGrid, stroke: grid, width: 1 }, ticks: { stroke: grid, width: 1 }, font, labelFont: `600 ${font}`,
       size: Math.round(50 * t), labelSize: Math.round(30 * t) };
     const scaleOf = (s: Series) => (s.axis === "right" ? "right" : "left");
     const hiddenNow = untrack(() => off);
@@ -167,9 +168,9 @@
         xy ? {} : { label: xLabel },
         ...series.map((s) =>
           xy
-            ? { label: s.label, stroke: s.color, width: 2, dash: s.dash, show: show(s), paths: uPlot.paths.linear!(), points: { show: false },
+            ? { label: s.label, stroke: s.color, width: lw, dash: s.dash, show: show(s), paths: uPlot.paths.linear!(), points: { show: false },
                 facets: [{ scale: "x", auto: true }, { scale: scaleOf(s), auto: true }] }
-            : { label: s.label, stroke: s.color, width: 2, dash: s.dash, show: show(s), scale: scaleOf(s), spanGaps: false },
+            : { label: s.label, stroke: s.color, width: lw, dash: s.dash, show: show(s), scale: scaleOf(s), spanGaps: false },
         ),
       ] as uPlot.Series[],
       axes: [
@@ -599,7 +600,7 @@
       const y = top + src.height + k * line + line / 2;
       for (const { s, w } of row) {
         c.strokeStyle = s.color;
-        c.lineWidth = 2.5 * r;
+        c.lineWidth = 2.5 * PLOT_LINE[prefs.plotLine] * r;
         c.setLineDash((s.dash ?? []).map((d) => d * r));
         c.beginPath();
         c.moveTo(px, y);
@@ -661,14 +662,16 @@
     void xLabel;
     void leftLabel;
     void rightLabel;
+    // Colours, the typeface and the grid are read when the plot is made: a change in Settings makes it again.
+    void prefs.theme, prefs.scheme, prefs.accent, prefs.contrast, prefs.font, fontTick.n, themeTick.n;
     make();
   });
 </script>
 
 {#if tools && x.length > 0}
   <div class="bar">
-    <span class="hint" title="Drag a box to zoom in. The mouse wheel zooms about the pointer; over one axis it zooms that axis alone. Hold Shift and drag to move the view. Double-click the plot to see it all again, or an axis to fit that axis.">{zoomed ? "Zoomed in · Shift-drag to move" : "Drag or scroll on the plot to zoom"}</span>
-    <div class="seg" role="group" aria-label="What zooming changes" title="What a dragged box, the wheel and the + and − buttons change">
+    <span class="hint" title="Drag a box or scroll to zoom. Shift-drag to pan. Double-click to fit.">{zoomed ? "Zoomed in · Shift-drag to move" : "Drag or scroll on the plot to zoom"}</span>
+    <div class="seg" role="group" aria-label="What zooming changes" title="Which axes zoom">
       {#each [["both", "X and Y"], ["x", "X only"], ["y", "Y only"]] as [m, label] (m)}
         <button class="pbtn" class:on={mode === m} aria-pressed={mode === m} onclick={() => setMode(m as Mode)}>{label}</button>
       {/each}
@@ -707,7 +710,7 @@
     {#each series as s, i (i)}
       <button class="item" class:off={off.includes(s.label)} onclick={() => toggle(i)} aria-pressed={!off.includes(s.label)} use:context={() => legendItems(i)}
         title={(off.includes(s.label) ? "Show this curve" : "Hide this curve") + (pickAxis ? ". Right-click to choose its axis." : "")}>
-        <svg width="20" height="8" aria-hidden="true"><line x1="0" y1="4" x2="20" y2="4" stroke={s.color} stroke-width="2.5" stroke-dasharray={(s.dash ?? []).join(" ")} /></svg>
+        <svg width="20" height="8" aria-hidden="true"><line x1="0" y1="4" x2="20" y2="4" stroke={s.color} stroke-width={2.5 * PLOT_LINE[prefs.plotLine]} stroke-dasharray={(s.dash ?? []).join(" ")} /></svg>
         {s.label}{#if readout?.values[i] && !off.includes(s.label)}: <b>{readout.values[i]}</b>{/if}
       </button>
     {/each}

@@ -145,8 +145,7 @@
         {#if showText}<pre class="preview">{preview()}</pre>{/if}
       </details>
 
-      <p class="muted small note">Reports are public on GitHub: leave out anything private. Pictures and the design are saved to your Downloads folder to
-        drop into the form (a link cannot carry files); the first picture is also copied, to paste.</p>
+      <p class="muted small note">Reports are public: leave out anything private. Files go to Downloads to drop into the form; the first picture is copied.</p>
       <div class="row">
         <button class="btn" onclick={close}>Cancel</button>
         <button class="btn primary" disabled={!ready || sending} title={ready ? "Opens GitHub's form, filled in, in your browser" : `Fill in "${main.label}" first`} onclick={send}>

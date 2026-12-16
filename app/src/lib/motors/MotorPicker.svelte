@@ -127,7 +127,7 @@
         <div class="muted">Mount Ø {fmt(mount.innerDiameter, "LENGTH")}</div>
       </div>
       <div class="own">
-        <button class="btn" onclick={importFile} title="A .eng, .rse or zipped motor file, e.g. from thrustcurve.org"><FileUp size={14} /> Import file…</button>
+        <button class="btn" onclick={importFile} title=".eng, .rse or zip (thrustcurve.org)"><FileUp size={14} /> Import file…</button>
         <button class="btn" onclick={() => (custom = true)} title="From your static fire or engine data"><FlaskConical size={14} /> Your own motor…</button>
       </div>
       <button class="btn ghost" onclick={close} aria-label="Close"><X size={16} /></button>

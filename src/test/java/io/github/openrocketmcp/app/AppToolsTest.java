@@ -262,6 +262,12 @@ class AppToolsTest {
 		assertTrue(s.getAsJsonArray("events").size() > 3);
 		JsonObject listed = call("app_sims", "{\"designId\":\"" + d + "\"}").getAsJsonArray("simulations").get(idx).getAsJsonObject();
 		assertEquals(4.4704, listed.getAsJsonObject("options").get("windSpeed").getAsDouble(), 1e-6);
+		// Where it lands from the pad: a distance and a compass bearing, as the Flights table shows them.
+		JsonObject lr = listed.getAsJsonObject("results");
+		assertTrue(lr.get("landingDistance").getAsDouble() > 0, lr.toString());
+		double bearing = lr.get("landingBearing").getAsDouble();
+		assertTrue(bearing >= 0 && bearing < 360, lr.toString());
+		assertEquals(0, listed.get("extensions").getAsInt());
 		call("app_sim_delete", "{\"designId\":\"" + d + "\",\"simulation\":" + idx + "}");
 		assertEquals(n, call("app_sims", "{\"designId\":\"" + d + "\"}").getAsJsonArray("simulations").size());
 		JsonObject session = call("app_session", "{}");

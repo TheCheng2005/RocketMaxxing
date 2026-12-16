@@ -365,8 +365,7 @@
         {:else}
           {#if t.unknownTargets?.length}
             <div class="note warnbox">
-              The standards file has targets this page does not know: {t.unknownTargets.join(", ")}. They are not checked; fix or remove them
-              on the <button class="link" onclick={() => (app.page = "standards")}>Standards</button> page or in the file.
+              Unknown targets in the standards file: {t.unknownTargets.join(", ")}. Not checked; fix them on the <button class="link" onclick={() => (app.page = "standards")}>Standards</button> page or in the file.
             </div>
           {/if}
           {#if !grouped.length}

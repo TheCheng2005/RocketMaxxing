@@ -70,7 +70,7 @@
   <input
     {id}
     class="input num"
-    title="↑ ↓ step it (Shift: ×10, Alt: ÷10). A unit can be typed too: 3 in, 75 mm."
+    title="↑ ↓ to step (Shift ×10, Alt ÷10). Units work: 3 in."
     {disabled}
     bind:value={text}
     onfocus={() => (editing = true)}

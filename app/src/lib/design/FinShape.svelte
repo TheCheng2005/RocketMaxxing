@@ -150,7 +150,7 @@
     const r = await act("import_fin_outline", args);
     if (r?.component) {
       await select(r.component);
-      toast(`${r.name}: ${r.points} points from the ${r.from === "points" ? "file" : "picture"}, root ${r.rootChord}, span ${r.height}. Undo puts the old fins back.`);
+      toast(`${r.name}: ${r.points} points, root ${r.rootChord}, span ${r.height}. Undo restores.`);
     }
   }
   async function exportOutline() {
@@ -211,12 +211,12 @@
     </svg>
     {#if type !== "TubeFinSet"}
       <div class="files">
-        <button class="btn small" title="A CSV or text file of points, or a picture of the fin (drawing, scan or photo) traced round its edge" onclick={importOutline}><FileUp size={13} /> Import outline…</button>
-        <button class="btn small" title="The outline as a CSV of points in mm, for a spreadsheet or CAD" onclick={exportOutline}><FileDown size={13} /> Export CSV</button>
+        <button class="btn small" title="Points file, or a picture to trace" onclick={importOutline}><FileUp size={13} /> Import outline…</button>
+        <button class="btn small" title="Outline as CSV (mm)" onclick={exportOutline}><FileDown size={13} /> Export CSV</button>
       </div>
     {/if}
     {#if outline.editable}
-      <p class="hint">Drag points; double-click an edge to add one; select a point and press Delete to remove it.</p>
+      <p class="hint">Drag points. Double-click an edge to add; Delete removes.</p>
       <table>
         <thead><tr><th></th><th>x ({u})</th><th>y ({u})</th><th></th></tr></thead>
         <tbody>
@@ -235,7 +235,7 @@
       </table>
     {:else if type !== "TubeFinSet"}
       <div class="convert">
-        <span class="hint">To draw your own outline, convert these fins to freeform (undo brings them back).</span>
+        <span class="hint">Convert to freeform to draw your own outline.</span>
         <button class="btn" onclick={convert}>Convert to freeform</button>
       </div>
     {/if}

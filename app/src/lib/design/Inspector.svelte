@@ -223,7 +223,7 @@
 
 {#snippet lineUp()}
   {#if method === "AFTER"}
-    <p class="muted small note">An airframe piece follows the one above it. To change the order, drag it in the parts list.</p>
+    <p class="muted small note">Drag in the parts list to reorder.</p>
   {:else if method}
     <div class="row">
       <span class="label">Line up</span>
@@ -263,16 +263,16 @@
         <button class="link" onclick={pickDecal}>Change…</button>
         <button class="link" onclick={() => decal({ remove: true })}>Remove</button>
       {:else}
-        <button class="btn small" onclick={pickDecal} title="A picture on this part: a logo, stickers, a pattern or a texture (OpenRocket's decals)">Add a picture…</button>
+        <button class="btn small" onclick={pickDecal} title="A picture on this part (decal)">Add a picture…</button>
       {/if}
     </div>
   </div>
   {#if ed!.decal}
     {@const d = ed!.decal}
     <div class="decal">
-      <label title="How much of the way round (or along a fin) one picture covers; 100% = once round">Size round (%)
+      <label title="Picture width; 100% = once round">Size round (%)
         <input class="input" type="number" step="5" min="1" value={sizeOf(d.scaleU)} onchange={(e) => decal({ scaleU: 100 / Number(e.currentTarget.value) })} /></label>
-      <label title="How much of the part's length (or a fin's span) one picture covers">Size along (%)
+      <label title="Picture height">Size along (%)
         <input class="input" type="number" step="5" min="1" value={sizeOf(d.scaleV)} onchange={(e) => decal({ scaleV: 100 / Number(e.currentTarget.value) })} /></label>
       <label title="Moves the picture round the part">Shift round (%)
         <input class="input" type="number" step="5" value={startOf(d.offsetU)} onchange={(e) => decal({ offsetU: -Number(e.currentTarget.value) / 100 })} /></label>

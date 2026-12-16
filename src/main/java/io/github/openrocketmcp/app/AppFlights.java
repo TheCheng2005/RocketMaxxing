@@ -193,6 +193,13 @@ final class AppFlights {
 		m.put("railExitVelocity", AppDesign.finite(f.getLaunchRodVelocity()));
 		m.put("optimumDelay", AppDesign.finite(f.getOptimumDelay()));
 		m.put("deploymentVelocity", AppDesign.finite(f.getDeploymentVelocity()));
+		// Where the main vehicle comes down: how far from the pad, and which way (degrees from north, clockwise).
+		Branch main = Branch.of(f.getBranch(0));
+		double east = main.last(FlightDataType.TYPE_POSITION_X), north = main.last(FlightDataType.TYPE_POSITION_Y);
+		if (Double.isFinite(east) && Double.isFinite(north)) {
+			m.put("landingDistance", Math.hypot(east, north));
+			m.put("landingBearing", (Math.toDegrees(Math.atan2(east, north)) + 360) % 360);
+		}
 		Sims.Window w = Sims.ascentStability(f.getBranch(0));
 		if (w != null) {
 			m.put("minStability", w.min());
@@ -229,6 +236,7 @@ final class AppFlights {
 			m.put("configurationName", r.getFlightConfiguration(id).getName());
 			m.put("status", s.getStatus().name());
 			m.put("options", options(s.getOptions()));
+			m.put("extensions", s.getSimulationExtensions().size());
 			m.put("siteDiffers", ctx.standards().siteDifferences(s.getOptions()));
 			m.put("results", results(s));
 			out.add(m);

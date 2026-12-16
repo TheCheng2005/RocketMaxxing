@@ -60,7 +60,7 @@
       <span>{p.label}</span>
     </button>
   {/each}
-  <button class="help" title="Help: getting started, which analysis, shortcuts and tips (?)" onclick={help}>
+  <button class="help" title="Help (?)" onclick={help}>
     <LifeBuoy size={24} strokeWidth={1.7} />
     <span>Help</span>
   </button>

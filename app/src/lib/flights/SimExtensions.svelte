@@ -149,7 +149,7 @@
       {/if}
     </div>
   {:else}
-    <p class="muted">None. Extensions change how this simulation flies: an air-start for an upper stage, active roll control, a script of your own.</p>
+    <p class="muted">None. E.g. air-start, roll control, a script.</p>
   {/each}
   <div class="add">
     <select class="select" bind:value={adding} aria-label="Extension to add">

@@ -50,7 +50,7 @@
   .line {
     fill: none;
     stroke: #e8590c;
-    stroke-width: 2;
+    stroke-width: calc(2 * var(--plot-line, 1));
     stroke-linejoin: round;
   }
   .lbl {

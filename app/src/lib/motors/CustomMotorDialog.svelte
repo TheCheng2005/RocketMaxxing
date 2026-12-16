@@ -161,9 +161,9 @@
             <select class="select" bind:value={thrustUnit}><option value="N">N</option><option value="lbf">lbf</option><option value="kgf">kgf</option></select>
             <button class="btn file" type="button" onclick={loadFile}><Upload size={14} /> Load CSV</button>
           </div>
-          <label class="check" title="For a log as the data logger wrote it: time before ignition, noise, a load cell that does not read zero, other columns.">
+          <label class="check" title="For an unprocessed logger file">
             <input type="checkbox" bind:checked={raw} onchange={() => (rawTouched = true)} />
-            Raw test-stand log: remove the load cell's offset, find the burn (above 5% of peak), average the noise
+            Raw test-stand log: remove offset, find the burn, smooth
           </label>
           <textarea rows="7" bind:value={curveText} placeholder={"time, thrust (one point a line, from the static fire)\n0, 0\n0.05, 2400\n2.9, 2100\n3.1, 0"}></textarea>
         </div>
@@ -183,12 +183,12 @@
 
     <div class="preview">
       {#if shape === "curve" && raw && manyColumns}
-        <p class="muted">This log has several columns. The time and thrust columns are found from its header line (names such as "time" and "thrust", "force" or "load", with the unit, e.g. "Thrust (lbf)"); the saved motor's impulse and burn time are shown when it is saved.</p>
+        <p class="muted">Columns found from the header (e.g. "time", "Thrust (lbf)").</p>
       {:else if shape === "curve" && points.length >= 2}
         <Plot x={points.map((p) => p[0])} series={[{ label: "Thrust", values: points.map((p) => toShown(p[1], "FORCE")), color: "#e8590c" }]}
           xLabel="Time (s)" leftLabel={"Thrust (" + pretty(unitOf("FORCE").unit) + ")"} height={220} name="Thrust curve" />
         {#if raw}
-          <p class="muted">As logged. The saved motor has the offset removed and only the burn; its impulse and burn time are shown when it is saved.</p>
+          <p class="muted">As logged. The saved motor keeps only the burn.</p>
         {:else if summary}
           <dl>
             <dt>Points</dt><dd>{points.length}</dd>
@@ -203,7 +203,7 @@
     </div>
   </div>
   <div class="foot">
-    <span class="muted">Saved as motors/{(designation.trim() || "name").replace(/[^A-Za-z0-9._-]/g, "_")}.rse in the designs folder (the .rse keeps the mass and CG through the burn).</span>
+    <span class="muted">Saved as motors/{(designation.trim() || "name").replace(/[^A-Za-z0-9._-]/g, "_")}.rse in the designs folder.</span>
     <button class="btn primary" disabled={!ready || busy} onclick={save}>{busy ? "Saving…" : "Add motor"}</button>
   </div>
 </Modal>

@@ -12,6 +12,7 @@
     "prebuild": "node scripts/check-names.mjs && node scripts/check-wording.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "5.3.0",
     "@lucide/svelte": "1.83.0",
     "leaflet": "1.9.4",
     "three": "0.187.0",

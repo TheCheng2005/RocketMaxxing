@@ -261,7 +261,7 @@
               </tbody>
             {/each}
           </table>
-          <p class="foot">Checked against the active simulation after each edit. Rows with a number are also on the <button class="link" onclick={() => (app.page = "targets")}>Targets</button> page, with the team's own limits.</p>
+          <p class="foot">Checked after each edit. Numbered rows are also on <button class="link" onclick={() => (app.page = "targets")}>Targets</button> .</p>
         {/if}
       </div>
     </section>
@@ -307,7 +307,7 @@
             <div class="kicker">To check by hand</div>
             <p class="hand">{selHand}</p>
             <label class="tick"><input type="checkbox" checked={!!ticked[selHand]} onchange={(e) => tick(selHand!, e.currentTarget.checked)} /> Checked</label>
-            <p class="t muted">No simulation can show this one: the team checks it on the rocket or in its documents. Ticks are kept on this computer.</p>
+            <p class="t muted">Checked by hand. Ticks stay on this computer.</p>
           </div>
         {/if}
       </aside>

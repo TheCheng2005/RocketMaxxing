@@ -174,7 +174,7 @@
   /** A picture from the clipboard or a drop; one over 5 MB (or 8000 px) is made smaller to fit, as a JPEG. */
   async function addFile(f: File) {
     if (!TYPES.includes(f.type)) {
-      toast(`${f.name || "That"} is not a picture the assistant takes (PNG, JPEG, GIF or WebP).`);
+      toast(`${f.name || "That"} is not PNG, JPEG, GIF or WebP.`);
       return;
     }
     if (pictures.length >= 10) {
@@ -291,8 +291,7 @@
       <div>
         <b>Ask an AI about your rocket</b>
         <p>
-          It works through RocketMaxxing's own tools: it runs simulations, the rule check, recovery and structures
-          analyses, and can change the design (every change can be undone). Choose how it connects:
+          It uses RocketMaxxing's tools and can change the design (undo works). Choose how it connects:
         </p>
       </div>
     </div>
@@ -307,9 +306,7 @@
   <div class="list" bind:this={list}>
     {#if !assistant.events.length}
       <p class="muted intro">
-        Ask about the open design. {who()} uses the same tools as the app (simulations, rule checks, recovery,
-        structures) and can change the design; every change can be undone. Type <code>/</code> for commands, or paste a
-        picture (a sketch, a plot, a photo of the build) to ask about it.
+        Ask about the open design. {who()} uses the app's tools and can change the design (undo works). Type <code>/</code> for commands, or paste a picture.
       </p>
       <div class="ideas">
         {#each SUGGESTIONS as s (s)}<button class="idea" onclick={() => (text = s)}>{s}</button>{/each}
