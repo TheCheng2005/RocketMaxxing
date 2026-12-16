@@ -37,7 +37,7 @@
   <div class="text">
     {#if diffs.length}
       <p>
-        This simulation launches from a different place than the team's site, <b>{site.name}</b>:
+        Not the team's site, <b>{site.name}</b>:
         {#each diffs as d, i (d.field)}{i ? "; " : ""}{d.label} {d.simulation} <span class="muted">(team {d.team})</span>{/each}.
       </p>
       <div class="acts">
@@ -47,12 +47,11 @@
     {/if}
     {#if site.missing.length}
       <p class:gap={diffs.length > 0}>
-        The team's site has no {missing} yet{#if !diffs.length}, so this flight uses its own{/if}. Set it once on
-        <button class="link" onclick={() => (app.page = "standards")}>Standards</button> and new simulations, the launch
-        planner and the rule check all use it.
+        No team {missing} yet. Set it on
+        <button class="link" onclick={() => (app.page = "standards")}>Standards</button>.
       </p>
     {:else if !diffs.length}
-      <p class="ok"><Check size={13} /> Launches from the team's site, <b>{site.name}</b>: {site.altitude}, {site.location}.</p>
+      <p class="ok"><Check size={13} /> Team site: <b>{site.name}</b>, {site.altitude}, {site.location}.</p>
     {/if}
   </div>
 </div>

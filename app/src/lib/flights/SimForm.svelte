@@ -64,10 +64,10 @@
     {@render head("wind", "Wind", false)}
     {#if isOpen("sim.wind", false)}
       <div class="rows">
-        {#if o.windProfile}<p class="note">Uses a wind profile by altitude; the speed here scales it from the ground.</p>{/if}
+        {#if o.windProfile}<p class="note">Wind varies with height; this speed scales it.</p>{/if}
         <div class="row"><span>Average speed</span><QuantityInput value={o.windSpeed} dim="VELOCITY" commit={(v) => set("windSpeed", v)} /></div>
         <div class="row"><span>Direction (from)</span><QuantityInput value={o.windDirection} dim="ANGLE" commit={(v) => set("windDirection", v)} /></div>
-        <div class="row"><span>Turbulence intensity</span>
+        <div class="row"><span>Turbulence</span>
           <div class="pct">
             <input class="input num" value={editNum(Math.round((o.windTurbulence ?? 0) * 1000) / 10, 6)}
               onchange={(e) => set("windTurbulence", Number(readNum((e.target as HTMLInputElement).value)) / 100)} />
@@ -82,14 +82,14 @@
     {@render head("site", "Launch site", false)}
     {#if isOpen("sim.site", false)}
       <div class="rows">
-        <div class="row"><span>Altitude (sea level)</span><QuantityInput value={o.launchAltitude} dim="DISTANCE" commit={(v) => set("launchAltitude", v)} /></div>
+        <div class="row"><span>Altitude</span><QuantityInput value={o.launchAltitude} dim="DISTANCE" commit={(v) => set("launchAltitude", v)} /></div>
         <div class="row"><span>Latitude (°N)</span>
           <input class="input num" value={editNum(o.latitude, 8)} onchange={(e) => set("latitude", Number(readNum((e.target as HTMLInputElement).value)))} />
         </div>
         <div class="row"><span>Longitude (°E)</span>
           <input class="input num" value={editNum(o.longitude, 8)} onchange={(e) => set("longitude", Number(readNum((e.target as HTMLInputElement).value)))} />
         </div>
-        <label class="row check"><input type="checkbox" checked={o.isaAtmosphere} onchange={(e) => set("isaAtmosphere", (e.target as HTMLInputElement).checked)} /> International Standard Atmosphere</label>
+        <label class="row check"><input type="checkbox" checked={o.isaAtmosphere} onchange={(e) => set("isaAtmosphere", (e.target as HTMLInputElement).checked)} /> Standard atmosphere</label>
         {#if !o.isaAtmosphere}
           <div class="row"><span>Temperature</span><QuantityInput value={o.temperature} dim="TEMPERATURE" commit={(v) => set("temperature", v)} /></div>
           <div class="row"><span>Pressure</span><QuantityInput value={o.pressure} dim="PRESSURE" commit={(v) => set("pressure", v)} /></div>

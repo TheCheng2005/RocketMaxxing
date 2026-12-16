@@ -110,7 +110,7 @@
   const STATUS: Record<string, [string, string]> = {
     UPTODATE: ["good", "Up to date"],
     LOADED: ["good", "Results from the file"],
-    OUTDATED: ["warn", "Out of date: the design changed since this ran"],
+    OUTDATED: ["warn", "Out of date"],
     NOT_SIMULATED: ["none", "Not run yet"],
     CANT_RUN: ["bad", "Cannot run"],
     EXTERNAL: ["none", "External"],
@@ -193,8 +193,8 @@
     <button class="btn primary" disabled={!current || running} onclick={() => runSims(false)}><Play size={15} /> Run</button>
     <button class="btn" disabled={!sims.length || running} onclick={() => runSims(true)}><PlayCircle size={15} /> Run all</button>
     <button class="btn" disabled={!current} onclick={() => current && act("app_sim_delete", { simulation: current.index })}><Trash2 size={15} /> Delete</button>
-    <button class="btn" disabled={!sims.length || running} onclick={clearSims} title="Start fresh: delete every simulation"><Eraser size={15} /> Delete all…</button>
-    <button class="btn" disabled={!current || running} onclick={() => (video = true)} title="The selected flight as a video"><Clapperboard size={15} /> Video</button>
+    <button class="btn" disabled={!sims.length || running} onclick={clearSims} title="Delete every simulation"><Eraser size={15} /> Delete all…</button>
+    <button class="btn" disabled={!current || running} onclick={() => (video = true)} title="Video of the selected flight"><Clapperboard size={15} /> Video</button>
     {#if running}
       <RocketLoader size="small" />
       <div class="simbar"><ProgressBar value={simProg?.total ? simProg.progress / simProg.total : null}
@@ -209,11 +209,11 @@
           <tr>
             <th class="exp">
               <button class="chev" class:open={allOpen} disabled={!sims.length} onclick={() => (opened = allOpen ? [] : sims.map((x) => x.index))}
-                title={allOpen ? "Hide all details" : "Show the launch conditions and results of every simulation"} aria-label="Show or hide all details"><ChevronRight size={14} /></button>
+                title={allOpen ? "Hide all details" : "Show all details"} aria-label="Show or hide all details"><ChevronRight size={14} /></button>
             </th>
-            <th class="pl" title="Tick simulations to draw them on the plot together. The selected one is always drawn.">Plot</th>
+            <th class="pl" title="Add to the plot">Plot</th>
             <th></th><th>Name</th><th>Configuration</th><th>Apogee</th><th>Max speed</th><th>Max accel.</th><th>Time to apogee</th>
-            <th>Flight time</th><th>Ground hit</th><th title="How far from the pad it lands, and which way">Lands from pad</th><th>Rail exit</th><th>Optimum delay</th>
+            <th>Flight time</th><th>Ground hit</th><th title="Landing distance and direction from the pad">Lands from pad</th><th>Rail exit</th><th>Optimum delay</th>
           </tr>
         </thead>
         <tbody>
@@ -222,12 +222,12 @@
             {@const isOpen = opened.includes(s.index)}
             <tr class:sel={i === sel} class:open={isOpen} onclick={() => (sel = i)} use:context={() => simItems(i)}>
               <td class="exp">
-                <button class="chev" class:open={isOpen} aria-expanded={isOpen} aria-label="Details of {s.name}" title={isOpen ? "Hide details" : "Show launch conditions and all results"}
+                <button class="chev" class:open={isOpen} aria-expanded={isOpen} aria-label="Details of {s.name}" title={isOpen ? "Hide details" : "Show details"}
                   onclick={(e) => { e.stopPropagation(); opened = flip(opened, s.index); }}><ChevronRight size={14} /></button>
               </td>
               <td class="pl">
                 <input type="checkbox" aria-label="Plot {s.name}" checked={i === sel || compare.includes(s.index)} disabled={i === sel || !hasFlight(s)}
-                  title={i === sel ? "The selected simulation is always on the plot" : hasFlight(s) ? "Draw this simulation on the plot too" : "Run it first"}
+                  title={i === sel ? "Always on the plot" : hasFlight(s) ? "Add to the plot" : "Run it first"}
                   onclick={(e) => e.stopPropagation()} onchange={() => (compare = flip(compare, s.index))} />
               </td>
               <td><span class="dot {st[0]}" title={st[1]}></span></td>
@@ -291,7 +291,7 @@
             <button role="tab" class:on={tab === "conditions"} aria-selected={tab === "conditions"} onclick={() => setTab("conditions")}>Conditions</button>
             <button role="tab" class:on={tab === "rules"} aria-selected={tab === "rules"} onclick={() => setTab("rules")}>
               Rule check
-              {#if app.checking}<RocketLoader size="tiny" />{:else if rulesState}<span class="tdot {rulesState}" title={rulesState === "bad" ? "A rule fails" : rulesState === "warn" ? "A warning" : "Every rule passes"}></span>{/if}
+              {#if app.checking}<RocketLoader size="tiny" />{:else if rulesState}<span class="tdot {rulesState}" title={rulesState === "bad" ? "Fails" : rulesState === "warn" ? "Warnings" : "All pass"}></span>{/if}
             </button>
             {#if tab === "rules"}
               <button class="again" title="Check again" aria-label="Check the rules again" onclick={() => checkRules()}><RefreshCw size={14} /></button>
@@ -308,7 +308,7 @@
               <RuleCheck />
             {:else}
               <p class="muted other">
-                The rule check flies the active configuration, not {current.configurationName}.
+                Rules are checked on the active configuration.
                 <button class="btn" onclick={() => selectConfig(current.configuration)}>Make {current.configurationName} active</button>
               </p>
             {/if}

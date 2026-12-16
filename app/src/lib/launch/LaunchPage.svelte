@@ -98,7 +98,7 @@
     const ok = await run(() => call("app_set_standards", { patch: { launchSite: { latitude: lat, longitude: lon } } }));
     if (ok === undefined) return;
     await loadTeamSite();
-    toast(`Saved as ${teamName}'s location: new simulations and the rule check use it`);
+    toast(`Saved as ${teamName}'s site`);
   }
 
   // Forecasts kept on this computer (each one downloaded for a plan), to plan again without internet.
@@ -208,7 +208,7 @@
   async function plan() {
     if (!app.design || running) return;
     if (!site) {
-      error = "Give the launch site's latitude and longitude (decimal degrees), or set the launch site on the Standards page.";
+      error = "Type the site's latitude and longitude, or set it on Standards.";
       return;
     }
     error = "";
@@ -242,7 +242,7 @@
   async function savePlan() {
     if (!launch.plan) return;
     const suggested = `${(launch.plan.design ?? app.design?.name ?? "plan").replace(/[^A-Za-z0-9 -]/g, "").trim().slice(0, 40)} ${launch.plan.forecast.time.replace("T", " ").replace(":", "h")}`;
-    const name = await ask("Save this launch plan", "Name (kept in the designs folder's plans/)", suggested);
+    const name = await ask("Save this launch plan", "Name", suggested);
     if (!name) return;
     const r = await run(() => call<{ saved: string }>("app_plans", { action: "save", name, plan: launch.plan }));
     if (r) {
@@ -276,7 +276,7 @@
 
   const SUMMARY: [string, string][] = [
     ["apogee", "Apogee"],
-    ["landingAsIs", "Landing (forecast as is)"],
+    ["landingAsIs", "Landing (forecast)"],
     ["farthestLanding", "Farthest landing"],
     ["flightTime", "Flight time"],
     ["topSpeed", "Top speed"],
@@ -288,7 +288,7 @@
   <div class="col side" bind:this={leftEl}>
     <Panel id="launch.plan" icon={MapPinned} title="Launch planner">
       <div class="body">
-        <p class="muted small">Your design flown hundreds of times in the ensemble weather forecast for the site and hour: where it lands, with the areas holding 50, 95 and 99% of the flights.</p>
+        <p class="muted small">Flies your rocket hundreds of times in the forecast and shows where it lands.</p>
         <div class="form">
           <label class="wide">Simulation
             <select class="select" bind:value={launch.simulation} disabled={!sims.length}>
@@ -314,7 +314,7 @@
               {#each Array.from({ length: 24 }, (_, h) => String(h)) as h (h)}<option value={h}>{h.padStart(2, "0")}:00</option>{/each}
             </select>
           </label>
-          <label class="wide" title="A forecast downloaded once is kept on this computer: choose it to plan without internet, or when Open-Meteo's daily limit is used up">Forecast source
+          <label class="wide" title="Saved forecasts work without internet">Forecast source
             <select class="select" value={launch.source} onchange={(e) => pickSource((e.target as HTMLSelectElement).value)}>
               <option value="">Download now (needs internet)</option>
               {#if forecasts.length}
@@ -332,7 +332,7 @@
               <option value="gfs">NOAA GEFS ensemble: 31 forecasts, 10 days</option>
             </select>
           </label>
-          <label title="The plan stops sooner, from 150 flights on, once the landing area has settled">Flights, at most
+          <label title="Stops early once the landing area settles">Flights, at most
             <select class="select" bind:value={launch.runs}>
               {#each ["100", "250", "500", "1000"] as n (n)}<option value={n}>{n}</option>{/each}
             </select>
@@ -343,8 +343,8 @@
           </label>
         </div>
         {#if !running}
-          <p class="slow" role="note" title="The plan flies your rocket a few hundred times: longer for a higher flight, a design with many parts, stages or boosters that are each followed down, a slower computer, and the first time the day's forecast is downloaded. The count shows as it goes.">
-            <Clock size={13} /><span>Takes seconds to a few minutes; fewer flights is quicker.</span></p>
+          <p class="slow" role="note" title="Higher flights and more parts take longer">
+            <Clock size={13} /><span>Seconds to minutes. Fewer flights is faster.</span></p>
         {/if}
         <div class="row">
           <button class="btn primary" disabled={!app.design || running} onclick={plan}><Play size={15} /> Plan the launch</button>
@@ -396,7 +396,7 @@
 
     <Panel id="launch.saved" icon={FolderOpen} title="Saved plans" initial={false}>
       <div class="body">
-        {#if !saved.length}<p class="muted small">None yet. Save a plan to compare days, or to take it to the field.</p>{/if}
+        {#if !saved.length}<p class="muted small">None yet.</p>{/if}
         {#each saved as s (s.name)}
           <div class="saved">
             <button class="link" onclick={() => openPlan(s)}>{s.name.replace(/\.json$/, "")}</button>
@@ -416,11 +416,11 @@
       {#if shownFlight && path && !launch.plan}<FlightScrub {path} bind:time />{/if}
     </div>
     {#if !site && !launch.plan && shownFlight}
-      <p class="nosite">The pad is where this simulation was launched from. Type the site's latitude and longitude, or set the
-        team's launch site on <button class="linkbtn" onclick={() => (app.page = "standards")}>Standards</button>, to plan there.</p>
+      <p class="nosite">Shown at the simulation's own pad. To plan, type the site's location or set it on
+        <button class="linkbtn" onclick={() => (app.page = "standards")}>Standards</button>.</p>
     {:else if !site && !launch.plan}
-      <p class="nosite">Type the site's latitude and longitude, or set the team's launch site on
-        <button class="linkbtn" onclick={() => (app.page = "standards")}>Standards</button>: the map goes to the pad.</p>
+      <p class="nosite">Type the site's location, or set it on
+        <button class="linkbtn" onclick={() => (app.page = "standards")}>Standards</button>.</p>
     {/if}
     {#if launch.plan}
       <p class="muted small credit">Forecast: Open-Meteo (open-meteo.com, CC BY 4.0). {launch.plan.notes[0]}</p>

@@ -250,7 +250,7 @@
           .addTo(layer);
         if (t.landing) {
           L.circleMarker(t.landing, { radius: 5, color: "#0f172a", weight: 1.5, fillColor: "#f8fafc", fillOpacity: 1 })
-            .bindTooltip(`${t.branch} lands here in the forecast as is (${t.landingFromPad ?? ""})`, { direction: "top" })
+            .bindTooltip(`${t.branch} lands here (${t.landingFromPad ?? ""})`, { direction: "top" })
             .addTo(layer);
         }
       }
@@ -282,15 +282,15 @@
         <div><i style="border-color:${RING[95]}"></i>95% of landings</div>
         <div><i style="border-color:${RING[99]};border-style:dashed"></i>99% of landings</div>
         <div><i class="dot" style="background:${DOT}"></i>One flight's landing</div>
-        <div><i class="line" style="background:${TRACK}"></i>Flight in the forecast as is</div>`;
+        <div><i class="line" style="background:${TRACK}"></i>Forecast flight</div>`;
       return;
     }
     const two = f.path.deploys.length > 1;
     const line = (dash: string | undefined, text: string) =>
       `<span class="ph"><svg width="24" height="6"><line x1="1" y1="3" x2="23" y2="3" stroke="${PATH}" stroke-width="3" stroke-linecap="round"${dash ? ` stroke-dasharray="${dash}"` : ""}/></svg>${text}</span>`;
-    legendEl.innerHTML = `<div class="lh">The simulation, in its own wind</div>
+    legendEl.innerHTML = `<div class="lh">Simulated flight</div>
       <div class="phs">${line(DASH.up, "Ascent")}${two ? line(DASH.drogue, "Drogue") + line(DASH.main, "Main") : line(f.path.deploys.length ? DASH.main : DASH.drogue, "Descent")}</div>
-      <div class="sub">Plan the launch to add the forecast's landing areas.</div>`;
+      <div class="sub">Plan the launch to see landing areas.</div>`;
   });
 
   // The wind the simulation flies in: where it blows to, its speed and where it comes from.

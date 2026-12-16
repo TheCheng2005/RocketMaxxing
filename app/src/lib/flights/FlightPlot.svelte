@@ -396,7 +396,7 @@
 
 {#snippet unitPick(n: string)}
   {#if unitChoices(n).length > 1}
-    <select class="select small unit" aria-label="Unit for {n}" title="The unit on this plot only"
+    <select class="select small unit" aria-label="Unit for {n}" title="Unit on this plot only"
       value={unitFor(n, dimOf(n))?.unit ?? ""} onchange={(e) => (unitNames = { ...unitNames, [n]: (e.target as HTMLSelectElement).value })}>
       {#each unitChoices(n) as u (u.unit)}<option value={u.unit}>{pretty(u.unit)}</option>{/each}
     </select>
@@ -430,13 +430,13 @@
         pickAxis={(i, side) => { const n = plot!.series[i]?.label.split(" (")[0].split(" · ")[0]; if (n && chosen.includes(n)) axes = { ...axes, [n]: side }; }} />
       {#if table}
         <div class="pickrow">
-          <label class="tick" title="The same flight flown again on OpenRocket's own drag, drawn beside this one">
-            <input type="checkbox" bind:checked={withOR} /> Beside it: the same flight on OpenRocket's own drag
+          <label class="tick" title="Same flight with OpenRocket's drag">
+            <input type="checkbox" bind:checked={withOR} /> Also show OpenRocket's drag
           </label>
-          <span class="muted small">This flight uses the {table} drag{table === "RASAero" ? " imported on the Design page" : " (Design › High-speed drag)"}.</span>
+          <span class="muted small">Drag: {table}.</span>
         </div>
       {:else if (current.results?.maxMach ?? 0) > 0.8}
-        <p class="muted small dragnote">Drag: OpenRocket's only. To plot RASAero beside it, import RASAero's aero export, or use the built-in high-speed model, in
+        <p class="muted small dragnote">Drag: OpenRocket. For RASAero or the high-speed model, see
           <button class="link" onclick={() => { app.page = "design"; request("aero"); }}>Design › High-speed drag</button>.</p>
       {/if}
       {#if stages.length > 1}
@@ -451,7 +451,7 @@
         </div>
       {/if}
       <details class="custom" bind:open={customizing}>
-        <summary>Plot setup: quantities, units and which axis each is on</summary>
+        <summary>Quantities, unit, axis</summary>
         <div class="cfg">
           <div class="crow"><label class="clabel" for="plot-x">X axis</label>
             <select class="select small" bind:value={xVar} id="plot-x">
@@ -469,7 +469,7 @@
                 <div class="yrow">
                   <span class="yname">{n}</span>
                   {#if unitChoices(n).length > 1}{@render unitPick(n)}{:else}<span class="hu"></span>{/if}
-                  <select class="select small side" value={axes[n] ?? "auto"} aria-label="Axis for {n}" title="Which side this variable's scale is on"
+                  <select class="select small side" value={axes[n] ?? "auto"} aria-label="Axis for {n}" title="Axis side"
                     onchange={(e) => (axes = { ...axes, [n]: (e.target as HTMLSelectElement).value as AxisChoice })}>
                     <option value="auto">Auto</option><option value="left">Left axis</option><option value="right">Right axis</option>
                   </select>
@@ -497,24 +497,24 @@
           {/if}
           {#if log}
             <div class="crow"><span class="clabel">Flight log</span>
-              <label class="tick" title={xVar === "Time" ? "" : "The log is altitude against time: set the X axis to Time"}>
-                <input type="checkbox" bind:checked={withLog} disabled={xVar !== "Time"} /> Measured altitude from {log.path.split(/[\\/]/).pop()}
+              <label class="tick" title={xVar === "Time" ? "" : "Set the X axis to Time"}>
+                <input type="checkbox" bind:checked={withLog} disabled={xVar !== "Time"} /> Measured altitude ({log.path.split(/[\\/]/).pop()})
               </label>
             </div>
           {:else}
             <div class="crow"><span class="clabel">Flight log</span>
-              <span class="muted">Load an altimeter log on the <button class="link" onclick={() => (app.page = "flightdata")}>Flight data</button> page to draw the measured altitude here.</span>
+              <span class="muted">Load one on <button class="link" onclick={() => (app.page = "flightdata")}>Flight data</button>.</span>
             </div>
           {/if}
           <div class="crow">
             <span class="clabel"></span>
-            <button class="btn" onclick={savePlot}>Save as my plot…</button>
+            <button class="btn" onclick={savePlot}>Save plot…</button>
             {#if preset.startsWith("my:")}<button class="btn ghost" onclick={() => forget(preset.slice(3))}>Delete "{preset.slice(3)}"</button>{/if}
           </div>
         </div>
       </details>
     {:else}
-      <p class="muted empty">{current.results?.apogee ? (loading ? "Loading…" : "No flight data: run the simulation again.") : "Not run yet."}</p>
+      <p class="muted empty">{current.results?.apogee ? (loading ? "Loading…" : "No data. Run it again.") : "Not run yet."}</p>
     {/if}
   </div>
   </div>
