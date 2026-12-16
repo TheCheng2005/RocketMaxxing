@@ -6,8 +6,7 @@
   import { choices, pretty, toShown, unitOf, type Dim, type UnitDef } from "../units.svelte";
   import Plot, { plotCsv as csvOf, type Series } from "../Plot.svelte";
   import Panel from "../Panel.svelte";
-  import Splitter from "../Splitter.svelte";
-  import { isOpen, sizeOf } from "../panels.svelte";
+  import { isOpen } from "../panels.svelte";
   import { context, copyText, type MenuItem } from "../menu/menu.svelte";
   import { analysis } from "../analysis/store.svelte";
   import { fd } from "../flightdata/store.svelte";
@@ -381,12 +380,18 @@
 
   let title = $derived(`${app.design?.name ?? "Rocket"}: ${shownSims.map((s) => s.name).join(" and ")}`);
 
-  // The plot fills the height the window has left below the simulations (the page above it: about 470 px), and can be
-  // expanded over the page to nearly the whole window.
+  // The plot fills its window: the height the panel has, less what sits under the chart (legend, stages, plot setup).
+  // Expanded, the window covers nearly the whole screen and the chart grows with it the same way.
   let big = $state(false);
-  let winH = $state(900);
-  // On the page it can also be dragged to a height of its own (the handle under it), kept for next time.
-  let plotH = $derived(big ? Math.max(320, winH - 230) : sizeOf("flights.plot.h") ?? Math.max(320, Math.min(900, winH - 470)));
+  let bodyH = $state(0), contentH = $state(0);
+  let plotH = $state(320);
+  const MIN_PLOT = 240;
+  $effect(() => {
+    if (!bodyH || !contentH) return;
+    const extras = contentH - untrack(() => plotH);
+    const want = Math.max(MIN_PLOT, Math.floor(bodyH - 12 - extras));
+    if (Math.abs(want - untrack(() => plotH)) > 1) plotH = want;
+  });
 </script>
 
 {#snippet unitPick(n: string)}
@@ -398,10 +403,10 @@
   {/if}
 {/snippet}
 
-<svelte:window bind:innerHeight={winH} onkeydown={(e) => big && e.key === "Escape" && !e.defaultPrevented && (big = false)} />
+<svelte:window onkeydown={(e) => big && e.key === "Escape" && !e.defaultPrevented && (big = false)} />
 
 {#if big}<div class="scrim" role="presentation" onclick={() => (big = false)}></div>{/if}
-<div class="holder" class:big>
+<div class="holder" class:big class:shut={!isOpen("flights.plot")}>
 <Panel id="flights.plot" icon={ChartLine} title="Plot">
   {#snippet tools()}
     <button class="tool expand" onclick={() => (big = !big)} title={big ? "Back to the page (Esc)" : "Expand the plot"} aria-label={big ? "Back to the page" : "Expand the plot"}>
@@ -417,7 +422,8 @@
       {/if}
     </select>
   {/snippet}
-  <div class="plotbody" use:context={plotItems}>
+  <div class="plotbody" use:context={plotItems} bind:clientHeight={bodyH}>
+  <div class="content" bind:clientHeight={contentH}>
     {#if plot}
       <Plot x={plot.x} series={plot.series} xLabel={plot.xLabel} leftLabel={plot.left} rightLabel={plot.right} events={plot.events} height={plotH}
         name={`${app.design?.name ?? "Rocket"} ${current.name} plot`} {title}
@@ -511,10 +517,8 @@
       <p class="muted empty">{current.results?.apogee ? (loading ? "Loading…" : "No flight data: run the simulation again.") : "Not run yet."}</p>
     {/if}
   </div>
+  </div>
 </Panel>
-{#if !big && isOpen("flights.plot")}
-  <Splitter id="flights.plot.h" axis="y" edge="end" min={240} max={3000} label="the plot" measure={() => plotH} />
-{/if}
 </div>
 
 <style>
@@ -533,6 +537,10 @@
   }
   .holder > :global(.panel) {
     flex: 1;
+  }
+  /* Folded: just its title bar, not an empty window. */
+  .holder.shut > :global(.panel) {
+    flex: none;
   }
   /* Expanded: over the page, nearly the whole window. */
   .holder.big {
@@ -554,6 +562,9 @@
     margin-right: 6px;
   }
   .plotbody {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
     padding: 6px 10px;
     min-width: 0;
   }

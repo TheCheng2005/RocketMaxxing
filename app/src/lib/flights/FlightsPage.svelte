@@ -1,7 +1,6 @@
 <script lang="ts">
   import RuleCheck from "../design/RuleCheck.svelte";
-  import RuleCheckStatus from "../design/RuleCheckStatus.svelte";
-  import { CloudSun, ShieldCheck, Rocket, Plus, Play, PlayCircle, Trash2, Clapperboard, TriangleAlert, ChevronRight, Eraser } from "@lucide/svelte";
+  import { CloudSun, ShieldCheck, Rocket, Plus, Play, PlayCircle, Trash2, Clapperboard, TriangleAlert, ChevronRight, Eraser, RefreshCw } from "@lucide/svelte";
   import VideoDialog from "../media/VideoDialog.svelte";
   import RocketLoader from "../RocketLoader.svelte";
   import ProgressBar from "../ProgressBar.svelte";
@@ -17,9 +16,10 @@
   import Splitter from "../Splitter.svelte";
   import { isOpen as panelOpen, sizeOf } from "../panels.svelte";
   import { context, pageMenu, copyText, type MenuItem } from "../menu/menu.svelte";
-  import { ask, confirmIt, selectConfig, toast } from "../state.svelte";
+  import { ask, checkRules, confirmIt, selectConfig, toast } from "../state.svelte";
   import { analysis } from "../analysis/store.svelte";
   import { ui, take } from "../search/ui.svelte";
+  import { status as ruleStatus } from "../analysis/text";
 
   // OpenRocket's "Flight simulations" tab: the simulations with their results, the launch conditions of the
   // selected one, and its flight plotted.
@@ -33,6 +33,7 @@
     options: Record<string, any>;
     siteDiffers: SiteDiff[];
     results: Record<string, any>;
+    extensions?: number;
   }
 
   let sims = $state<Sim[]>([]);
@@ -61,6 +62,21 @@
   });
 
   let current = $derived(sims[sel]);
+
+  // The window beside the plot shows the launch conditions or the rule check; the tab is remembered.
+  const TAB = "rocketmaxxing.flightsTab";
+  let tab = $state<"conditions" | "rules">((() => { try { return localStorage.getItem(TAB) === "rules" ? "rules" : "conditions"; } catch { return "conditions"; } })());
+  function setTab(t: "conditions" | "rules") {
+    tab = t;
+    try { localStorage.setItem(TAB, t); } catch { /* not kept */ }
+  }
+  /** The worst rule result, for the dot on the Rule check tab. */
+  let rulesState = $derived.by(() => {
+    const c = app.checks && app.checks.designId === app.design?.designId ? app.checks : null;
+    if (!c?.checks?.length) return "";
+    const all = c.checks.map((x: { status: string }) => ruleStatus(x.status));
+    return all.includes("fail") ? "bad" : all.includes("warn") ? "warn" : "good";
+  });
 
   // Run all shows how many simulations have run, and the time left, as it goes.
   let simProg = $state<Progress | null>(null);
@@ -109,6 +125,10 @@
   const flip = (list: number[], i: number) => (list.includes(i) ? list.filter((n) => n !== i) : [...list, i]);
   const hasFlight = (s: Sim) => (s.status === "UPTODATE" || s.status === "LOADED" || s.status === "OUTDATED") && !!s.results?.apogee;
   let allOpen = $derived(sims.length > 0 && sims.every((s) => opened.includes(s.index)));
+  const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+  /** Where it lands from the pad: "445 m E". */
+  const landText = (r: Record<string, any>) =>
+    r?.landingDistance === undefined ? "" : r.landingDistance < 1 ? "at the pad" : `${fmt(r.landingDistance, "DISTANCE", 3)} ${POINTS[Math.round(r.landingBearing / 22.5) % 16]}`;
   const windText = (o: Record<string, any>) =>
     `${fmt(o.windSpeed, "VELOCITY")} from ${fmt(o.windDirection, "ANGLE")}${o.windProfile ? " (profile by altitude)" : ""}, turbulence ${num((o.windTurbulence ?? 0) * 100, 3)} %`;
 
@@ -193,7 +213,7 @@
             </th>
             <th class="pl" title="Tick simulations to draw them on the plot together. The selected one is always drawn.">Plot</th>
             <th></th><th>Name</th><th>Configuration</th><th>Apogee</th><th>Max speed</th><th>Max accel.</th><th>Time to apogee</th>
-            <th>Flight time</th><th>Ground hit</th><th>Rail exit</th><th>Optimum delay</th>
+            <th>Flight time</th><th>Ground hit</th><th title="How far from the pad it lands, and which way">Lands from pad</th><th>Rail exit</th><th>Optimum delay</th>
           </tr>
         </thead>
         <tbody>
@@ -211,7 +231,7 @@
                   onclick={(e) => e.stopPropagation()} onchange={() => (compare = flip(compare, s.index))} />
               </td>
               <td><span class="dot {st[0]}" title={st[1]}></span></td>
-              <td>
+              <td class="nm">
                 {s.name}
                 {#if s.results.problems?.length}
                   <span class="probs" title={s.results.problems.join("\n")}><TriangleAlert size={13} /></span>
@@ -224,12 +244,13 @@
               <td class="num">{fmt(s.results.timeToApogee, "TIME", 3)}</td>
               <td class="num">{fmt(s.results.flightTime, "TIME", 3)}</td>
               <td class="num">{fmt(s.results.groundHitVelocity, "VELOCITY", 3)}</td>
+              <td class="num">{landText(s.results)}</td>
               <td class="num">{fmt(s.results.railExitVelocity, "VELOCITY", 3)}</td>
               <td class="num">{fmt(s.results.optimumDelay, "TIME", 2)}</td>
             </tr>
             {#if isOpen}
               <tr class="detail" class:sel={i === sel} onclick={() => (sel = i)}>
-                <td colspan="13">
+                <td colspan="14">
                   <div class="dgrid">
                     <div><span class="dk">Status</span>{st[1]}</div>
                     <div><span class="dk">Wind</span>{windText(s.options)}</div>
@@ -239,7 +260,7 @@
                     {#if hasFlight(s)}
                       <div><span class="dk">Flight</span>apogee {fmt(s.results.apogee, "DISTANCE")} at {fmt(s.results.timeToApogee, "TIME", 3)}, top speed {fmt(s.results.maxVelocity, "VELOCITY")}{s.results.maxMach ? ` (Mach ${s.results.maxMach.toFixed(2)})` : ""}, {fmt(s.results.maxAcceleration, "ACCELERATION")} peak</div>
                       <div><span class="dk">Rail exit</span>{fmt(s.results.railExitVelocity, "VELOCITY", 3)}</div>
-                      <div><span class="dk">Landing</span>{fmt(s.results.groundHitVelocity, "VELOCITY", 3)} after {fmt(s.results.flightTime, "TIME", 3)}</div>
+                      <div><span class="dk">Landing</span>{fmt(s.results.groundHitVelocity, "VELOCITY", 3)} after {fmt(s.results.flightTime, "TIME", 3)}{s.results.landingDistance !== undefined ? `, ${landText(s.results)} of the pad` : ""}</div>
                     {:else}
                       <div><span class="dk">Flight</span>Not run yet</div>
                     {/if}
@@ -264,24 +285,34 @@
   {#if current}
     <div class="bottom">
       <div class="formcol">
-        <Panel id="flights.conditions" icon={CloudSun} title="Launch conditions: {current.name}">
-          {#if teamSite}
-            <SiteNote site={teamSite} diffs={current.siteDiffers ?? []} others={sims.filter((s) => s.index !== current.index && s.siteDiffers?.length).length}
-              apply={useTeamSite} />
-          {/if}
-          <SimForm sim={current} {configs} />
-        </Panel>
-        <!-- The space under the conditions: the competition rules for this flight (the check flies the active configuration). -->
-        <Panel id="flights.rules" icon={ShieldCheck} title="Rule check">
-          {#snippet status()}<RuleCheckStatus />{/snippet}
-          {#if current.configuration === app.design?.selected}
-            <RuleCheck />
-          {:else}
-            <p class="muted other">
-              The rule check flies the active configuration, not {current.configurationName}.
-              <button class="btn" onclick={() => selectConfig(current.configuration)}>Make {current.configurationName} active</button>
-            </p>
-          {/if}
+        <!-- One window, two tabs: the launch conditions of this flight, and the competition rules (the check flies the active configuration). -->
+        <Panel id="flights.conditions" icon={tab === "rules" ? ShieldCheck : CloudSun} title={current.name} fill>
+          <div class="tabs" role="tablist" aria-label="Conditions or rule check">
+            <button role="tab" class:on={tab === "conditions"} aria-selected={tab === "conditions"} onclick={() => setTab("conditions")}>Conditions</button>
+            <button role="tab" class:on={tab === "rules"} aria-selected={tab === "rules"} onclick={() => setTab("rules")}>
+              Rule check
+              {#if app.checking}<RocketLoader size="tiny" />{:else if rulesState}<span class="tdot {rulesState}" title={rulesState === "bad" ? "A rule fails" : rulesState === "warn" ? "A warning" : "Every rule passes"}></span>{/if}
+            </button>
+            {#if tab === "rules"}
+              <button class="again" title="Check again" aria-label="Check the rules again" onclick={() => checkRules()}><RefreshCw size={14} /></button>
+            {/if}
+          </div>
+          <div class="tabbody">
+            {#if tab === "conditions"}
+              {#if teamSite}
+                <SiteNote site={teamSite} diffs={current.siteDiffers ?? []} others={sims.filter((s) => s.index !== current.index && s.siteDiffers?.length).length}
+                  apply={useTeamSite} />
+              {/if}
+              <SimForm sim={current} {configs} />
+            {:else if current.configuration === app.design?.selected}
+              <RuleCheck />
+            {:else}
+              <p class="muted other">
+                The rule check flies the active configuration, not {current.configurationName}.
+                <button class="btn" onclick={() => selectConfig(current.configuration)}>Make {current.configurationName} active</button>
+              </p>
+            {/if}
+          </div>
         </Panel>
       </div>
       <FlightPlot {sims} {current} {plotKey} bind:compare />
@@ -332,6 +363,10 @@
   }
   .list tr {
     cursor: default;
+  }
+  /* A name stays on one line: the table scrolls sideways in a narrow window rather than growing tall. */
+  .nm {
+    white-space: nowrap;
   }
   .exp {
     width: 22px;
@@ -406,22 +441,88 @@
     padding: 8px 10px;
     margin: 0;
   }
-  /* Nothing on the page shrinks: the simulations keep their height whatever opens below them (the page scrolls). */
+  /* Nothing on the page shrinks: the simulations keep their height whatever opens below them. The windows under them
+     fill the rest of the window (the page scrolls only when that is less than they need). */
   .page > :global(*) {
     flex: none;
   }
+  .page > .bottom {
+    flex: 1 0 auto;
+    min-height: 460px;
+    height: 0;
+  }
   .bottom {
     display: flex;
-    gap: 6px;
-    align-items: flex-start;
-    min-height: 0;
+    gap: var(--gap);
+    align-items: stretch;
   }
   .formcol {
     width: 360px;
     flex: none;
     display: flex;
     flex-direction: column;
+    min-height: 0;
+  }
+  .tabs {
+    flex: none;
+    display: flex;
+    gap: 2px;
+    padding: 6px 10px 0;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--surface);
+  }
+  .tabs button {
+    display: inline-flex;
+    align-items: center;
     gap: 6px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: transparent;
+    padding: 6px 10px 7px;
+    color: var(--ink-2);
+    font-size: calc(12.5px * var(--text));
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tabs button:hover {
+    color: var(--ink);
+  }
+  .tabs button.on {
+    color: var(--ink);
+    border-bottom-color: var(--select);
+  }
+  .tabs .again {
+    margin-left: auto;
+    align-self: center;
+    padding: 4px;
+    border-radius: 6px;
+    color: var(--ink-3);
+  }
+  .tabs .again:hover {
+    background: var(--surface-3);
+  }
+  .tdot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+  .tdot.good {
+    background: var(--good);
+  }
+  .tdot.warn {
+    background: var(--warn);
+  }
+  .tdot.bad {
+    background: var(--bad);
+  }
+  .tabbody {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
   }
   .other {
     margin: 0;

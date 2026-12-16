@@ -4,10 +4,10 @@
   import { isOpen, toggle } from "../panels.svelte";
   import QuantityInput from "../design/QuantityInput.svelte";
   import SimExtensions from "./SimExtensions.svelte";
-  import { editNum, readNum } from "../units.svelte";
+  import { editNum, fmt, num, readNum } from "../units.svelte";
 
   // OpenRocket's simulation dialog ("Launch conditions" and "Simulation options") as one form.
-  let { sim, configs }: { sim: { index: number; name: string; configuration: string; options: Record<string, any> }; configs: { id: string; name: string }[] } =
+  let { sim, configs }: { sim: { index: number; name: string; configuration: string; options: Record<string, any>; extensions?: number }; configs: { id: string; name: string }[] } =
     $props();
 
   function set(key: string, value: unknown) {
@@ -19,12 +19,26 @@
     name = sim.name;
   });
   let o = $derived(sim.options);
+
+  // A folded section says in one line what is in it, so the form reads without opening anything.
+  let summary = $derived.by(() => {
+    const pct = num((o.windTurbulence ?? 0) * 100, 2);
+    return {
+      general: configs.find((c) => c.id === sim.configuration)?.name ?? "",
+      wind: `${fmt(o.windSpeed, "VELOCITY")} from ${fmt(o.windDirection, "ANGLE")}, ${pct} % turbulence${o.windProfile ? ", profile" : ""}`,
+      site: `${fmt(o.launchAltitude, "DISTANCE")}, ${num(o.latitude, 3)}° ${num(o.longitude, 3)}°${o.isaAtmosphere ? ", standard air" : ""}`,
+      rail: `${fmt(o.rodLength, "LENGTH")}, ${fmt(o.rodAngle, "ANGLE")}${o.launchIntoWind ? ", into the wind" : ` towards ${fmt(o.rodDirection, "ANGLE")}`}`,
+      options: `${fmt(o.timeStep, "TIME", 3)} time step`,
+      extensions: sim.extensions === undefined ? "" : sim.extensions ? `${sim.extensions} on` : "None",
+    } as Record<string, string>;
+  });
 </script>
 
 {#snippet head(id: string, title: string, initial: boolean)}
   <button class="st" onclick={() => toggle("sim." + id, initial)} aria-expanded={isOpen("sim." + id, initial)}>
     <span class="chevron" class:shut={!isOpen("sim." + id, initial)}><ChevronDown size={14} /></span>
     {title}
+    {#if !isOpen("sim." + id, initial) && summary[id]}<span class="sum" title={summary[id]}>{summary[id]}</span>{/if}
   </button>
 {/snippet}
 
@@ -132,6 +146,17 @@
     padding: 6px 8px;
     font-weight: 600;
     text-align: left;
+  }
+  .sum {
+    margin-left: auto;
+    padding-left: 10px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 400;
+    font-size: calc(12px * var(--text));
+    color: var(--ink-3);
   }
   .st:hover {
     background: var(--surface-2);

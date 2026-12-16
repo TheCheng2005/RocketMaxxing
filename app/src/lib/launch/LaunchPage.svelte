@@ -12,6 +12,8 @@
   import ProgressBar from "../ProgressBar.svelte";
   import QuantityInput from "../design/QuantityInput.svelte";
   import LaunchMap from "./LaunchMap.svelte";
+  import FlightScrub from "./FlightScrub.svelte";
+  import { loadPath, sample, type FlightPath } from "./flightPath";
   import { launch, type Plan } from "./store.svelte";
   import { pageMenu } from "../menu/menu.svelte";
 
@@ -20,6 +22,8 @@
   interface Sim {
     index: number;
     name: string;
+    status?: string;
+    options?: Record<string, any>;
   }
   interface Saved {
     name: string;
@@ -151,6 +155,36 @@
     return launch.latitude !== "" && launch.longitude !== "" && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lat, lon] : null;
   });
   let radius = $derived(Number(launch.radius));
+
+  // The selected simulation's own flight, drawn on the map until a plan is made: from the pad in the boxes (else
+  // from where the simulation itself was launched), in the simulation's own wind.
+  let path = $state<FlightPath | null>(null);
+  let time = $state(0);
+  let pathTurn = 0;
+  $effect(() => {
+    const id = app.design?.designId, simIndex = launch.simulation;
+    void app.revision;
+    const mine = ++pathTurn;
+    if (!id || simIndex === "") {
+      path = null;
+      return;
+    }
+    loadPath(id, Number(simIndex)).then((p) => {
+      if (mine !== pathTurn) return;
+      path = p;
+      // The slider starts where the last parachute opens: the part of the flight the wind moves most.
+      time = p ? p.t[p.deploys.length ? p.deploys[p.deploys.length - 1] : p.apogee] : 0;
+    });
+  });
+  let simNow = $derived(sims.find((x) => String(x.index) === launch.simulation));
+  let flight = $derived(path ? { path, pad: site ?? path.own ?? null } : null);
+  let shownFlight = $derived(flight?.pad ? (flight as { path: FlightPath; pad: [number, number] }) : null);
+  let wind = $derived(
+    simNow?.options && Number.isFinite(simNow.options.windSpeed)
+      ? { speed: simNow.options.windSpeed, from: simNow.options.windDirection ?? 0, turbulence: simNow.options.windTurbulence ?? 0 }
+      : null,
+  );
+  let nowAt = $derived(path ? sample(path, time) : null);
 
   // A radius typed with its unit ("2 km", "1.5 mi") is turned into metres here, so the map can draw it.
   const LENGTHS: Record<string, number> = { m: 1, km: 1000, ft: 0.3048, mi: 1609.344, yd: 0.9144, nmi: 1852, in: 0.0254 };
@@ -377,8 +411,14 @@
   <div class="col mapcol">
     <Splitter id="launch.left.w" edge="start" min={300} max={() => pageEl.getBoundingClientRect().width - 400} hideBelow={1000}
       label="the planner and the map" measure={() => leftEl.getBoundingClientRect().width} />
-    <LaunchMap plan={launch.plan} {site} {radius} />
-    {#if !site && !launch.plan}
+    <div class="mapbox" class:scrubbed={!!shownFlight && !launch.plan}>
+      <LaunchMap plan={launch.plan} {site} {radius} flight={shownFlight} {wind} now={nowAt} />
+      {#if shownFlight && path && !launch.plan}<FlightScrub {path} bind:time />{/if}
+    </div>
+    {#if !site && !launch.plan && shownFlight}
+      <p class="nosite">The pad is where this simulation was launched from. Type the site's latitude and longitude, or set the
+        team's launch site on <button class="linkbtn" onclick={() => (app.page = "standards")}>Standards</button>, to plan there.</p>
+    {:else if !site && !launch.plan}
       <p class="nosite">Type the site's latitude and longitude, or set the team's launch site on
         <button class="linkbtn" onclick={() => (app.page = "standards")}>Standards</button>: the map goes to the pad.</p>
     {/if}
@@ -391,6 +431,15 @@
 <style>
   .mapcol {
     position: relative;
+  }
+  .mapbox {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .mapbox.scrubbed > :global(.map) {
+    border-radius: var(--radius) var(--radius) 0 0;
   }
   .nosite {
     position: absolute;
