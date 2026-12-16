@@ -1,0 +1,65 @@
+/* Settings > Appearance: High contrast, the typeface, and numbers that line up. Loaded after the colour schemes.
+   High contrast darkens (in dark mode, lightens) the secondary text, borders, row lines and grid, and the pass / warn / fail colours
+   so they read as text on white (the two colour-vision schemes keep their own). Each light value has a dark one below,
+   which wins because it is more specific. */
+
+:root[data-contrast="high"] {
+  --ink: #0f1419;
+  --ink-2: #333a42;
+  --ink-3: #4b535c;
+  --line: #8a929c;
+  --line-strong: #5f6670;
+  --grid: #cdd3db;
+  /* Also the hairline between table rows. */
+  --surface-3: #d3d8df;
+}
+:root[data-contrast="high"]:not([data-scheme="redgreen"]):not([data-scheme="blueyellow"]) {
+  --good: #137a3f;
+  --warn: #8a5a00;
+  --bad: #b42318;
+}
+:root[data-contrast="high"][data-dark] {
+  --ink: #f6f9fd;
+  --ink-2: #d5dde8;
+  --ink-3: #b5c0ce;
+  --line: #5d6d88;
+  --line-strong: #8394ae;
+  --grid: #2c3848;
+  --surface-3: #34425a;
+}
+:root[data-contrast="high"][data-dark]:not([data-scheme="redgreen"]):not([data-scheme="blueyellow"]) {
+  --good: #5fd894;
+  --warn: #f2c55a;
+  --bad: #ff8a8a;
+}
+:root[data-contrast="high"] :focus-visible {
+  outline-width: 3px;
+  outline-offset: 2px;
+}
+
+/* The computer's own high-contrast colours (Windows): what is chosen or selected gets an outline, since the colours
+   that showed it are replaced; pictures, plots and status dots keep their own colours. */
+@media (forced-colors: active) {
+  .on,
+  .sel,
+  [aria-selected="true"],
+  [aria-checked="true"],
+  [aria-pressed="true"],
+  [aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  canvas,
+  .dot,
+  .sw {
+    forced-color-adjust: none;
+  }
+}
+
+:root[data-font="hyperlegible"] {
+  --font: "Atkinson Hyperlegible Next Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+:root[data-tnum] body {
+  font-variant-numeric: tabular-nums;
+}

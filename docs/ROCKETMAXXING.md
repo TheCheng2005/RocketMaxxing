@@ -386,13 +386,17 @@ Also in Settings, to suit the screen and the team:
 | Setting | Where | What it does |
 |---|---|---|
 | Text size | Appearance | Small to Largest (90% to 140%): every font, with buttons and boxes growing to fit; plots' axes follow. |
+| Contrast | Appearance | System (follows the computer's "increase contrast"), Normal or High. High makes grey text, borders, the plot grid and the pass, warning and failure colours darker (lighter in dark mode) and the keyboard focus outline thicker, for a projector or bright sun. The two colour-vision schemes keep their own pass, warning and failure colours. With Windows high-contrast mode on, what is chosen or selected gets an outline. |
+| Typeface | Appearance | System, or Atkinson Hyperlegible (made for low vision: 1, l and I, and 0 and O, look different). It comes with the app, so it works offline. |
+| Numbers line up | Appearance | Every digit the same width, so values in a column line up and changing numbers don't jump about. |
+| Plot lines, Plot grid lines | Appearance | Thin, Normal or Thick lines in every plot (and the thrust curve), and the grid on or off. Saved plot images use them too. |
 | Density | Appearance | Compact, Normal or Comfortable: how tightly tables, the parts tree and forms are packed. |
 | Animations | Appearance | System (the computer's own setting), Reduced or Full. Reduced stops moving loaders and sliding panels, and the 3-D view zooms and explodes at once. |
 | Reset the layout, Show the tours again | Appearance | Panels open or folded as they start, the plot setup and 3-D view mode forgotten (saved plots stay); each page's tour offered again. |
 | Significant figures | Units | 3, 4 or 5 in the numbers the app writes. |
 | Decimal mark | Units | 1,234.5 or 1 234,5, for the numbers the app writes and the boxes you type into (a decimal comma is always read in a box). Sentences the engine writes, such as rule check notes, keep the point. |
 | Accent colour | Appearance | A colour of your own (the team's) for buttons and highlights over the scheme's; text on it turns black or white to stay readable. |
-| Settings file | Files | Export saves units, number format, appearance, checks and backups as `RocketMaxxing settings.json` in Downloads; Import applies one, to set up another computer or give a team the same set-up. |
+| Settings file | Files | Export saves units, number format, appearance (contrast, typeface and plot lines included), checks and backups as `RocketMaxxing settings.json` in Downloads; Import applies one, to set up another computer or give a team the same set-up. |
 | Back up unsaved work | Files | Every 2, 5 (the default), 10 or 15 minutes, or off: a copy of each open design with unsaved changes goes to the designs folder's `backups/`, ten kept per design. Your own files and the undo history are not touched. The Start page lists recent backups; one opens as a new, unsaved design, so Save asks where to keep it. |
 
 ### Problems

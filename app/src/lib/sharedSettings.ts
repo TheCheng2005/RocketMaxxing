@@ -2,7 +2,8 @@
 // the same numbers) and in a settings file (everything a person chooses in Settings, to set up another computer or
 // hand a team the same set-up). Recent files, panels and tours stay personal and are never in either.
 
-import { prefs, setAccent, setDensity, setDigits, setMark, setMotion, setScheme, setSize, setTheme, SCHEMES, SIZES } from "./prefs.svelte";
+import { prefs, setAccent, setDensity, setDigits, setMark, setMotion, setScheme, setSize, setTheme, setContrast, setFont, setTnum, setPlotLine,
+  setPlotGrid, SCHEMES, SIZES } from "./prefs.svelte";
 import { units, choose, type Dim } from "./units.svelte";
 import { autoCheck, setAutoCheck, setSystem } from "./state.svelte";
 
@@ -17,6 +18,11 @@ export interface Shared {
   size?: number;
   density?: "compact" | "normal" | "comfortable";
   motion?: "system" | "reduce" | "full";
+  contrast?: "system" | "normal" | "high";
+  font?: "system" | "hyperlegible";
+  tnum?: boolean;
+  plotLine?: "thin" | "normal" | "thick";
+  plotGrid?: boolean;
   autoCheck?: boolean;
   backupMinutes?: number;
 }
@@ -39,6 +45,7 @@ export function allSettings(): Shared {
     app: "RocketMaxxing settings",
     ...projectSettings(),
     theme: prefs.theme, scheme: prefs.scheme, accent: prefs.accent, size: prefs.size, density: prefs.density, motion: prefs.motion,
+    contrast: prefs.contrast, font: prefs.font, tnum: prefs.tnum, plotLine: prefs.plotLine, plotGrid: prefs.plotGrid,
     autoCheck: autoCheck(), backupMinutes,
   };
 }
@@ -79,6 +86,11 @@ export async function applySettings(s: Shared): Promise<number> {
   if (typeof s.size === "number" && SIZES.some(([v]) => v === s.size)) (setSize(s.size), n++);
   if (s.density === "compact" || s.density === "normal" || s.density === "comfortable") (setDensity(s.density), n++);
   if (s.motion === "system" || s.motion === "reduce" || s.motion === "full") (setMotion(s.motion), n++);
+  if (s.contrast === "system" || s.contrast === "normal" || s.contrast === "high") (setContrast(s.contrast), n++);
+  if (s.font === "system" || s.font === "hyperlegible") (setFont(s.font), n++);
+  if (typeof s.tnum === "boolean") (setTnum(s.tnum), n++);
+  if (s.plotLine === "thin" || s.plotLine === "normal" || s.plotLine === "thick") (setPlotLine(s.plotLine), n++);
+  if (typeof s.plotGrid === "boolean") (setPlotGrid(s.plotGrid), n++);
   if (typeof s.autoCheck === "boolean") (setAutoCheck(s.autoCheck), n++);
   if (typeof s.backupMinutes === "number" && [0, 2, 5, 10, 15].includes(s.backupMinutes)) {
     try {

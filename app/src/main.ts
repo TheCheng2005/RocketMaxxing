@@ -1,6 +1,9 @@
 import { mount } from "svelte";
 import "./app.css";
 import "./schemes.css";
+import "./contrast.css";
+// Settings > Typeface: the file is only fetched when that typeface is chosen.
+import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import { loadStoredPrefs } from "./lib/storedPrefs";
 import { installSelectPopup } from "./lib/selectPopup";
 

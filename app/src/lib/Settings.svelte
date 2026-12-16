@@ -5,7 +5,8 @@
   import { app, setSystem, autoCheck, setAutoCheck } from "./state.svelte";
   import { units, choices, choose, unitOf, pretty, type Dim } from "./units.svelte";
   import { prefs, setTheme, setScheme, SCHEMES, SIZES, setSize, setDensity, setMotion, setDigits, setMark, resetLayout, resetTours, setAccent,
-    type Theme, type Scheme, type Density, type Motion, type Mark } from "./prefs.svelte";
+    setContrast, setFont, setTnum, setPlotLine, setPlotGrid,
+    type Theme, type Scheme, type Density, type Motion, type Mark, type Contrast, type Font, type PlotLine } from "./prefs.svelte";
   import { call } from "./api";
   import { run, toast, ask } from "./state.svelte";
   import { onMount } from "svelte";
@@ -61,6 +62,9 @@
   const THEMES: [Theme, string][] = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
   const DENSITIES: [Density, string][] = [["compact", "Compact"], ["normal", "Normal"], ["comfortable", "Comfortable"]];
   const MOTIONS: [Motion, string][] = [["system", "System"], ["reduce", "Reduced"], ["full", "Full"]];
+  const CONTRASTS: [Contrast, string][] = [["system", "System"], ["normal", "Normal"], ["high", "High"]];
+  const FONTS: [Font, string][] = [["system", "System"], ["hyperlegible", "Hyperlegible"]];
+  const PLOT_LINES: [PlotLine, string][] = [["thin", "Thin"], ["normal", "Normal"], ["thick", "Thick"]];
   const MARKS: [Mark, string][] = [["point", "1,234.5"], ["comma", "1 234,5"]];
   const BACKUP_MINUTES: [number, string][] = [[0, "Off"], [2, "2 min"], [5, "5 min"], [10, "10 min"], [15, "15 min"]];
 
@@ -169,6 +173,13 @@
           {#each THEMES as [t, label] (t)}<button class:on={prefs.theme === t} onclick={() => setTheme(t)}>{label}</button>{/each}
         </div>
       </div>
+      <div class="row">
+        <span>Contrast</span>
+        <div class="seg">
+          {#each CONTRASTS as [c, label] (c)}<button class:on={prefs.contrast === c} onclick={() => setContrast(c)}>{label}</button>{/each}
+        </div>
+      </div>
+      <p class="note">High makes grey text, borders and the pass, warning and failure colours darker (lighter in dark mode), for a projector or bright sun. System follows the computer's "increase contrast" setting.</p>
       <div class="schemes" role="radiogroup" aria-label="Colour scheme">
         {#each COLOURS as sc (sc.id)}{@render tile(sc)}{/each}
       </div>
@@ -192,6 +203,30 @@
         </div>
       </div>
       <p class="note">Every font, with buttons and boxes growing to fit. Pictures and the 3-D view keep their size.</p>
+      <div class="row">
+        <span>Typeface</span>
+        <div class="seg">
+          {#each FONTS as [f, label] (f)}<button class:on={prefs.font === f} onclick={() => setFont(f)}
+            style:font-family={f === "hyperlegible" ? '"Atkinson Hyperlegible Next Variable", sans-serif' : undefined}>{label}</button>{/each}
+        </div>
+      </div>
+      <p class="note">Atkinson Hyperlegible is made for low vision: 1, l and I, and 0 and O, look different. It comes with the app.</p>
+      <label class="row check">
+        <span>Numbers line up</span>
+        <input type="checkbox" checked={prefs.tnum} onchange={(e) => setTnum((e.target as HTMLInputElement).checked)} />
+      </label>
+      <p class="note">Every digit the same width, so values in a column line up and numbers that change don't jump about.</p>
+      <div class="row">
+        <span>Plot lines</span>
+        <div class="seg">
+          {#each PLOT_LINES as [l, label] (l)}<button class:on={prefs.plotLine === l} onclick={() => setPlotLine(l)}>{label}</button>{/each}
+        </div>
+      </div>
+      <label class="row check">
+        <span>Plot grid lines</span>
+        <input type="checkbox" checked={prefs.plotGrid} onchange={(e) => setPlotGrid((e.target as HTMLInputElement).checked)} />
+      </label>
+      <p class="note">Thick lines read better on a projector or a shared screen; they also go into saved plot images.</p>
       <div class="row">
         <span>Density</span>
         <div class="seg">
