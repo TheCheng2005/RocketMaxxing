@@ -77,7 +77,7 @@
             <td>{m.name}</td>
             <td class="muted">{KIND[m.type]}</td>
             <td class="n">{shown(m)}</td>
-            <td class="n"><button class="tool" title="Remove {m.name}" onclick={() => remove(m)}><Trash2 size={13} /></button></td>
+            <td class="n"><button class="tool-md" title="Remove {m.name}" onclick={() => remove(m)}><Trash2 size={13} /></button></td>
           </tr>
         {/each}
       </tbody>

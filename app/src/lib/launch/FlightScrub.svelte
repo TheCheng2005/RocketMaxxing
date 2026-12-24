@@ -38,13 +38,13 @@
 
   let marks = $derived.by(() => {
     const p = path;
-    const out: { t: number; label: string; short: boolean }[] = [{ t: 0, label: "Lift-off", short: false }, { t: p.t[p.apogee], label: "Apogee", short: false }];
+    const out: { t: number; label: string }[] = [{ t: 0, label: "Lift-off" }, { t: p.t[p.apogee], label: "Apogee" }];
     p.deploys.forEach((i, k) => {
       if (Math.abs(p.t[i] - p.t[p.apogee]) < 0.5) return;
       const what = p.deploys.length === 1 ? "Parachute" : k === p.deploys.length - 1 ? "Main opens" : "Drogue opens";
-      out.push({ t: p.t[i], label: what, short: false });
+      out.push({ t: p.t[i], label: what });
     });
-    out.push({ t: end, label: "Landing", short: false });
+    out.push({ t: end, label: "Landing" });
     return out;
   });
   const pct = (t: number) => `${Math.max(0, Math.min(100, (t / Math.max(1e-9, end)) * 100))}%`;
@@ -90,7 +90,7 @@
     <b>{fmt(at.t, "TIME", 3)}</b>
     <span>{fmt(Math.max(0, at.alt), "DISTANCE", 3)} up</span>
     <span>{fmt(Math.abs(at.vz), "VELOCITY", 3)} {at.vz >= 0 ? "up" : "down"}</span>
-    <span>{fmt(Math.hypot(at.east, at.north), "DISTANCE", 3)}{Math.hypot(at.east, at.north) >= 1 ? ` ${compass(at.east, at.north)}` : ""} of the pad</span>
+    <span>{Math.hypot(at.east, at.north) < 1 ? "at the pad" : `${fmt(Math.hypot(at.east, at.north), "DISTANCE", 3)} ${compass(at.east, at.north)} of the pad`}</span>
   </div>
 </div>
 

@@ -106,6 +106,9 @@ class McpIntegrationTest {
 		assertTrue(check.contains("Rail departure velocity") && check.contains("drogue descent rate"));
 		String data = call("get_flight_data", "{\"variables\":[\"altitude\",\"stability\"],\"maxPoints\":10}");
 		assertTrue(data.contains("rows"));
+		// OpenRocket's own names for a variable work beside the constants' ("Vertical velocity" is velocityz).
+		String shown = call("get_flight_data", "{\"variables\":[\"verticalvelocity\",\"Total velocity\"],\"maxPoints\":10}");
+		assertEquals(call("get_flight_data", "{\"variables\":[\"velocityz\",\"velocitytotal\"],\"maxPoints\":10}"), shown);
 		String err = callExpectError("get_flight_data", "{\"variables\":[\"bogus\"]}");
 		assertTrue(err.contains("Unknown flight variable"));
 	}

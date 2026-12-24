@@ -74,8 +74,11 @@
     flex-direction: column;
     background: var(--chrome);
     border-right: 1px solid var(--chrome-line);
+    overflow-y: auto;
+    scrollbar-width: none;
   }
   button {
+    flex: none;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -103,5 +106,12 @@
   }
   button:disabled {
     opacity: 0.35;
+  }
+  /* A short window (the app goes down to 600 px): every page and Help still fit. */
+  @media (max-height: 740px) {
+    button {
+      gap: 1px;
+      padding: 4px 0 3px;
+    }
   }
 </style>

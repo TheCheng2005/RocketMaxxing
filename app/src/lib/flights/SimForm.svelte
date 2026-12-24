@@ -5,6 +5,7 @@
   import QuantityInput from "../design/QuantityInput.svelte";
   import SimExtensions from "./SimExtensions.svelte";
   import { editNum, fmt, num, readNum } from "../units.svelte";
+  import { localNumbers } from "../numberMark";
 
   // OpenRocket's simulation dialog ("Launch conditions" and "Simulation options") as one form.
   let { sim, configs }: { sim: { index: number; name: string; configuration: string; options: Record<string, any>; extensions?: number }; configs: { id: string; name: string }[] } =
@@ -21,12 +22,13 @@
   let o = $derived(sim.options);
 
   // A folded section says in one line what is in it, so the form reads without opening anything.
+  const coord = (v: number) => localNumbers((v ?? 0).toFixed(3)) + "°";
   let summary = $derived.by(() => {
     const pct = num((o.windTurbulence ?? 0) * 100, 2);
     return {
       general: configs.find((c) => c.id === sim.configuration)?.name ?? "",
       wind: `${fmt(o.windSpeed, "VELOCITY")} from ${fmt(o.windDirection, "ANGLE")}, ${pct} % turbulence${o.windProfile ? ", profile" : ""}`,
-      site: `${fmt(o.launchAltitude, "DISTANCE")}, ${num(o.latitude, 3)}° ${num(o.longitude, 3)}°${o.isaAtmosphere ? ", standard air" : ""}`,
+      site: `${fmt(o.launchAltitude, "DISTANCE")}, ${coord(o.latitude)}, ${coord(o.longitude)}${o.isaAtmosphere ? ", standard air" : ""}`,
       rail: `${fmt(o.rodLength, "LENGTH")}, ${fmt(o.rodAngle, "ANGLE")}${o.launchIntoWind ? ", into the wind" : ` towards ${fmt(o.rodDirection, "ANGLE")}`}`,
       options: `${fmt(o.timeStep, "TIME", 3)} time step`,
       extensions: sim.extensions === undefined ? "" : sim.extensions ? `${sim.extensions} on` : "None",

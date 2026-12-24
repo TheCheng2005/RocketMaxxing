@@ -116,7 +116,7 @@
         <b>{e.name}</b>
         {#if e.type === "ScriptingExtension"}<span class="state" class:on={!e.off}>{e.off ? "Off" : "On"}</span>{/if}
         <span class="grow"></span>
-        <button class="tool" title="Remove {e.name}" onclick={() => remove(e)}><Trash2 size={13} /></button>
+        <button class="tool-md" title="Remove {e.name}" onclick={() => remove(e)}><Trash2 size={13} /></button>
       </div>
       {#if e.about}<p class="about">{e.about}</p>{/if}
       {#if e.type === "ScriptingExtension"}
