@@ -162,7 +162,7 @@
   </div>
 {/snippet}
 
-<div class="page">
+<div class="page" data-tour="flightdata">
   <div class="bar">
     <div class="seg" role="tablist">
       <button role="tab" class:on={fd.tab === "flight"} aria-selected={fd.tab === "flight"} onclick={() => (fd.tab = "flight")}>After a flight</button>

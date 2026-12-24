@@ -5,14 +5,14 @@
   import { updates, checkNow } from "./updates.svelte";
   import { ui } from "./search/ui.svelte";
   import { openMenu } from "./menu/menu.svelte";
-  import { designTour } from "./tour/tours";
+  import { designTour, pagesTour } from "./tour/tours";
   import { keys } from "./keys";
   import { openReport } from "./report/report.svelte";
 
   // Help, at the foot of the rail: the Guide's parts, the tour and the shortcuts, one click away.
   function help(e: MouseEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    openMenu(r.right + 6, r.top - 300, [
+    openMenu(r.right + 6, r.top - 326, [
       { header: "Help and tips" },
       { label: "Getting started", run: () => (ui.guide = "start") },
       { label: "What each page is for", run: () => (ui.guide = "pages") },
@@ -20,6 +20,7 @@
       { label: "The team standards, explained", run: () => (ui.guide = "standards") },
       { label: "Shortcuts and tips", shortcut: "?", run: () => (ui.guide = "tips") },
       { label: "Tour of the Design page", off: !app.design && "Open a design first", run: () => designTour() },
+      { label: "Tour of the other pages", off: !app.design && "Open a design first", run: () => pagesTour() },
       "-",
       { label: "Search for anything", shortcut: keys("K"), run: () => (ui.search = true) },
       "-",

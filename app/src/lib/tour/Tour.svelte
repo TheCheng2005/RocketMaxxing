@@ -16,7 +16,15 @@
   async function place() {
     await tick();
     await new Promise((r) => requestAnimationFrame(() => r(null)));
-    const el = step?.target ? (document.querySelector(step.target) as HTMLElement | null) : null;
+    const mine = step;
+    const find = () => (mine?.target ? (document.querySelector(mine.target) as HTMLElement | null) : null);
+    let el = find();
+    // A page's code loads when it is first shown: wait for the part this step is about.
+    for (let i = 0; i < 60 && mine?.target && !el; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      if (mine !== step) return;
+      el = find();
+    }
     if (el) {
       el.scrollIntoView({ block: "nearest", inline: "nearest" });
       const r = el.getBoundingClientRect();

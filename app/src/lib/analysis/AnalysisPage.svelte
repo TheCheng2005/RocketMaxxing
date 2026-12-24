@@ -757,7 +757,7 @@
       measure={() => listEl.getBoundingClientRect().width} />
   {/if}
 
-  <div class="main" bind:this={mainEl}>
+  <div class="main" data-tour="analysis" bind:this={mainEl}>
     {#if starting}
     <Panel id="analysis.start" icon={Compass} title="Start here: which analysis answers your question?" fill>
       <StartHere choose={(tool) => { const a = CATALOG.flatMap((g) => g.items).find((x) => x.tool === tool); if (a) choose(a); }} />

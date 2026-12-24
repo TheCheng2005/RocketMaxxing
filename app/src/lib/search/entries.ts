@@ -17,7 +17,7 @@ import { label as keyLabel } from "../analysis/text";
 import { partItems } from "../design/partMenu";
 import { currentPageItems, type MenuItem } from "../menu/menu.svelte";
 import { act, ask } from "../state.svelte";
-import { designTour } from "../tour/tours";
+import { designTour, pagesTour } from "../tour/tours";
 import type { Entry } from "./search";
 
 /** The words people use for each analysis that its name does not contain. */
@@ -151,6 +151,7 @@ export function entries(): Entry[] {
     { kind: "action", title: "Guide", sub: "How to use RocketMaxxing: getting started, the pages, which analysis", keys: "help how to instructions tutorial manual start", run: () => (ui.guide = "start") },
     { kind: "action", title: "Report a problem or an idea", sub: "To the people who make RocketMaxxing, on GitHub: a bug, a result that looks wrong, or a request, with a screenshot", keys: "report bug feedback issue github wrong result idea request suggestion feature problem screenshot contact", run: () => openReport() },
     { kind: "action", title: "Design page tour", sub: "A guided tour of the Design page, step by step", keys: "help tour walkthrough introduction how to onboarding", off: noDesign, run: () => designTour() },
+    { kind: "action", title: "Tour of the other pages", sub: "Motors, Flights, Launch, Targets, Standards and the rest", keys: "help tour walkthrough introduction how to onboarding", off: noDesign, run: () => pagesTour() },
     { kind: "action", title: "Which analysis do I need?", sub: "Guide: the analyses by the question they answer", keys: "help guide choose analysis question", run: () => (ui.guide = "analyses") },
     { kind: "action", title: "What are the team standards?", sub: "Guide: what each section holds and which analyses use it", keys: "help guide standards explain", run: () => (ui.guide = "standards") },
     { kind: "action", title: "Problems", sub: "Errors and warnings, and reporting a bug", keys: "errors warnings issues bug report", run: openIssues },

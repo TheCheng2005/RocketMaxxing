@@ -86,16 +86,16 @@ Help › About lists the third-party software inside and its licences (`THIRD-PA
 ## Getting help in the app
 
 - **Help** at the foot of the left rail: getting started, what each page is for, which analysis, the team
-  standards, keyboard shortcuts, tips, and the Design page tour. **?** opens the keyboard shortcuts from anywhere:
+  standards, keyboard shortcuts, tips, and the tours. **?** opens the keyboard shortcuts from anywhere:
   every shortcut by where it works (anywhere, the parts list, the view, number boxes, plots, lists and menus).
   ⌘1 to ⌘9 (Ctrl+1 to Ctrl+9) go to the pages in the left rail's order.
 - **Guide** (the ? at the top right, or Guide on the Start page): a first session step by step, with a button to
   each place; what each page is for; which analysis answers which question, with a design-review order; what the
   team standards hold and which analyses use each section; shortcuts.
-- **Design page tour**: offered the first time the Design page opens, and from the Tour button on the View panel,
-  the Guide or the search ("tour"). Twelve steps, each lighting up one part of the page (parts list, view and its
-  modes, pictures, properties, summary, rule check, Add part, configuration, top bar) with what it is for and how to
-  use it. Arrow keys or Back / Next move through it; Escape ends it.
+- **Tours**: the Design page's is offered the first time the page opens; its last step goes on to a tour of the other
+  pages (Motors, Flights, Launch, Targets, Standards, Analysis, Flight data, History). Both are also in Help, the
+  Guide and the search ("tour"). Each step lights up one part of the screen and says what it is for. Arrow keys or
+  Back / Next move through it; Escape ends it.
 - **Analysis › Start here** (the page opens on it): the analyses grouped by the question they answer (is it ready
   and legal, is it stable, will recovery work, will it hold together, which motor, launch day, reports), each with
   why you would run it, and a design review in order.
@@ -114,7 +114,7 @@ Help › About lists the third-party software inside and its licences (`THIRD-PA
 
 ![Analysis: Start here](rocketmaxxing/start-here.png)
 
-![Design page tour](rocketmaxxing/tour.png)
+![The tour, on the Launch page](rocketmaxxing/tour.png)
 
 ## Pages
 

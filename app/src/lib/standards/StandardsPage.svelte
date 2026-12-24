@@ -145,7 +145,7 @@
   ]);
 </script>
 
-<div class="page">
+<div class="page" data-tour="standards">
   {#if std}
     <div class="head">
       <span class="pill" title={rulesetName}>{rulesetShort}</span>

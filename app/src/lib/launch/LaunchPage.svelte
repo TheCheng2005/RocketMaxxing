@@ -422,7 +422,7 @@
   <div class="col mapcol">
     <Splitter id="launch.left.w" edge="start" min={300} max={() => pageEl.getBoundingClientRect().width - 400} hideBelow={1000}
       label="the planner and the map" measure={() => leftEl.getBoundingClientRect().width} />
-    <div class="mapbox" class:scrubbed={!!shownFlight && !launch.plan}>
+    <div class="mapbox" data-tour="launch-map" class:scrubbed={!!shownFlight && !launch.plan}>
       <LaunchMap plan={launch.plan} {site} {radius} flight={shownFlight} {wind} now={nowAt} />
       {#if shownFlight && path && !launch.plan}<FlightScrub {path} bind:time />{/if}
     </div>

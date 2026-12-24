@@ -315,7 +315,7 @@
 <svelte:window onkeydown={keys} />
 
 <div class="page" bind:this={pageEl}>
-  <div class="win">
+  <div class="win" data-tour="targets">
   <header class="bar">
     <div class="ctx">
       <span class="sim" title={t?.simulation}>{t?.simulation ?? "Targets"}{#if t?.stage} · {t.stage}{/if}</span>
