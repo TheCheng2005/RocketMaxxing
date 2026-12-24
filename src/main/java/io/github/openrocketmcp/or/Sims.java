@@ -692,12 +692,16 @@ public final class Sims {
 	// ------------------------------------------------------------------------------------------ flight data
 
 	private static final Map<String, FlightDataType> TYPES = new LinkedHashMap<>();
+	/** The names OpenRocket shows ("Vertical velocity"), accepted beside the constants' own (velocityz). */
+	private static final Map<String, FlightDataType> SHOWN = new LinkedHashMap<>();
 
 	static {
 		for (Field f : FlightDataType.class.getFields()) {
 			if (Modifier.isStatic(f.getModifiers()) && f.getType() == FlightDataType.class && f.getName().startsWith("TYPE_")) {
 				try {
-					TYPES.put(key(f.getName().substring(5)), (FlightDataType) f.get(null));
+					FlightDataType t = (FlightDataType) f.get(null);
+					TYPES.put(key(f.getName().substring(5)), t);
+					SHOWN.putIfAbsent(key(t.getName()), t);
 				} catch (IllegalAccessException ignored) {
 					// skip
 				}
@@ -718,7 +722,8 @@ public final class Sims {
 	}
 
 	public static FlightDataType type(String name) {
-		FlightDataType t = TYPES.get(key(name.replaceFirst("(?i)^type_", "")));
+		String k = key(name.replaceFirst("(?i)^type_", ""));
+		FlightDataType t = TYPES.getOrDefault(k, SHOWN.get(k));
 		if (t == null) {
 			throw new ToolException("Unknown flight variable '" + name + "'. Available: " + variableNames());
 		}

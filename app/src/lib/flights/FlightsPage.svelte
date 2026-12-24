@@ -18,6 +18,7 @@
   import { context, pageMenu, copyText, type MenuItem } from "../menu/menu.svelte";
   import { ask, checkRules, confirmIt, selectConfig, toast } from "../state.svelte";
   import { analysis } from "../analysis/store.svelte";
+  import { compass } from "../launch/flightPath";
   import { ui, take } from "../search/ui.svelte";
   import { status as ruleStatus } from "../analysis/text";
 
@@ -43,8 +44,14 @@
   let video = $state(false);
   let running = $state(false);
 
+  let shownDesign = "";
   async function load() {
     if (!app.design) return;
+    if (shownDesign !== app.design.designId) {
+      // Another rocket: the rows opened and selected belonged to the last one.
+      if (shownDesign) [opened, sel] = [[], 0];
+      shownDesign = app.design.designId;
+    }
     const r = await run(() =>
       call<{ simulations: Sim[]; configurations: { id: string; name: string }[]; teamSite: TeamSite }>("app_sims", { designId: app.design!.designId }),
     );
@@ -102,6 +109,15 @@
     if (r?.changed) await runSims(all);
   }
 
+  /** Deletes one; the rows after it move up, so what is selected, open and on the plot moves with them. */
+  async function deleteSim(i: number) {
+    if (!(await act("app_sim_delete", { simulation: i }))) return;
+    const moved = (list: number[]) => list.filter((n) => n !== i).map((n) => (n > i ? n - 1 : n));
+    opened = moved(opened);
+    compare = moved(compare);
+    if (sel > i) sel--;
+  }
+
   async function newSim() {
     const r = await act("app_sim_new", {});
     if (r) sel = r.index;
@@ -125,10 +141,13 @@
   const flip = (list: number[], i: number) => (list.includes(i) ? list.filter((n) => n !== i) : [...list, i]);
   const hasFlight = (s: Sim) => (s.status === "UPTODATE" || s.status === "LOADED" || s.status === "OUTDATED") && !!s.results?.apogee;
   let allOpen = $derived(sims.length > 0 && sims.every((s) => opened.includes(s.index)));
-  const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
   /** Where it lands from the pad: "445 m E". */
-  const landText = (r: Record<string, any>) =>
-    r?.landingDistance === undefined ? "" : r.landingDistance < 1 ? "at the pad" : `${fmt(r.landingDistance, "DISTANCE", 3)} ${POINTS[Math.round(r.landingBearing / 22.5) % 16]}`;
+  const landText = (r: Record<string, any>, of = "") => {
+    if (r?.landingDistance === undefined) return "";
+    if (r.landingDistance < 1) return "at the pad";
+    const b = (r.landingBearing * Math.PI) / 180;
+    return `${fmt(r.landingDistance, "DISTANCE", 3)} ${compass(Math.sin(b), Math.cos(b))}${of}`;
+  };
   const windText = (o: Record<string, any>) =>
     `${fmt(o.windSpeed, "VELOCITY")} from ${fmt(o.windDirection, "ANGLE")}${o.windProfile ? " (profile by altitude)" : ""}, turbulence ${num((o.windTurbulence ?? 0) * 100, 3)} %`;
 
@@ -158,7 +177,7 @@
       { label: "Compare with an altimeter log", run: () => (app.page = "flightdata") },
       { label: "Monte Carlo dispersion", run: toAnalysis("monte_carlo") },
       "-",
-      { label: "Delete", danger: true, run: () => act("app_sim_delete", { simulation: s.index }) },
+      { label: "Delete", danger: true, run: () => deleteSim(s.index) },
     ];
   }
   $effect(() => {
@@ -175,7 +194,10 @@
       `All ${n} simulation${n === 1 ? "" : "s"} of this design, with their launch conditions and results, are deleted. Configurations and motors stay. This cannot be undone (until you save, opening the file again brings them back).`,
       `Delete ${n} simulation${n === 1 ? "" : "s"}`,
     );
-    if (sure) await act("app_clear", { what: "simulations" });
+    if (sure && (await act("app_clear", { what: "simulations" }))) {
+      opened = [];
+      compare = [];
+    }
   }
 
   pageMenu(() => [
@@ -192,7 +214,7 @@
     <button class="btn" onclick={newSim}><Plus size={15} /> New</button>
     <button class="btn primary" disabled={!current || running} onclick={() => runSims(false)}><Play size={15} /> Run</button>
     <button class="btn" disabled={!sims.length || running} onclick={() => runSims(true)}><PlayCircle size={15} /> Run all</button>
-    <button class="btn" disabled={!current} onclick={() => current && act("app_sim_delete", { simulation: current.index })}><Trash2 size={15} /> Delete</button>
+    <button class="btn" disabled={!current} onclick={() => current && deleteSim(current.index)}><Trash2 size={15} /> Delete</button>
     <button class="btn" disabled={!sims.length || running} onclick={clearSims} title="Delete every simulation"><Eraser size={15} /> Delete all…</button>
     <button class="btn" disabled={!current || running} onclick={() => (video = true)} title="Video of the selected flight"><Clapperboard size={15} /> Video</button>
     {#if running}
@@ -255,12 +277,12 @@
                     <div><span class="dk">Status</span>{st[1]}</div>
                     <div><span class="dk">Wind</span>{windText(s.options)}</div>
                     <div><span class="dk">Rail</span>{fmt(s.options.rodLength, "LENGTH")}, {fmt(s.options.rodAngle, "ANGLE")} from vertical{s.options.launchIntoWind ? ", into the wind" : `, towards ${fmt(s.options.rodDirection, "ANGLE")}`}</div>
-                    <div><span class="dk">Site</span>{fmt(s.options.launchAltitude, "DISTANCE")} above sea level, {num(s.options.latitude, 4)}° N {num(s.options.longitude, 4)}° E</div>
+                    <div><span class="dk">Site</span>{fmt(s.options.launchAltitude, "DISTANCE")} above sea level, {num(s.options.latitude, 6)}°, {num(s.options.longitude, 6)}°</div>
                     <div><span class="dk">Air</span>{s.options.isaAtmosphere ? "Standard atmosphere" : `${fmt(s.options.temperature, "TEMPERATURE")}, ${fmt(s.options.pressure, "PRESSURE")}`}</div>
                     {#if hasFlight(s)}
                       <div><span class="dk">Flight</span>apogee {fmt(s.results.apogee, "DISTANCE")} at {fmt(s.results.timeToApogee, "TIME", 3)}, top speed {fmt(s.results.maxVelocity, "VELOCITY")}{s.results.maxMach ? ` (Mach ${s.results.maxMach.toFixed(2)})` : ""}, {fmt(s.results.maxAcceleration, "ACCELERATION")} peak</div>
                       <div><span class="dk">Rail exit</span>{fmt(s.results.railExitVelocity, "VELOCITY", 3)}</div>
-                      <div><span class="dk">Landing</span>{fmt(s.results.groundHitVelocity, "VELOCITY", 3)} after {fmt(s.results.flightTime, "TIME", 3)}{s.results.landingDistance !== undefined ? `, ${landText(s.results)} of the pad` : ""}</div>
+                      <div><span class="dk">Landing</span>{fmt(s.results.groundHitVelocity, "VELOCITY", 3)} after {fmt(s.results.flightTime, "TIME", 3)}{s.results.landingDistance !== undefined ? `, ${landText(s.results, " of the pad")}` : ""}</div>
                     {:else}
                       <div><span class="dk">Flight</span>Not run yet</div>
                     {/if}

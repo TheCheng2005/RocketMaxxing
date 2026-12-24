@@ -409,7 +409,7 @@
 <div class="holder" class:big class:shut={!isOpen("flights.plot")}>
 <Panel id="flights.plot" icon={ChartLine} title="Plot">
   {#snippet tools()}
-    <button class="tool expand" onclick={() => (big = !big)} title={big ? "Back to the page (Esc)" : "Expand the plot"} aria-label={big ? "Back to the page" : "Expand the plot"}>
+    <button class="tool-md expand" onclick={() => (big = !big)} title={big ? "Back to the page (Esc)" : "Expand the plot"} aria-label={big ? "Back to the page" : "Expand the plot"}>
       {#if big}<Minimize2 size={14} />{:else}<Maximize2 size={14} />{/if}
     </button>
     <select class="select small" id="plot-preset" value={preset} onchange={(e) => pick((e.target as HTMLSelectElement).value)} title="Which plot to show">

@@ -64,11 +64,16 @@
     if (!launch.day || !days.some((d) => d.value === launch.day)) launch.day = days[1]?.value ?? days[0].value;
   });
 
-  async function load() {
-    if (!app.design) return;
-    const r = await call<{ simulations: Sim[] }>("app_sims", { designId: app.design.designId }).catch(() => null);
+  async function loadSims() {
+    const id = app.design?.designId;
+    if (!id) return;
+    const r = await call<{ simulations: Sim[] }>("app_sims", { designId: id }).catch(() => null);
+    if (id !== app.design?.designId) return;
     sims = r?.simulations ?? [];
     if (!sims.some((s) => String(s.index) === launch.simulation)) launch.simulation = sims[0] ? String(sims[0].index) : "";
+  }
+  async function load() {
+    if (!app.design) return;
     await loadTeamSite();
     if (!launch.latitude && teamLat) launch.latitude = teamLat;
     if (!launch.longitude && teamLon) launch.longitude = teamLon;
@@ -98,7 +103,7 @@
     const ok = await run(() => call("app_set_standards", { patch: { launchSite: { latitude: lat, longitude: lon } } }));
     if (ok === undefined) return;
     await loadTeamSite();
-    toast(`Saved as ${teamName}'s site`);
+    toast("Saved as the team's launch site");
   }
 
   // Forecasts kept on this computer (each one downloaded for a plan), to plan again without internet.
@@ -149,10 +154,16 @@
     void app.design?.designId;
     untrack(load);
   });
+  // An edit while this page is open (undo, the assistant): the simulations again, so the wind shown is the one flown.
+  $effect(() => {
+    void app.design?.designId;
+    void app.revision;
+    untrack(loadSims);
+  });
 
   let site = $derived.by((): [number, number] | null => {
-    const lat = Number(launch.latitude), lon = Number(launch.longitude);
-    return launch.latitude !== "" && launch.longitude !== "" && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lat, lon] : null;
+    const lat = coord(launch.latitude), lon = coord(launch.longitude);
+    return typedSite && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lat, lon] : null;
   });
   let radius = $derived(Number(launch.radius));
 
@@ -411,7 +422,7 @@
   <div class="col mapcol">
     <Splitter id="launch.left.w" edge="start" min={300} max={() => pageEl.getBoundingClientRect().width - 400} hideBelow={1000}
       label="the planner and the map" measure={() => leftEl.getBoundingClientRect().width} />
-    <div class="mapbox" class:scrubbed={!!shownFlight && !launch.plan}>
+    <div class="mapbox" data-tour="launch-map" class:scrubbed={!!shownFlight && !launch.plan}>
       <LaunchMap plan={launch.plan} {site} {radius} flight={shownFlight} {wind} now={nowAt} />
       {#if shownFlight && path && !launch.plan}<FlightScrub {path} bind:time />{/if}
     </div>

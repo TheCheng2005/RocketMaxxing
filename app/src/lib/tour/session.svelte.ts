@@ -2,10 +2,13 @@
 // offers its tour once.
 
 import { isOpen, toggle } from "../panels.svelte";
+import { app, type Page } from "../state.svelte";
 
 export interface Step {
   title: string;
   text: string;
+  /** The page it is on: the tour goes there. */
+  page?: Page;
   /** What to point at (a CSS selector); none: a card in the middle of the screen. */
   target?: string;
   /** A panel to open first: [id, whether it starts open]. */
@@ -56,6 +59,7 @@ export function go(i: number) {
     toggle(step.open[0], step.open[1]);
     opened.push(step.open);
   }
+  if (step.page && app.page !== step.page) app.page = step.page;
   tour.at = i;
 }
 

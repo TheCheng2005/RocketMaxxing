@@ -216,7 +216,7 @@
                 ctx.font = `${11 * r * prefs.size}px sans-serif`;
                 ctx.fillStyle = css("--ink-3");
                 ctx.strokeStyle = css("--ink-3");
-                const placed: [number, number][] = [];
+                const placed: [number, number][] = [], upright: [number, number][] = [];
                 for (const ev of events) {
                   const px = u.valToPos(ev.x, "x", true);
                   if (ev.y !== undefined) {
@@ -241,9 +241,14 @@
                   ctx.moveTo(px, u.bbox.top);
                   ctx.lineTo(px, u.bbox.top + u.bbox.height);
                   ctx.stroke();
-                  // Labels run up the line, so events close together stay readable.
+                  // Labels run up the line, so events close together stay readable; one that would sit on another (a
+                  // drogue opened at apogee) goes under it.
+                  const len = ctx.measureText(ev.label).width, near = 11 * r * prefs.size;
+                  let top = u.bbox.top + 4 * r;
+                  for (const [qx, end] of upright) if (Math.abs(qx - px) < near) top = Math.max(top, end + 8 * r);
+                  upright.push([px, top + len]);
                   ctx.save();
-                  ctx.translate(px - 3 * r, u.bbox.top + 4 * r);
+                  ctx.translate(px - 5 * r, top);
                   ctx.rotate(-Math.PI / 2);
                   ctx.textAlign = "right";
                   ctx.fillText(ev.label, 0, 0);

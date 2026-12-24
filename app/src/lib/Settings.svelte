@@ -178,7 +178,7 @@
           {#each CONTRASTS as [c, label] (c)}<button class:on={prefs.contrast === c} onclick={() => setContrast(c)}>{label}</button>{/each}
         </div>
       </div>
-      <p class="note">High darkens grey text, borders and status colours. For projectors and sunlight.</p>
+      <p class="note">High makes grey text, borders and status colours stronger. For projectors and sunlight.</p>
       <div class="schemes" role="radiogroup" aria-label="Colour scheme">
         {#each COLOURS as sc (sc.id)}{@render tile(sc)}{/each}
       </div>
@@ -319,7 +319,7 @@
       <p class="note">
         RocketMaxxing {app.session?.version}, engine {app.session?.engineVersion}, OpenRocket {app.session?.openRocketVersion ?? ""}.
         <button class="link" disabled={updates.checking} onclick={checkNow}>{updates.checking ? "Checking…" : "Check now"}</button>
-        (once a day; nothing about you is sent)
+        (once a day; nothing about you or your designs is sent)
       </p>
         </div>
         {/if}

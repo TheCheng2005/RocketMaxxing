@@ -261,7 +261,7 @@
               </tbody>
             {/each}
           </table>
-          <p class="foot">Checked after each edit. Numbered rows are also on <button class="link" onclick={() => (app.page = "targets")}>Targets</button> .</p>
+          <p class="foot">Checked after each edit. Rows with a number are also on <button class="link" onclick={() => (app.page = "targets")}>Targets</button>.</p>
         {/if}
       </div>
     </section>

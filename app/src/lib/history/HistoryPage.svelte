@@ -209,7 +209,7 @@
   {/if}
 {/snippet}
 
-<div class="page" class:stale={loading}>
+<div class="page" data-tour="history" class:stale={loading}>
   <div class="bar">
     <div class="seg" role="group" aria-label="Whose history">
       <button class:on={scope === "design"} disabled={!app.design} onclick={() => (scope = "design")}>{app.design ? app.design.name : "This design"}</button>

@@ -145,10 +145,14 @@
     border: 1px solid var(--chrome-line);
     border-radius: 4px;
   }
+  /* Narrow windows: the brand is its logo and the assistant its icon, then the search too, so the design's name shows. */
   @media (max-width: 1100px) {
-    .bot span {
+    .bot span,
+    .brand span {
       display: none;
     }
+  }
+  @media (max-width: 1300px) {
     .find {
       width: auto;
     }
@@ -229,6 +233,7 @@
     align-items: baseline;
     gap: 6px;
     min-width: 0;
+    overflow: hidden;
     margin-left: 8px;
   }
   .name {
@@ -269,7 +274,7 @@
       display: none;
     }
   }
-  @media (min-width: 1101px) and (max-width: 1500px) {
+  @media (min-width: 1301px) and (max-width: 1500px) {
     .find {
       width: 150px;
     }
@@ -285,7 +290,7 @@
   }
   .title .name {
     flex: 0 1 auto;
-    min-width: 12ch;
+    min-width: 5ch;
   }
   .title .edited {
     flex: none;
